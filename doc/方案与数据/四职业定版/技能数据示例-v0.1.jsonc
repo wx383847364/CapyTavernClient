@@ -1,0 +1,269 @@
+// 中文注释阅读版；不可直接交给标准JSON解析器。
+// 完整字段和枚举说明见：技能配置字段手册.md
+{
+  // 玩家技能目录：首版五个技能；每项对应一份 SkillDef。
+  "skills": [
+    {
+      // 技能永久唯一编号；槽位表引用它，不随中文改名变化。
+      "skill_id": "mage.fire.flame_burst",
+      // 所属专精登记ID：mage.fire=法师烈焰；priest.holy=牧师神圣。
+      "spec_id": "mage.fire",
+      // 技能中文显示名称。
+      "name": "烈焰爆破",
+      // 图标：null 使用占位图；Godot版为 Texture2D 资源引用。
+      "icon": null,
+      // 主目标类型：ENEMY=敌方；ALLY=友方含自身；SELF=自身。
+      "target_kind": "ENEMY",
+      // 主目标最大射程（米，含边界）；自身技能填0。
+      "cast_range_m": 8,
+      // 成功施放消耗的法力点；失败不扣；0不耗蓝。
+      "mana_cost": 25,
+      // 独立冷却秒数；玩家从成功提交计时，陨石示例从前摇开始计时。
+      "cooldown_s": 8,
+      // 有序效果数组：每项定义做什么、作用于谁和效果量。
+      "effects": [
+        {
+          // 效果类型：MAGIC_DAMAGE=魔法伤害；HEAL=治疗；SHIELD=常规护盾；RESTORE_MANA=回蓝。
+          "kind": "MAGIC_DAMAGE",
+          // 效果选人：PRIMARY=主目标；SELF=自身；ENEMIES_AROUND_PRIMARY=含主目标的周边敌人；ENEMIES_IN_LOCKED_AREA=落地时锁定区域内敌方英雄（扩展）。
+          "selector": "ENEMIES_AROUND_PRIMARY",
+          // 强度倍率k：基础量=flat_amount+k×P；1.7表示1.70P，0表示不随强度增长。
+          "power_coeff": 1.7,
+          // 固定基础量：与倍率贡献相加；唤醒35表示固定回35法力。
+          "flat_amount": 0,
+          // 效果半径（米，含边界）；范围效果必须大于0，非范围填0。
+          "radius_m": 2,
+          // 护盾持续秒数；即时伤害、治疗、回蓝填0。不是前摇或持续跳伤开关。
+          "duration_s": 0,
+          // 是否享有稳定暴击收益：true是，false否；不做随机暴击。
+          "uses_stable_crit": true,
+          // 是否按当前专精资格表享有专精评级：true是，false否。
+          "uses_mastery": false
+        }
+      ]
+    },
+    {
+      // 技能永久唯一编号；槽位表引用它，不随中文改名变化。
+      "skill_id": "mage.fire.fireball",
+      // 所属专精登记ID：mage.fire=法师烈焰；priest.holy=牧师神圣。
+      "spec_id": "mage.fire",
+      // 技能中文显示名称。
+      "name": "火球",
+      // 图标：null 使用占位图；Godot版为 Texture2D 资源引用。
+      "icon": null,
+      // 主目标类型：ENEMY=敌方；ALLY=友方含自身；SELF=自身。
+      "target_kind": "ENEMY",
+      // 主目标最大射程（米，含边界）；自身技能填0。
+      "cast_range_m": 8,
+      // 成功施放消耗的法力点；失败不扣；0不耗蓝。
+      "mana_cost": 15,
+      // 独立冷却秒数；玩家从成功提交计时，陨石示例从前摇开始计时。
+      "cooldown_s": 3,
+      // 有序效果数组：每项定义做什么、作用于谁和效果量。
+      "effects": [
+        {
+          // 效果类型：MAGIC_DAMAGE=魔法伤害；HEAL=治疗；SHIELD=常规护盾；RESTORE_MANA=回蓝。
+          "kind": "MAGIC_DAMAGE",
+          // 效果选人：PRIMARY=主目标；SELF=自身；ENEMIES_AROUND_PRIMARY=含主目标的周边敌人；ENEMIES_IN_LOCKED_AREA=落地时锁定区域内敌方英雄（扩展）。
+          "selector": "PRIMARY",
+          // 强度倍率k：基础量=flat_amount+k×P；1.7表示1.70P，0表示不随强度增长。
+          "power_coeff": 1.1,
+          // 固定基础量：与倍率贡献相加；唤醒35表示固定回35法力。
+          "flat_amount": 0,
+          // 效果半径（米，含边界）；范围效果必须大于0，非范围填0。
+          "radius_m": 0,
+          // 护盾持续秒数；即时伤害、治疗、回蓝填0。不是前摇或持续跳伤开关。
+          "duration_s": 0,
+          // 是否享有稳定暴击收益：true是，false否；不做随机暴击。
+          "uses_stable_crit": true,
+          // 是否按当前专精资格表享有专精评级：true是，false否。
+          "uses_mastery": true
+        }
+      ]
+    },
+    {
+      // 技能永久唯一编号；槽位表引用它，不随中文改名变化。
+      "skill_id": "mage.fire.flame_barrier",
+      // 所属专精登记ID：mage.fire=法师烈焰；priest.holy=牧师神圣。
+      "spec_id": "mage.fire",
+      // 技能中文显示名称。
+      "name": "烈焰屏障",
+      // 图标：null 使用占位图；Godot版为 Texture2D 资源引用。
+      "icon": null,
+      // 主目标类型：ENEMY=敌方；ALLY=友方含自身；SELF=自身。
+      "target_kind": "SELF",
+      // 主目标最大射程（米，含边界）；自身技能填0。
+      "cast_range_m": 0,
+      // 成功施放消耗的法力点；失败不扣；0不耗蓝。
+      "mana_cost": 20,
+      // 独立冷却秒数；玩家从成功提交计时，陨石示例从前摇开始计时。
+      "cooldown_s": 16,
+      // 有序效果数组：每项定义做什么、作用于谁和效果量。
+      "effects": [
+        {
+          // 效果类型：MAGIC_DAMAGE=魔法伤害；HEAL=治疗；SHIELD=常规护盾；RESTORE_MANA=回蓝。
+          "kind": "SHIELD",
+          // 效果选人：PRIMARY=主目标；SELF=自身；ENEMIES_AROUND_PRIMARY=含主目标的周边敌人；ENEMIES_IN_LOCKED_AREA=落地时锁定区域内敌方英雄（扩展）。
+          "selector": "SELF",
+          // 强度倍率k：基础量=flat_amount+k×P；1.7表示1.70P，0表示不随强度增长。
+          "power_coeff": 1.5,
+          // 固定基础量：与倍率贡献相加；唤醒35表示固定回35法力。
+          "flat_amount": 0,
+          // 效果半径（米，含边界）；范围效果必须大于0，非范围填0。
+          "radius_m": 0,
+          // 护盾持续秒数；即时伤害、治疗、回蓝填0。不是前摇或持续跳伤开关。
+          "duration_s": 6,
+          // 是否享有稳定暴击收益：true是，false否；不做随机暴击。
+          "uses_stable_crit": false,
+          // 是否按当前专精资格表享有专精评级：true是，false否。
+          "uses_mastery": false
+        }
+      ]
+    },
+    {
+      // 技能永久唯一编号；槽位表引用它，不随中文改名变化。
+      "skill_id": "mage.fire.evocation",
+      // 所属专精登记ID：mage.fire=法师烈焰；priest.holy=牧师神圣。
+      "spec_id": "mage.fire",
+      // 技能中文显示名称。
+      "name": "唤醒",
+      // 图标：null 使用占位图；Godot版为 Texture2D 资源引用。
+      "icon": null,
+      // 主目标类型：ENEMY=敌方；ALLY=友方含自身；SELF=自身。
+      "target_kind": "SELF",
+      // 主目标最大射程（米，含边界）；自身技能填0。
+      "cast_range_m": 0,
+      // 成功施放消耗的法力点；失败不扣；0不耗蓝。
+      "mana_cost": 0,
+      // 独立冷却秒数；玩家从成功提交计时，陨石示例从前摇开始计时。
+      "cooldown_s": 20,
+      // 有序效果数组：每项定义做什么、作用于谁和效果量。
+      "effects": [
+        {
+          // 效果类型：MAGIC_DAMAGE=魔法伤害；HEAL=治疗；SHIELD=常规护盾；RESTORE_MANA=回蓝。
+          "kind": "RESTORE_MANA",
+          // 效果选人：PRIMARY=主目标；SELF=自身；ENEMIES_AROUND_PRIMARY=含主目标的周边敌人；ENEMIES_IN_LOCKED_AREA=落地时锁定区域内敌方英雄（扩展）。
+          "selector": "SELF",
+          // 强度倍率k：基础量=flat_amount+k×P；1.7表示1.70P，0表示不随强度增长。
+          "power_coeff": 0,
+          // 固定基础量：与倍率贡献相加；唤醒35表示固定回35法力。
+          "flat_amount": 35,
+          // 效果半径（米，含边界）；范围效果必须大于0，非范围填0。
+          "radius_m": 0,
+          // 护盾持续秒数；即时伤害、治疗、回蓝填0。不是前摇或持续跳伤开关。
+          "duration_s": 0,
+          // 是否享有稳定暴击收益：true是，false否；不做随机暴击。
+          "uses_stable_crit": false,
+          // 是否按当前专精资格表享有专精评级：true是，false否。
+          "uses_mastery": false
+        }
+      ]
+    },
+    {
+      // 技能永久唯一编号；槽位表引用它，不随中文改名变化。
+      "skill_id": "priest.holy.greater_heal",
+      // 所属专精登记ID：mage.fire=法师烈焰；priest.holy=牧师神圣。
+      "spec_id": "priest.holy",
+      // 技能中文显示名称。
+      "name": "强效治疗",
+      // 图标：null 使用占位图；Godot版为 Texture2D 资源引用。
+      "icon": null,
+      // 主目标类型：ENEMY=敌方；ALLY=友方含自身；SELF=自身。
+      "target_kind": "ALLY",
+      // 主目标最大射程（米，含边界）；自身技能填0。
+      "cast_range_m": 8,
+      // 成功施放消耗的法力点；失败不扣；0不耗蓝。
+      "mana_cost": 25,
+      // 独立冷却秒数；玩家从成功提交计时，陨石示例从前摇开始计时。
+      "cooldown_s": 5,
+      // 有序效果数组：每项定义做什么、作用于谁和效果量。
+      "effects": [
+        {
+          // 效果类型：MAGIC_DAMAGE=魔法伤害；HEAL=治疗；SHIELD=常规护盾；RESTORE_MANA=回蓝。
+          "kind": "HEAL",
+          // 效果选人：PRIMARY=主目标；SELF=自身；ENEMIES_AROUND_PRIMARY=含主目标的周边敌人；ENEMIES_IN_LOCKED_AREA=落地时锁定区域内敌方英雄（扩展）。
+          "selector": "PRIMARY",
+          // 强度倍率k：基础量=flat_amount+k×P；1.7表示1.70P，0表示不随强度增长。
+          "power_coeff": 2.4,
+          // 固定基础量：与倍率贡献相加；唤醒35表示固定回35法力。
+          "flat_amount": 0,
+          // 效果半径（米，含边界）；范围效果必须大于0，非范围填0。
+          "radius_m": 0,
+          // 护盾持续秒数；即时伤害、治疗、回蓝填0。不是前摇或持续跳伤开关。
+          "duration_s": 0,
+          // 是否享有稳定暴击收益：true是，false否；不做随机暴击。
+          "uses_stable_crit": true,
+          // 是否按当前专精资格表享有专精评级：true是，false否。
+          "uses_mastery": true
+        }
+      ]
+    }
+  ],
+  // 专精槽位表：每个专精配置一套四个槽位。
+  "spec_loadouts": [
+    {
+      // 所属专精登记ID：mage.fire=法师烈焰；priest.holy=牧师神圣。
+      "spec_id": "mage.fire",
+      // 固定按Q/W/E/R排列；每项为同专精技能ID，null表示空槽。
+      "slots": [
+        "mage.fire.flame_burst",
+        "mage.fire.fireball",
+        "mage.fire.flame_barrier",
+        "mage.fire.evocation"
+      ]
+    },
+    {
+      // 所属专精登记ID：mage.fire=法师烈焰；priest.holy=牧师神圣。
+      "spec_id": "priest.holy",
+      // 固定按Q/W/E/R排列；每项为同专精技能ID，null表示空槽。
+      "slots": [
+        "priest.holy.greater_heal",
+        null,
+        null,
+        null
+      ]
+    }
+  ],
+  // 敌方技能扩展示例：不属于首版玩家技能目录，需实现扩展后使用。
+  "enemy_ability_examples": [
+    {
+      // 敌方技能唯一编号，供Boss AI引用。
+      "ability_id": "boss.meteor",
+      // 技能中文显示名称。
+      "name": "分摊陨石",
+      // 落点策略：当前示例仅定义 CURRENT_THREAT_TARGET_FEET=当前仇恨目标脚下。
+      "target_strategy": "CURRENT_THREAT_TARGET_FEET",
+      // 落点锁定时机：当前仅定义 CAST_START=前摇开始锁定地面位置。
+      "lock_timing": "CAST_START",
+      // 前摇/预警秒数：开始即显示预警，结束时按区域内当前站位命中。
+      "windup_s": 2,
+      // 独立冷却秒数；玩家从成功提交计时，陨石示例从前摇开始计时。
+      "cooldown_s": 15,
+      // 是否可被普通打断：true可打断，false不可；Boss死亡或终局仍取消。
+      "interruptible": false,
+      // 有序效果数组：每项定义做什么、作用于谁和效果量。
+      "effects": [
+        {
+          // 效果类型：MAGIC_DAMAGE=魔法伤害；HEAL=治疗；SHIELD=常规护盾；RESTORE_MANA=回蓝。
+          "kind": "MAGIC_DAMAGE",
+          // 效果选人：PRIMARY=主目标；SELF=自身；ENEMIES_AROUND_PRIMARY=含主目标的周边敌人；ENEMIES_IN_LOCKED_AREA=落地时锁定区域内敌方英雄（扩展）。
+          "selector": "ENEMIES_IN_LOCKED_AREA",
+          // 强度倍率k：基础量=flat_amount+k×P；1.7表示1.70P，0表示不随强度增长。
+          "power_coeff": 3,
+          // 固定基础量：与倍率贡献相加；唤醒35表示固定回35法力。
+          "flat_amount": 0,
+          // 效果半径（米，含边界）；范围效果必须大于0，非范围填0。
+          "radius_m": 2.5,
+          // 护盾持续秒数；即时伤害、治疗、回蓝填0。不是前摇或持续跳伤开关。
+          "duration_s": 0,
+          // 是否享有稳定暴击收益：true是，false否；不做随机暴击。
+          "uses_stable_crit": false,
+          // 是否按当前专精资格表享有专精评级：true是，false否。
+          "uses_mastery": false,
+          // 伤害分配（扩展）：PER_TARGET=每人完整一份（省略时默认）；SPLIT_EVENLY=总基础量按落地人数均分，无人则落空。
+          "damage_distribution": "SPLIT_EVENLY"
+        }
+      ]
+    }
+  ]
+}
