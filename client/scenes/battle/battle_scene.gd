@@ -152,6 +152,7 @@ func _ready() -> void:
 	events.basic_attack_started.connect(Callable(_view, "record_basic_attack"))
 	events.damage_dealt.connect(_on_spine_damage)
 	events.skill_cast.connect(_on_spine_cast)
+	events.enemy_cast_started.connect(_on_spine_enemy_cast)
 	events.unit_downed.connect(_on_spine_down)
 	events.battle_ended.connect(_on_ended)
 	if BattleLaunch.from_tavern:
@@ -485,10 +486,10 @@ func _on_debug_input_boundary() -> void:
 	_cancel_aim()
 
 
-## 实际扣血才通知友方受击，表现层按角色资源决定是否播放。
+## 实际扣血才通知双方受击，表现层按角色资源决定是否播放。
 func _on_spine_damage(_source_id: int, target_id: int, amount: float, _skill_id: String, _critical: bool, _hp_after: float) -> void:
 	var target: BattleSim.Unit = sim.units.get(target_id)
-	if not _leaving and amount > 0.0 and target != null and target.side == "ally":
+	if not _leaving and amount > 0.0 and target != null:
 		_view.call("record_spine_reaction", target_id, "hit")
 
 
@@ -499,10 +500,23 @@ func _on_spine_cast(unit_id: int, _skill_id: String, _target_id: int, _cost: int
 		_view.call("record_spine_reaction", unit_id, "cast")
 
 
-## 将友方真实倒地交给表现层，由当前资源决定播放或恢复占位。
+## 怪物开始读条时对准实际目标，供施法或弓箭动作使用。
+func _on_spine_enemy_cast(unit_id: int, _skill_id: String, _ends_at: float) -> void:
+	var unit: BattleSim.Unit = sim.units.get(unit_id)
+	if _leaving or unit == null or unit.kind != "caster" or not unit.alive:
+		return
+	var target: BattleSim.Unit = sim.units.get(int(unit.cast.get("target_id", -1)))
+	var facing := unit.facing
+	if target != null and not is_equal_approx(target.pos.x, unit.pos.x):
+		facing = 1 if target.pos.x > unit.pos.x else -1
+	_view.call("record_spine_reaction", unit_id, "cast_facing", facing)
+	_view.call("record_spine_reaction", unit_id, "cast")
+
+
+## 将真实倒地交给表现层，由当前资源决定播放或恢复占位。
 func _on_spine_down(unit_id: int, _by_id: int) -> void:
 	var unit: BattleSim.Unit = sim.units.get(unit_id)
-	if not _leaving and unit != null and unit.side == "ally":
+	if not _leaving and unit != null:
 		_view.call("record_spine_reaction", unit_id, "death")
 
 
@@ -969,6 +983,8 @@ func _notification(what: int) -> void:
 			events.damage_dealt.disconnect(_on_spine_damage)
 		if events.skill_cast.is_connected(_on_spine_cast):
 			events.skill_cast.disconnect(_on_spine_cast)
+		if events.enemy_cast_started.is_connected(_on_spine_enemy_cast):
+			events.enemy_cast_started.disconnect(_on_spine_enemy_cast)
 		if events.unit_downed.is_connected(_on_spine_down):
 			events.unit_downed.disconnect(_on_spine_down)
 		if is_instance_valid(_view):

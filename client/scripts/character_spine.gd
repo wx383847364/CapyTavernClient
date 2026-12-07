@@ -3,7 +3,8 @@ extends RefCounted
 
 const SOURCE_HEIGHT := 900.0
 const SEQUENCE_PATH := "res://assets/art/characters/%s_sequence/%s"
-const REGISTERED_PAGES := {"warrior": 4, "rogue": 2, "mage": 3, "priest": 2}
+const REGISTERED_ROLES := ["warrior", "rogue", "mage", "priest", "melee", "caster", "elite"]
+const ENEMY_ROLES := ["melee", "caster", "elite"]
 # 战士沿用已验站姿，三职业整帧源缩小为旧显示基准的 3/4，保留原入场尺寸。
 const SEQUENCE_BASE := {"rogue": 4.0 / 3.0, "mage": 4.0 / 3.0, "priest": 4.0 / 3.0}
 # idle_000 按图集还原到 Spine 源坐标后量取帽／盔主体上缘，排除武器和装饰尖端。
@@ -116,6 +117,14 @@ static func _unavailable(role: String, path: String, reason: String) -> Node2D:
 	return null
 
 
+## 林道怪物沿用战斗职业 ID。只有整帧资源已经导入时才接管占位。
+static func enemy_spine(role: String) -> Dictionary:
+	var path := SEQUENCE_PATH % [role, role]
+	if role in ENEMY_ROLES and has_sequence_files(role, path):
+		return {"asset_path": path, "skin": role}
+	return {}
+
+
 ## 共享的资源发现入口。调试角色列表只显示本职业整帧文件齐全的选项。
 static func has_sequence_files(role: String, path: String) -> bool:
 	return _is_sequence_path(role, path) and ResourceLoader.exists(path + ".atlas") and ResourceLoader.exists(path + ".spine-json")
@@ -123,7 +132,7 @@ static func has_sequence_files(role: String, path: String) -> bool:
 
 ## 正式职业只能引用自身批准的序列帧目录，旧共享骨架和跨职业路径一律拦截。
 static func _is_sequence_path(role: String, path: String) -> bool:
-	return REGISTERED_PAGES.has(role) and path == SEQUENCE_PATH % [role, role]
+	return role in REGISTERED_ROLES and path == SEQUENCE_PATH % [role, role]
 
 
 ## 在缓存或创建角色前核对骨骼结构和动作轨道，防止旧资源改名替换。
@@ -145,7 +154,7 @@ static func _is_sequence_data(data: Resource) -> bool:
 	return true
 
 
-## 读取同前缀的整帧骨架与图集，校验页数和动作轨道后才登记。
+## 读取同前缀的整帧骨架与图集，验证每页纹理和动作轨道后才登记。
 static func _load_data(role: String, path: String) -> Resource:
 	if not ClassDB.class_exists(&"SpineSprite") or not ClassDB.class_exists(&"SpineSkeletonDataResource"):
 		return null
@@ -156,7 +165,7 @@ static func _load_data(role: String, path: String) -> Resource:
 	if atlas == null or skeleton_file == null:
 		return null
 	var textures: Array = atlas.call("get_textures")
-	if textures.has(null) or textures.size() != int(REGISTERED_PAGES[role]):
+	if textures.is_empty() or textures.has(null):
 		return null
 	var data := ClassDB.instantiate(&"SpineSkeletonDataResource") as Resource
 	data.call("set_atlas_res", atlas)
