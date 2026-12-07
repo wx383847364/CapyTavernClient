@@ -564,7 +564,8 @@ func _draw_damage_number(number: Dictionary, head: Vector2, age: float, progress
 	var scale_at := lerpf(0.93 if critical else 0.84, peak_scale, ease(clampf(age / peak_at, 0.0, 1.0), 0.333))
 	if age >= peak_at:
 		scale_at = lerpf(peak_scale, 1.0, ease(clampf((age - peak_at) / (125.0 if critical else 115.0), 0.0, 1.0), 0.333))
-	var size := roundi((43.0 if critical else 34.0) * scale_at)
+	# 普通和暴击数字都按各自的原字号放大，保留回弹时的比例差异。
+	var size := roundi((43.0 if critical else 34.0) * scale_at * 1.5)
 	var opacity := 1.0 - ease(clampf((progress - 0.61) / 0.39, 0.0, 1.0), 0.333)
 	var ink := Color("ffcf62") if critical else Color("fff6e4")
 	ink.a = opacity
