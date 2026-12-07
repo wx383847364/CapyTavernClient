@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d0qdfqf4oqnu1"
-path="res://.godot/imported/rogue_2.png-57c6d2b90410a5344c1b90e701abfb76.ctex"
+uid="uid://kvp2ga8peulf"
+path="res://.godot/imported/melee.png-5f56361e691dd1d45964c89587575dcc.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/characters/rogue_sequence/rogue_2.png"
-dest_files=["res://.godot/imported/rogue_2.png-57c6d2b90410a5344c1b90e701abfb76.ctex"]
+source_file="res://assets/art/characters/melee_sequence/melee.png"
+dest_files=["res://.godot/imported/melee.png-5f56361e691dd1d45964c89587575dcc.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

@@ -1,0 +1,602 @@
+{
+  "skeleton": {
+    "spine": "4.2.43"
+  },
+  "bones": [
+    {
+      "name": "root"
+    }
+  ],
+  "slots": [
+    {
+      "name": "frame",
+      "bone": "root",
+      "attachment": "new_melee_frame-000"
+    }
+  ],
+  "skins": [
+    {
+      "name": "melee",
+      "attachments": {
+        "frame": {
+          "new_melee_frame-000": {
+            "type": "region",
+            "x": 56.428571,
+            "y": 443.904762,
+            "width": 1444.571429,
+            "height": 1444.571429
+          },
+          "new_melee_frame-001": {
+            "type": "region",
+            "x": 56.428571,
+            "y": 443.904762,
+            "width": 1444.571429,
+            "height": 1444.571429
+          },
+          "new_melee_frame-002": {
+            "type": "region",
+            "x": 56.428571,
+            "y": 443.904762,
+            "width": 1444.571429,
+            "height": 1444.571429
+          },
+          "new_melee_frame-003": {
+            "type": "region",
+            "x": 56.428571,
+            "y": 443.904762,
+            "width": 1444.571429,
+            "height": 1444.571429
+          },
+          "new_melee_frame-004": {
+            "type": "region",
+            "x": 56.428571,
+            "y": 443.904762,
+            "width": 1444.571429,
+            "height": 1444.571429
+          },
+          "new_melee_frame-005": {
+            "type": "region",
+            "x": 56.428571,
+            "y": 443.904762,
+            "width": 1444.571429,
+            "height": 1444.571429
+          },
+          "new_melee_frame-006": {
+            "type": "region",
+            "x": 56.428571,
+            "y": 443.904762,
+            "width": 1444.571429,
+            "height": 1444.571429
+          },
+          "new_melee_frame-007": {
+            "type": "region",
+            "x": 56.428571,
+            "y": 443.904762,
+            "width": 1444.571429,
+            "height": 1444.571429
+          },
+          "new_melee_frame-008": {
+            "type": "region",
+            "x": 56.428571,
+            "y": 443.904762,
+            "width": 1444.571429,
+            "height": 1444.571429
+          },
+          "new_melee_frame-009": {
+            "type": "region",
+            "x": 56.428571,
+            "y": 443.904762,
+            "width": 1444.571429,
+            "height": 1444.571429
+          },
+          "new_melee_frame-010": {
+            "type": "region",
+            "x": 56.428571,
+            "y": 443.904762,
+            "width": 1444.571429,
+            "height": 1444.571429
+          },
+          "new_melee_frame-011": {
+            "type": "region",
+            "x": 56.428571,
+            "y": 443.904762,
+            "width": 1444.571429,
+            "height": 1444.571429
+          },
+          "new_melee_frame-012": {
+            "type": "region",
+            "x": 56.428571,
+            "y": 443.904762,
+            "width": 1444.571429,
+            "height": 1444.571429
+          },
+          "new_melee_frame-013": {
+            "type": "region",
+            "x": 56.428571,
+            "y": 443.904762,
+            "width": 1444.571429,
+            "height": 1444.571429
+          },
+          "new_melee_frame-014": {
+            "type": "region",
+            "x": 56.428571,
+            "y": 443.904762,
+            "width": 1444.571429,
+            "height": 1444.571429
+          },
+          "new_melee_frame-015": {
+            "type": "region",
+            "x": 56.428571,
+            "y": 443.904762,
+            "width": 1444.571429,
+            "height": 1444.571429
+          },
+          "new_melee_frame-016": {
+            "type": "region",
+            "x": 56.428571,
+            "y": 443.904762,
+            "width": 1444.571429,
+            "height": 1444.571429
+          },
+          "new_melee_frame-017": {
+            "type": "region",
+            "x": 56.428571,
+            "y": 443.904762,
+            "width": 1444.571429,
+            "height": 1444.571429
+          },
+          "new_melee_frame-018": {
+            "type": "region",
+            "x": 56.428571,
+            "y": 443.904762,
+            "width": 1444.571429,
+            "height": 1444.571429
+          },
+          "new_melee_frame-019": {
+            "type": "region",
+            "x": 56.428571,
+            "y": 443.904762,
+            "width": 1444.571429,
+            "height": 1444.571429
+          },
+          "new_melee_frame-020": {
+            "type": "region",
+            "x": 56.428571,
+            "y": 443.904762,
+            "width": 1444.571429,
+            "height": 1444.571429
+          },
+          "new_melee_frame-021": {
+            "type": "region",
+            "x": 56.428571,
+            "y": 443.904762,
+            "width": 1444.571429,
+            "height": 1444.571429
+          },
+          "new_melee_frame-022": {
+            "type": "region",
+            "x": 56.428571,
+            "y": 443.904762,
+            "width": 1444.571429,
+            "height": 1444.571429
+          },
+          "new_melee_frame-023": {
+            "type": "region",
+            "x": 56.428571,
+            "y": 443.904762,
+            "width": 1444.571429,
+            "height": 1444.571429
+          },
+          "new_melee_frame-024": {
+            "type": "region",
+            "x": 56.428571,
+            "y": 443.904762,
+            "width": 1444.571429,
+            "height": 1444.571429
+          },
+          "new_melee_frame-025": {
+            "type": "region",
+            "x": 56.428571,
+            "y": 443.904762,
+            "width": 1444.571429,
+            "height": 1444.571429
+          },
+          "new_melee_frame-026": {
+            "type": "region",
+            "x": 56.428571,
+            "y": 443.904762,
+            "width": 1444.571429,
+            "height": 1444.571429
+          },
+          "new_melee_frame-027": {
+            "type": "region",
+            "x": 56.428571,
+            "y": 443.904762,
+            "width": 1444.571429,
+            "height": 1444.571429
+          },
+          "new_melee_frame-028": {
+            "type": "region",
+            "x": 56.428571,
+            "y": 443.904762,
+            "width": 1444.571429,
+            "height": 1444.571429
+          },
+          "new_melee_frame-029": {
+            "type": "region",
+            "x": 56.428571,
+            "y": 443.904762,
+            "width": 1444.571429,
+            "height": 1444.571429
+          },
+          "new_melee_frame-030": {
+            "type": "region",
+            "x": 56.428571,
+            "y": 443.904762,
+            "width": 1444.571429,
+            "height": 1444.571429
+          },
+          "new_melee_frame-031": {
+            "type": "region",
+            "x": 56.428571,
+            "y": 443.904762,
+            "width": 1444.571429,
+            "height": 1444.571429
+          },
+          "new_melee_frame-032": {
+            "type": "region",
+            "x": 56.428571,
+            "y": 443.904762,
+            "width": 1444.571429,
+            "height": 1444.571429
+          },
+          "new_melee_frame-033": {
+            "type": "region",
+            "x": 56.428571,
+            "y": 443.904762,
+            "width": 1444.571429,
+            "height": 1444.571429
+          },
+          "new_melee_frame-034": {
+            "type": "region",
+            "x": 56.428571,
+            "y": 443.904762,
+            "width": 1444.571429,
+            "height": 1444.571429
+          },
+          "new_melee_frame-035": {
+            "type": "region",
+            "x": 56.428571,
+            "y": 443.904762,
+            "width": 1444.571429,
+            "height": 1444.571429
+          },
+          "new_melee_frame-036": {
+            "type": "region",
+            "x": 56.428571,
+            "y": 443.904762,
+            "width": 1444.571429,
+            "height": 1444.571429
+          },
+          "new_melee_frame-037": {
+            "type": "region",
+            "x": 56.428571,
+            "y": 443.904762,
+            "width": 1444.571429,
+            "height": 1444.571429
+          },
+          "new_melee_frame-038": {
+            "type": "region",
+            "x": 56.428571,
+            "y": 443.904762,
+            "width": 1444.571429,
+            "height": 1444.571429
+          },
+          "new_melee_frame-039": {
+            "type": "region",
+            "x": 56.428571,
+            "y": 443.904762,
+            "width": 1444.571429,
+            "height": 1444.571429
+          },
+          "new_melee_frame-040": {
+            "type": "region",
+            "x": 56.428571,
+            "y": 443.904762,
+            "width": 1444.571429,
+            "height": 1444.571429
+          },
+          "new_melee_frame-041": {
+            "type": "region",
+            "x": 56.428571,
+            "y": 443.904762,
+            "width": 1444.571429,
+            "height": 1444.571429
+          }
+        }
+      }
+    }
+  ],
+  "animations": {
+    "idle": {
+      "slots": {
+        "frame": {
+          "attachment": [
+            {
+              "time": 0.0,
+              "name": "new_melee_frame-000"
+            },
+            {
+              "time": 0.2,
+              "name": "new_melee_frame-001"
+            },
+            {
+              "time": 0.4,
+              "name": "new_melee_frame-002"
+            },
+            {
+              "time": 0.6000000000000001,
+              "name": "new_melee_frame-003"
+            },
+            {
+              "time": 0.8,
+              "name": "new_melee_frame-004"
+            },
+            {
+              "time": 1.0,
+              "name": "new_melee_frame-005"
+            },
+            {
+              "time": 1.2000000000000002,
+              "name": "new_melee_frame-006"
+            },
+            {
+              "time": 1.4000000000000001,
+              "name": "new_melee_frame-007"
+            },
+            {
+              "time": 1.6,
+              "name": "new_melee_frame-007"
+            }
+          ]
+        }
+      }
+    },
+    "attack": {
+      "slots": {
+        "frame": {
+          "attachment": [
+            {
+              "time": 0.0,
+              "name": "new_melee_frame-008"
+            },
+            {
+              "time": 0.08375,
+              "name": "new_melee_frame-009"
+            },
+            {
+              "time": 0.1675,
+              "name": "new_melee_frame-010"
+            },
+            {
+              "time": 0.25125000000000003,
+              "name": "new_melee_frame-011"
+            },
+            {
+              "time": 0.335,
+              "name": "new_melee_frame-012"
+            },
+            {
+              "time": 0.41875,
+              "name": "new_melee_frame-013"
+            },
+            {
+              "time": 0.5025000000000001,
+              "name": "new_melee_frame-014"
+            },
+            {
+              "time": 0.58625,
+              "name": "new_melee_frame-015"
+            },
+            {
+              "time": 0.67,
+              "name": "new_melee_frame-015"
+            }
+          ]
+        }
+      }
+    },
+    "die": {
+      "slots": {
+        "frame": {
+          "attachment": [
+            {
+              "time": 0.0,
+              "name": "new_melee_frame-016"
+            },
+            {
+              "time": 0.1,
+              "name": "new_melee_frame-017"
+            },
+            {
+              "time": 0.2,
+              "name": "new_melee_frame-018"
+            },
+            {
+              "time": 0.3,
+              "name": "new_melee_frame-019"
+            },
+            {
+              "time": 0.4,
+              "name": "new_melee_frame-020"
+            },
+            {
+              "time": 0.5,
+              "name": "new_melee_frame-021"
+            },
+            {
+              "time": 0.6,
+              "name": "new_melee_frame-022"
+            },
+            {
+              "time": 0.7,
+              "name": "new_melee_frame-023"
+            },
+            {
+              "time": 0.8,
+              "name": "new_melee_frame-024"
+            },
+            {
+              "time": 0.9,
+              "name": "new_melee_frame-025"
+            },
+            {
+              "time": 1.0,
+              "name": "new_melee_frame-025"
+            }
+          ]
+        }
+      }
+    },
+    "stun": {
+      "slots": {
+        "frame": {
+          "attachment": [
+            {
+              "time": 0.0,
+              "name": "new_melee_frame-026"
+            },
+            {
+              "time": 0.1,
+              "name": "new_melee_frame-027"
+            },
+            {
+              "time": 0.2,
+              "name": "new_melee_frame-028"
+            },
+            {
+              "time": 0.30000000000000004,
+              "name": "new_melee_frame-029"
+            },
+            {
+              "time": 0.4,
+              "name": "new_melee_frame-030"
+            },
+            {
+              "time": 0.5,
+              "name": "new_melee_frame-031"
+            },
+            {
+              "time": 0.6000000000000001,
+              "name": "new_melee_frame-032"
+            },
+            {
+              "time": 0.7000000000000001,
+              "name": "new_melee_frame-033"
+            },
+            {
+              "time": 0.8,
+              "name": "new_melee_frame-033"
+            }
+          ]
+        }
+      }
+    },
+    "run": {
+      "slots": {
+        "frame": {
+          "attachment": [
+            {
+              "time": 0.0,
+              "name": "new_melee_frame-034"
+            },
+            {
+              "time": 0.075,
+              "name": "new_melee_frame-035"
+            },
+            {
+              "time": 0.15,
+              "name": "new_melee_frame-036"
+            },
+            {
+              "time": 0.22499999999999998,
+              "name": "new_melee_frame-037"
+            },
+            {
+              "time": 0.3,
+              "name": "new_melee_frame-038"
+            },
+            {
+              "time": 0.375,
+              "name": "new_melee_frame-039"
+            },
+            {
+              "time": 0.44999999999999996,
+              "name": "new_melee_frame-040"
+            },
+            {
+              "time": 0.525,
+              "name": "new_melee_frame-041"
+            },
+            {
+              "time": 0.6,
+              "name": "new_melee_frame-041"
+            }
+          ]
+        }
+      }
+    },
+    "death": {
+      "slots": {
+        "frame": {
+          "attachment": [
+            {
+              "time": 0.0,
+              "name": "new_melee_frame-016"
+            },
+            {
+              "time": 0.1,
+              "name": "new_melee_frame-017"
+            },
+            {
+              "time": 0.2,
+              "name": "new_melee_frame-018"
+            },
+            {
+              "time": 0.3,
+              "name": "new_melee_frame-019"
+            },
+            {
+              "time": 0.4,
+              "name": "new_melee_frame-020"
+            },
+            {
+              "time": 0.5,
+              "name": "new_melee_frame-021"
+            },
+            {
+              "time": 0.6,
+              "name": "new_melee_frame-022"
+            },
+            {
+              "time": 0.7,
+              "name": "new_melee_frame-023"
+            },
+            {
+              "time": 0.8,
+              "name": "new_melee_frame-024"
+            },
+            {
+              "time": 0.9,
+              "name": "new_melee_frame-025"
+            },
+            {
+              "time": 1.0,
+              "name": "new_melee_frame-025"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

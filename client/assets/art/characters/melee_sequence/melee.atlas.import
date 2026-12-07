@@ -1,0 +1,16 @@
+[remap]
+
+importer="spine.atlas"
+type="SpineAtlasResource"
+uid="uid://b365xowjfdhlb"
+path="res://.godot/imported/melee.atlas-c9112cf10adb04a19d03ba38866eaa49.spatlas"
+
+[deps]
+
+source_file="res://assets/art/characters/melee_sequence/melee.atlas"
+dest_files=["res://.godot/imported/melee.atlas-c9112cf10adb04a19d03ba38866eaa49.spatlas"]
+
+[params]
+
+normal_map_prefix="n"
+specular_map_prefix="s"

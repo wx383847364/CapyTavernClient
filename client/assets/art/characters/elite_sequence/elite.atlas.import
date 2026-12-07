@@ -1,0 +1,16 @@
+[remap]
+
+importer="spine.atlas"
+type="SpineAtlasResource"
+uid="uid://db5i1k0bgtkxt"
+path="res://.godot/imported/elite.atlas-6b28d8f14dc91e8d47ed7789f8297ccb.spatlas"
+
+[deps]
+
+source_file="res://assets/art/characters/elite_sequence/elite.atlas"
+dest_files=["res://.godot/imported/elite.atlas-6b28d8f14dc91e8d47ed7789f8297ccb.spatlas"]
+
+[params]
+
+normal_map_prefix="n"
+specular_map_prefix="s"
