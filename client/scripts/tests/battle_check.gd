@@ -80,6 +80,7 @@ func _run_all() -> void:
 	_direction_cases()
 	_p5_spine_events()
 	_rogue_swing_case()
+	_damage_feedback_case()
 	_interrupt_and_status()
 	_determinism()
 	_player_control_cases()
@@ -94,8 +95,14 @@ func _run_all() -> void:
 	_basic_attack_aim_case()
 	_attack_cursor_cases(false)
 	_attack_cursor_cases(true)
+	_unit_blocking_case()
+	_point_detour_case(false)
+	_point_detour_case(true)
 	_melee_formation_case(false)
 	_melee_formation_case(true)
+	_melee_standoff_case("warrior", "melee", false)
+	_melee_standoff_case("rogue", "elite", true)
+	_enemy_melee_standoff_case()
 	for fps: int in [60, 120]:
 		_motion_scene_case(fps)
 		_remote_motion_case(fps)
@@ -105,9 +112,9 @@ func _run_all() -> void:
 	_player_whirlwind_case(0, true)
 
 
-## 盗贼对一只近战怪走真实右键和战斗事件，分步验证取消、受击和接触反馈。
+## 盗贼对一只近战怪走真实右键，分步验证普通与暴击飘字都等到接触才登记。
 func _rogue_swing_case() -> void:
-	var fixture := _make(["rogue"], 77)
+	var fixture := _make(["rogue"], 77, {"crit_chance": 0.0})
 	var scene := BattleSceneScript.new()
 	var view := BattleViewScript.new()
 	var sim: BattleSim = fixture.sim
@@ -139,11 +146,11 @@ func _rogue_swing_case() -> void:
 	for _step in steps - 1:
 		sim.step(dt)
 	_check("盗贼前摇停步，刀到前没有扣血和闪白", actor.pos == origin and enemy.hp == hp
-		and not actor.rogue_swing.is_empty() and view._enemy_hits.is_empty())
+		and not actor.rogue_swing.is_empty() and view._damage_flashes.is_empty() and view._combat_numbers.is_empty())
 	scene.controller.player_right_click(origin + Vector2(-100, 0), -1)
 	sim.step(dt)
 	_check("盗贼在接触前最后一步右键走位能取消整刀", actor.pos.x < origin.x
-		and actor.rogue_swing.is_empty() and enemy.hp == hp and view._enemy_hits.is_empty())
+		and actor.rogue_swing.is_empty() and enemy.hp == hp and view._damage_flashes.is_empty() and view._combat_numbers.is_empty())
 
 	actor.pos = origin
 	scene.controller.player_right_click(enemy.pos, enemy.id)
@@ -157,15 +164,22 @@ func _rogue_swing_case() -> void:
 		and spine._animation == "attack" and spine._rogue_track != null)
 	for _step in steps - 1:
 		sim.step(dt)
-	_check("盗贼到接触前一步仍未结算", enemy.hp == hp and view._enemy_hits.is_empty())
+	_check("盗贼到接触前一步只显示自身受击，目标仍未掉血", enemy.hp == hp and not view._damage_flashes.has(enemy.id)
+		and view._combat_numbers.size() == 1 and view._combat_numbers[0]["target_id"] == actor.id)
 	sim.step(dt)
 	scene._refresh_view()
 	_check("盗贼第 11 步接触并同步进入收势和闪白", enemy.hp < hp
 		and is_equal_approx(sim.time - began, BattleSim.ROGUE_WINDUP)
 		and is_equal_approx(actor.next_attack_at, began + actor.attack_interval)
-		and view._enemy_hits.get(enemy.id, {}).get("rogue_contact", false)
+		and view._damage_flashes.has(enemy.id)
 		and spine != null and spine._rogue_track != null
 		and is_equal_approx(float(spine._rogue_track.call("get_track_time")), spine.ROGUE_CONTACT_FRAME + 0.00001))
+	var normal: Dictionary = view._combat_numbers.back() if not view._combat_numbers.is_empty() else {}
+	var flash: Dictionary = view._damage_flashes.get(enemy.id, {})
+	_check("盗贼接触步在怪物头顶只登记一次普通回弹，起始时钟与闪白一致", view._combat_numbers.size() == 2
+		and normal.get("target_id") == enemy.id and not normal.get("critical", true)
+		and normal.get("pos") == view._world_health_top(view._by_id[enemy.id])
+		and normal.get("started") == flash.get("flash_at") and normal.get("duration") == view.DAMAGE_NUMBER_MS)
 	hp = enemy.hp
 	scene.controller.player_right_click(origin + Vector2(-100, 0), -1)
 	sim.step(dt)
@@ -176,11 +190,79 @@ func _rogue_swing_case() -> void:
 	actor.pos = origin
 	actor.next_attack_at = 0.0
 	enemy.hp = 1
+	# 使用同一入口强制实际暴击，确认击杀结算仍留下金闪。
+	sim.config["crit_chance"] = 1.0
 	scene.controller.player_right_click(enemy.pos, enemy.id)
 	for _step in steps + 1:
 		sim.step(dt)
 	scene._refresh_view()
-	_check("盗贼击杀最后一只怪仍留接触闪白", sim.finished and view._enemy_hits.get(enemy.id, {}).get("rogue_contact", false))
+	_check("盗贼击杀最后一只怪仍留接触闪白", sim.finished and view._damage_flashes.has(enemy.id))
+	var critical: Dictionary = view._combat_numbers.back() if not view._combat_numbers.is_empty() else {}
+	_check("盗贼致死暴击保留头顶金闪及同一命中时间", critical.get("critical", false)
+		and critical.get("target_id") == enemy.id and critical.get("text") == "1"
+		and critical.get("started") == view._damage_flashes.get(enemy.id, {}).get("flash_at")
+		and critical.get("pos") == normal.get("pos") and critical.get("duration") == view.COMBAT_NUMBER_MS)
+	# 将双方的飘字推进到各自寿命外，战斗已结束时也应继续清理。
+	for number: Dictionary in view._combat_numbers:
+		number["started"] -= view.COMBAT_NUMBER_MS
+	scene._refresh_view()
+	_check("盗贼飘字过期后从结算画面清除", view._combat_numbers.is_empty())
+	view.free()
+	scene.free()
+
+
+## 覆盖当前角色、队友、怪物及首领在两侧的有效命中，使用真实扣血事件检验显示层。
+func _damage_feedback_case() -> void:
+	var fixture := _make(["warrior", "mage", "priest"], 77, {"crit_chance": 0.0})
+	var scene := BattleSceneScript.new()
+	var view := BattleViewScript.new()
+	var sim: BattleSim = fixture.sim
+	var warrior := sim.slot_unit(0)
+	var mage := sim.slot_unit(1)
+	var priest := sim.slot_unit(2)
+	var enemies := sim.living("enemy")
+	var monster := enemies[0]
+	var boss := enemies[3]
+	# 现有矿洞的精英槽模拟首领身份，保留活体属性供双方伤害走正式结算。
+	boss.kind = "boss"
+	sim.player_controls = true
+	sim.set_controlled_actor(warrior.id)
+	scene._view = view
+	scene.sim = sim
+	scene.controller = fixture.controller
+	scene.events = fixture.events
+	sim.events.health_effect_applied.connect(scene._on_health_effect_applied)
+	view.role_rows = sim.config["classes"]
+	view._ready()
+	scene._refresh_view()
+	var hits := [[warrior, boss, false, false], [mage, boss, true, true],
+		[monster, warrior, false, false], [boss, warrior, true, false]]
+	var synced := true
+	var samples: Array = []
+	for entry: Array in hits:
+		var target: BattleSim.Unit = entry[1]
+		var before := view._combat_numbers.size()
+		var hp_before := target.hp
+		sim._damage(entry[0], target, 12.0, "", false, "physical", entry[2], entry[3])
+		var number: Dictionary = view._combat_numbers.back() if not view._combat_numbers.is_empty() else {}
+		synced = synced and view._combat_numbers.size() == before + 1 and number.get("target_id") == target.id
+		synced = synced and number.get("critical") == entry[2] and number.get("text") == view.skill_amount_text(hp_before - target.hp)
+		synced = synced and number.get("pos") == view._world_health_top(view._by_id[target.id])
+		synced = synced and number.get("started") == view._damage_flashes.get(target.id, {}).get("flash_at")
+		samples.append([number, view._world_health_top(view._by_id[target.id]), hp_before - target.hp, view._damage_flashes.get(target.id, {})])
+	_check("玩家、未操控队友、怪物和首领的真实扣血共用头顶数字与闪白时钟",
+		synced and view._projectile_impacts.size() == 1, str(samples))
+
+	# 免疫仍在模拟层截断；切人仅清控制权相关的治疗数字。
+	boss.statuses["ice_block"] = {}
+	sim._damage(mage, boss, 12.0, "", true)
+	boss.statuses.erase("ice_block")
+	sim.set_controlled_actor(priest.id)
+	sim._heal(priest, warrior, 5.0, "")
+	var healed: bool = view._combat_numbers.size() == 5 and view._combat_numbers.back().get("healing", false)
+	scene._on_feedback_selection(priest.slot)
+	_check("免疫无飘字，切人保留双方伤害，个人治疗仍单独清理",
+		healed and view._combat_numbers.size() == 4 and view._damage_flashes.size() == 2)
 	view.free()
 	scene.free()
 
@@ -274,13 +356,13 @@ func _p5_spine_events() -> void:
 	sim.step(dt)
 	_check("P5 暂停冻结实际运动采样", sim.snapshot()["units"][0]["motion"] == active)
 	sim.set_paused(false)
-	# 故意重叠触发原碰撞分离，同时给未主动移动的法师安置闪现落点。
+	# 故意制造旧重叠，并给未主动移动的法师安置闪现落点。
 	first.pos = actor.pos + Vector2(1, 0)
-	var pushed_from := actor.pos
+	var stationary := actor.pos
 	sim._apply_effect(mage, null, "mage.frost.blink", {"kind": "blink"}, {"point": Vector2(500, 520)}, [])
 	sim.step(dt)
 	var stopped: Dictionary = sim.snapshot()["units"][0]["motion"]
-	_check("P5 分离推挤和闪现都不标记为跑步", actor.pos != pushed_from and not stopped["moving"]
+	_check("P5 旧重叠不挪动静止角色，闪现只更新位移段", actor.pos == stationary and not stopped["moving"]
 		and mage.motion_revision == 1 and not sim.snapshot()["units"][1]["motion"]["moving"])
 
 	actor.pos = Vector2(600, 550)
@@ -303,9 +385,10 @@ func _p5_spine_events() -> void:
 		and is_equal_approx(actor.next_attack_at, sim.time + actor.attack_interval * 1.25)
 		and not "\n".join(events.lines).contains("basic_attack_started"))
 
-	# 交给同一场的队友 AI，关掉夹具内职业技干扰。冷却未到的一步不能重复起手。
+	# 让同一单位交给 AI，在贴身位置等待冷却并原地起手。
 	var next := sim.living("enemy")[0]
-	next.pos = actor.pos + Vector2(actor.attack_range * 0.75, 0.0)
+	var ai_start := actor.pos
+	next.pos = ai_start + Vector2(21, 0)
 	sim.ally_ai_enabled = true
 	sim.set_controlled_actor(mage.id)
 	sim._ai_open_target = next.id
@@ -313,13 +396,13 @@ func _p5_spine_events() -> void:
 	actor.auto_target_id = next.id
 	actor.gcd_until = sim.time + 100.0
 	sim.step(dt)
-	_check("P5 冷却中不会重发起手", starts.size() == 1)
+	_check("P5 贴身队友 AI 等冷却时不移动也不重发起手", starts.size() == 1 and actor.pos == ai_start)
 	actor.next_attack_at = sim.time
 	sim.step(dt)
 	var ai_shot: Dictionary = starts[1] if starts.size() == 2 else {}
-	_check("P5 队友 AI 共用起手入口并取得更大的唯一序号",
+	_check("P5 贴身队友 AI 原地起手并取得更大的唯一序号",
 		ai_shot.get("source") == actor.id and ai_shot.get("target") == next.id
-		and ai_shot.get("facing") == 1 and int(ai_shot.get("seq", 0)) > int(shot.get("seq", 0)))
+		and actor.pos == ai_start and ai_shot.get("facing") == 1 and int(ai_shot.get("seq", 0)) > int(shot.get("seq", 0)))
 	# 断开捕获模拟器的监听，避免事件总线与模拟器在夹具退出后互相持有。
 	events.basic_attack_started.disconnect(on_start)
 
@@ -817,6 +900,122 @@ func _attack_cursor_pursuit(sim: BattleSim, actor: BattleSim.Unit, enemy: Battle
 	return false
 
 
+## 怪群活动时静止角色保持脚点，方向走位验证整段拦截、滑行与已有重叠的出路。
+func _unit_blocking_case() -> void:
+	var sim: BattleSim = _make(["warrior", "mage"], 77).sim
+	var actor := sim.slot_unit(0)
+	var blocker := sim.slot_unit(1)
+	var monsters := sim.living("enemy")
+	var dt := BattleSim.SKILL_FIXED_STEP
+	sim.player_controls = true
+	sim.set_controlled_actor(actor.id)
+	actor.pos = Vector2(700, 500)
+	blocker.pos = Vector2(850, 500)
+	var still := actor.pos
+	var facing := actor.facing
+	for index in monsters.size():
+		var monster := monsters[index]
+		monster.alive = index < 2
+		monster.spell = {}
+		monster.target_id = blocker.id
+		monster.pos = Vector2(650, 500 + index * 19)
+		monster.attack_damage = 0.0
+	var first_monster: BattleSim.Unit = monsters[0]
+	var monster_start := first_monster.pos
+	var stayed := true
+	for step in 240:
+		sim.step(dt)
+		stayed = stayed and actor.pos == still and actor.facing == facing and actor.moved_at_step != sim._motion_step
+	_check("多怪绕过静止角色时，脚点和移动朝向全程稳定", stayed and first_monster.pos.x > monster_start.x + 50.0)
+
+	# 保留一个停在远处的活敌，防止夹具提前结束战斗。
+	for monster in monsters:
+		monster.speed = 0.0
+		monster.pos = Vector2(1400, 750) + Vector2(monster.id * 30, 0)
+	blocker.pos = still + Vector2(30, 0)
+	actor.speed = 3000.0
+	sim.order_direction(actor.id, Vector2.RIGHT)
+	sim.step(dt)
+	var contact := actor.pos
+	var clearance := actor.foot_radius + blocker.foot_radius
+	_check("单步距离超过挡路单位直径时仍在接触前停下", contact.x > still.x and contact.x < blocker.pos.x
+		and contact.distance_to(blocker.pos) >= clearance - 0.002 and actor.moved_at_step == sim._motion_step)
+	var stable := true
+	for step in 90:
+		sim.step(dt)
+		stable = stable and actor.pos == contact and actor.facing == 1 and actor.moved_at_step != sim._motion_step
+	_check("持续正面顶住单位时脚点、朝向和待机连续稳定", stable and blocker.pos == still + Vector2(30, 0))
+
+	actor.speed = 180.0
+	sim.order_direction(actor.id, Vector2(1, 0.5))
+	sim.step(dt)
+	_check("斜向接触沿边滑行，滑行后仍留出脚下间距", actor.pos.y > contact.y + 0.5
+		and actor.pos.distance_to(blocker.pos) >= clearance - 0.002 and actor.pos.distance_to(contact) <= actor.speed * dt + 0.002)
+
+	# 人工制造旧重叠，先向内顶，再主动退出，挡路者始终保持原位。
+	actor.pos = blocker.pos - Vector2(2, 0)
+	var overlap := actor.pos
+	sim.order_direction(actor.id, Vector2.RIGHT)
+	sim.step(dt)
+	var stopped := actor.pos == overlap and actor.moved_at_step != sim._motion_step
+	sim.order_direction(actor.id, Vector2.LEFT)
+	sim.step(dt)
+	_check("旧重叠只允许主动走出，另一单位保持原位", stopped and actor.pos.x < overlap.x
+		and actor.moved_at_step == sim._motion_step and blocker.pos == still + Vector2(30, 0))
+
+
+## 右键目的地要以实走坐标判定，开阔地固定一侧绕过，窄道让开后继续原指令。
+func _point_detour_case(narrow: bool) -> void:
+	var fixture := _make(["warrior", "rogue"], 77)
+	var sim: BattleSim = fixture.sim
+	var controller: BattleController = fixture.controller
+	var actor := sim.slot_unit(0)
+	var blocker := sim.slot_unit(1)
+	var dt := BattleSim.SKILL_FIXED_STEP
+	sim.player_controls = true
+	sim.set_controlled_actor(actor.id)
+	for monster in sim.living("enemy"):
+		monster.speed = 0.0
+		monster.attack_range = 0.0
+		monster.spell = {}
+	if narrow:
+		sim._arena = Rect2(640, 490, 320, 20)
+	actor.pos = Vector2(700, 500)
+	blocker.pos = Vector2(745, 500)
+	var goal := Vector2(830, 500)
+	controller.player_right_click(goal, -1)
+	var clear := true
+	var stayed_on_side := true
+	var side := 0.0
+	for step in 90:
+		sim.step(dt)
+		clear = clear and actor.pos.distance_to(blocker.pos) >= actor.foot_radius + blocker.foot_radius - 0.002
+		# 离开直行线后记录绕行侧，用实际脚点查来回换边。
+		if absf(actor.pos.y - 500.0) > 0.01:
+			var current_side := signf(actor.pos.y - 500.0)
+			stayed_on_side = stayed_on_side and (side == 0.0 or current_side == side)
+			side = current_side
+	if narrow:
+		var contact := actor.pos
+		for step in 30:
+			sim.step(dt)
+			clear = clear and actor.pos == contact and actor.moved_at_step != sim._motion_step
+		_check("窄道顶住等位且保留原右键命令", clear and actor.order_kind == "move"
+			and actor.order_pos == goal and actor.pos.x > 700.0)
+		blocker.alive = false
+		for step in 90:
+			sim.step(dt)
+		_check("窄道占位消失后自动恢复并实际抵达", actor.order_kind == "none" and actor.pos.distance_to(goal) <= 3.001)
+	else:
+		_check("开阔地点地单侧绕行，保留间距并实际抵达", clear and side != 0.0 and stayed_on_side
+			and actor.order_kind == "none" and actor.pos.distance_to(goal) <= 3.001 and blocker.pos == Vector2(745, 500))
+		controller.player_right_click(blocker.pos, -1)
+		for step in 90:
+			sim.step(dt)
+		_check("点地被单位占用时脚点停在占地外且命令未完成", actor.order_kind == "move"
+			and actor.order_pos == blocker.pos and actor.pos.distance_to(blocker.pos) >= actor.foot_radius + blocker.foot_radius - 0.002)
+
+
 ## 开放地检查四名近战站稳十秒；贴墙和窄道检查满员时保留攻击意图并保持脚下间距。
 func _melee_formation_case(narrow: bool) -> void:
 	var made := _make(["warrior", "rogue", "warrior", "rogue"], 77)
@@ -862,6 +1061,85 @@ func _melee_formation_case(narrow: bool) -> void:
 	_check("窄道等位保持目标及间距" if narrow else "开放地四名近战站稳十秒且脚下互不穿叠",
 		stable and clear and (in_range > 0 and in_range < allies.size() if narrow else in_range == allies.size()),
 		"稳定=%s 间距=%s 射程内=%d 位置=%s" % [stable, clear, in_range, str(positions)])
+
+
+## 模拟手动走位后的贴身状态，检查右键和 A 在原脚点起手，目标超距后才补步。
+func _melee_standoff_case(role: String, foe: String, attack_move: bool) -> void:
+	var made := _make([role], 77)
+	var sim: BattleSim = made.sim
+	var controller: BattleController = made.controller
+	var bus: BattleEvents = made.events
+	var actor := sim.slot_unit(0)
+	var target: BattleSim.Unit
+	for enemy in sim.living("enemy"):
+		enemy.alive = target == null and enemy.kind == foe
+		if enemy.alive:
+			target = enemy
+	actor.pos = Vector2(880, 540)
+	target.pos = actor.pos + Vector2(21, 0)
+	target.cast_cd_until = INF
+	target.hp = 50000.0
+	sim.player_controls = true
+	sim.set_controlled_actor(actor.id)
+	var reach := sim.basic_attack_reach(actor, target)
+	var start := actor.pos
+	var target_start := target.pos
+	var strikes: Array[float] = []
+	# 用起手信号取真实出手帧距离，校验范围内的有效普攻，避免按平时站位推算。
+	var on_start := func(source: int, defender: int, _kind: String, _facing: int, _seq: int, _at: float, _interval: float) -> void:
+		if source == actor.id and defender == target.id:
+			strikes.append(actor.pos.distance_to(target.pos))
+	bus.basic_attack_started.connect(on_start)
+	if attack_move:
+		controller.player_right_click(target.pos + Vector2(180, 0), -1, true)
+	else:
+		controller.player_right_click(target.pos, target.id)
+	sim.step(BattleSim.SKILL_FIXED_STEP)
+	_check("%s 对 %s 贴身在首个固定步原地起手" % [role, foe],
+		strikes.size() == 1 and actor.pos == start and target.pos == target_start)
+	for step in 2 * 60:
+		sim.step(BattleSim.SKILL_FIXED_STEP)
+	var settled := actor.pos
+	var target_settled := target.pos
+	for step in 2 * 60:
+		sim.step(BattleSim.SKILL_FIXED_STEP)
+	_check("%s 对 %s 贴身后在射程内站稳连续实打" % [role, foe], strikes.size() >= 2
+		and float(strikes.max()) <= reach + 0.001
+		and actor.pos == start and settled == start and target.pos == target_start and target_settled == target_start
+		and target.hp < 50000.0)
+	var before := strikes.size()
+	target.speed = 0.0
+	target.pos += Vector2(170, 0)
+	for step in 2 * 60:
+		sim.step(BattleSim.SKILL_FIXED_STEP)
+	_check("%s 目标超距后持续原意图并补步命中" % role, strikes.size() > before and actor.pos != settled
+		and actor.target_id == target.id and (attack_move or actor.manual_target_id == target.id))
+	bus.basic_attack_started.disconnect(on_start)
+
+
+## 检查怪物和首领进入原中心射程同一步起手，贴身等待冷却和再次出手时保持脚点。
+func _enemy_melee_standoff_case() -> void:
+	var made := _make(["warrior"], 77)
+	var sim: BattleSim = made.sim
+	var ally := sim.slot_unit(0)
+	var enemy := sim.living("enemy")[0]
+	ally.pos = Vector2(800, 540)
+	enemy.pos = ally.pos + Vector2(enemy.attack_range + 0.25, 0)
+	var hp := ally.hp
+	sim._tick_enemy(enemy, BattleSim.SKILL_FIXED_STEP)
+	var stop := enemy.pos
+	var center := stop.distance_to(ally.pos)
+	_check("近战怪在首次进入原中心射程的固定步命中",
+		ally.hp < hp and center <= enemy.attack_range and center >= enemy.attack_range - 0.51)
+	enemy.kind = "boss"
+	enemy.pos = ally.pos + Vector2(21.0, 0)
+	stop = enemy.pos
+	hp = ally.hp
+	sim._tick_enemy(enemy, BattleSim.SKILL_FIXED_STEP)
+	_check("首领贴身等普攻冷却时保持脚点", enemy.pos == stop and ally.hp == hp)
+	enemy.next_attack_at = sim.time
+	sim._tick_enemy(enemy, BattleSim.SKILL_FIXED_STEP)
+	_check("首领贴身普攻就绪后原地命中", enemy.pos == stop and ally.hp < hp)
 
 
 ## 使用实际战斗推进、View 和命中入口，覆盖玩家、自动追击的敌人及多人交叉走位。
@@ -1175,8 +1453,10 @@ func _ally_ai_support_cases() -> void:
 	_check("AI 无危急时战士先于较低血量的普通队友", tank.hp > tank_hp)
 
 	var target: BattleSim.Unit = sim.living("enemy")[0]
-	tank.pos = Vector2(42, 280)
-	target.pos = Vector2(52, 280)
+	# 在实际场地上沿制造贴身旧重叠，检查绕开读条怪后仍可撤离红圈。
+	var upper_edge := sim._foot_bounds(tank).position.y
+	tank.pos = Vector2(42, upper_edge)
+	target.pos = Vector2(52, upper_edge)
 	target.cast = {"radius": 150.0, "center": target.pos, "ends_at": sim.time + 15.0}
 	sim.issue_player_target(tank, target)
 	for step in 32:

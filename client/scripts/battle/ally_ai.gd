@@ -170,8 +170,8 @@ static func path_enters(start: Vector2, end: Vector2, circles: Array[Vector3]) -
 	return false
 
 
-## 从最深的预警先尝试径向脱离；受阻后按固定角度找最近合法点。
-static func escape_point(origin: Vector2, arena: Rect2, circles: Array[Vector3]) -> Vector2:
+## 从最深的预警先尝试径向脱离；受场界、其它预警或单位阻挡时换一个合法方向。
+static func escape_point(origin: Vector2, arena: Rect2, circles: Array[Vector3], path_clear: Callable) -> Vector2:
 	var inside: Array[Vector3] = []
 	for circle in circles:
 		if origin.distance_to(Vector2(circle.x, circle.y)) <= circle.z:
@@ -185,7 +185,7 @@ static func escape_point(origin: Vector2, arena: Rect2, circles: Array[Vector3])
 	var center := Vector2(deepest.x, deepest.y)
 	var away := origin.direction_to(center) * -1.0 if origin != center else Vector2.LEFT
 	var direct := _clamp_point(center + away * (deepest.z + DODGE_MARGIN), arena)
-	if _clearance(direct, circles) > 0.0 and not _crosses_other(origin, direct, circles, inside):
+	if _clearance(direct, circles) > 0.0 and not _crosses_other(origin, direct, circles, inside) and path_clear.call(direct):
 		return direct
 	var best := origin
 	var best_dist := INF
@@ -196,7 +196,7 @@ static func escape_point(origin: Vector2, arena: Rect2, circles: Array[Vector3])
 		var pivot := Vector2(circle.x, circle.y)
 		for index in DIRECTIONS:
 			var point := _clamp_point(pivot + away.rotated(TAU * index / DIRECTIONS) * (circle.z + DODGE_MARGIN), arena)
-			if _crosses_other(origin, point, circles, inside):
+			if _crosses_other(origin, point, circles, inside) or not path_clear.call(point):
 				continue
 			var clearance := _clearance(point, circles)
 			if clearance > 0.0 and origin.distance_squared_to(point) < best_dist:

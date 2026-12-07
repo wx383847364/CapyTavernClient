@@ -45,6 +45,8 @@ const SETTINGS_OPTIONS := ["names", "release_cast", "tab_health", "teammate_heal
 const HIT_FLASH_MS := 100
 const CRITICAL_RING_MS := 150
 const COMBAT_NUMBER_MS := 720
+const DAMAGE_NUMBER_MS := 640
+const CRITICAL_SPARK_MS := 185
 
 const REASON_TEXT := {
 	"no_target": "没有目标",
@@ -102,7 +104,7 @@ var _live_units: Array[Dictionary] = []
 var _world_labels: Array[Dictionary] = []
 var _world_label_offsets: Dictionary = {}
 var _controlled: Dictionary = {}
-var _enemy_hits: Dictionary = {}
+var _damage_flashes: Dictionary = {}
 var _combat_numbers: Array[Dictionary] = []
 var _projectile_impacts: Array[Dictionary] = []
 var _move_marker := MoveMarker.new()
@@ -111,19 +113,23 @@ var _back_text: String = "返回（Enter）"
 var _notice: String = ""
 var _toast: String = ""
 var _font: Font = preload("res://scenes/ui/cjk_font.gd").get_font()
+var _damage_number_font: FontVariation
 var _foreground_mask: Image
 
 
-## 缓存前景点选蒙版，并建立位于所有本体和 HUD 后方的地面画布。
+## 建立地面画布并准备飘字的粗体变体，字形继续使用两端已有字体。
 func _ready() -> void:
 	_foreground_mask = MINE_FOREGROUND.get_image()
 	_ground = Node2D.new()
 	_ground.show_behind_parent = true
 	_ground.draw.connect(_draw_ground)
 	add_child(_ground)
+	_damage_number_font = FontVariation.new()
+	_damage_number_font.base_font = _font
+	_damage_number_font.variation_embolden = 1.05
 
 
-## 更新绘制与命中共用的显示快照，击杀闪白仍按显示时钟退去。
+## 更新绘制与命中共用的显示快照，闪白与飘字各按对应时长清理。
 func render(snapshot: Dictionary, selected_slot: int, toast: String, _log_path: String, animation_delta: float = 0.0) -> void:
 	_snap = snapshot.duplicate(true)
 	_hud = _snap.get("player_hud", {})
@@ -143,18 +149,21 @@ func render(snapshot: Dictionary, selected_slot: int, toast: String, _log_path: 
 		var by: float = b["pos"].y
 		return ay < by if ay != by else int(a["id"]) < int(b["id"]))
 	if _snap["paused"] or _snap["finished"]:
-		clear_enemy_hits(true, _snap["finished"])
+		clear_damage_feedback(true, _snap["finished"])
 		_move_marker.clear()
 	if not _snap["paused"] or _snap["finished"]:
 		var now := Time.get_ticks_msec()
-		while not _combat_numbers.is_empty() and now - int(_combat_numbers[0]["started"]) >= COMBAT_NUMBER_MS:
-			_combat_numbers.pop_front()
+		# 普通回弹短于金闪，后入队的数字也可能先结束。
+		for index in range(_combat_numbers.size() - 1, -1, -1):
+			var number := _combat_numbers[index]
+			if now - int(number["started"]) >= int(number["duration"]):
+				_combat_numbers.remove_at(index)
 		while not _projectile_impacts.is_empty() and now - int(_projectile_impacts[0]["started"]) >= CRITICAL_RING_MS:
 			_projectile_impacts.pop_front()
-		for target_id: int in _enemy_hits.keys():
-			var hit: Dictionary = _enemy_hits[target_id]
+		for target_id: int in _damage_flashes.keys():
+			var hit: Dictionary = _damage_flashes[target_id]
 			if not _by_id.has(target_id) or (now - hit["flash_at"] >= HIT_FLASH_MS and now - hit["critical_at"] >= CRITICAL_RING_MS):
-				_enemy_hits.erase(target_id)
+				_damage_flashes.erase(target_id)
 	_toast = toast
 	if _ground != null:
 		_update_bodies(animation_delta)
@@ -163,35 +172,32 @@ func render(snapshot: Dictionary, selected_slot: int, toast: String, _log_path: 
 	queue_redraw()
 
 
-## 每只怪只刷新一次闪白计时，盗贼接触闪白可跨过同一步的战斗结算。
-func show_enemy_hit(target_id: int, critical: bool, rogue_contact: bool = false) -> void:
-	var now := Time.get_ticks_msec()
-	var hit: Dictionary = _enemy_hits.get(target_id, {"critical_at": now - CRITICAL_RING_MS})
-	hit["flash_at"] = now
-	hit["rogue_contact"] = rogue_contact
-	if critical and now - hit["critical_at"] >= CRITICAL_RING_MS:
-		hit["critical_at"] = now
-	_enemy_hits[target_id] = hit
+## 用实际扣血的时间登记受击者闪白和暴击环。
+func show_damage_flash(target_id: int, critical: bool, started_at: int) -> void:
+	var hit: Dictionary = _damage_flashes.get(target_id, {"critical_at": started_at - CRITICAL_RING_MS})
+	hit["flash_at"] = started_at
+	if critical and started_at - hit["critical_at"] >= CRITICAL_RING_MS:
+		hit["critical_at"] = started_at
+	_damage_flashes[target_id] = hit
 	queue_redraw()
 
 
-## 清理个人反馈，结算时仍显示盗贼的最后一次接触闪白。
-func clear_enemy_hits(all_effects: bool = false, keep_rogue_contact: bool = false) -> void:
-	if keep_rogue_contact:
-		for target_id: int in _enemy_hits.keys():
-			if not _enemy_hits[target_id].get("rogue_contact", false):
-				_enemy_hits.erase(target_id)
+## 切人和结算可以只清个人治疗，已有伤害仍按原时间退去。
+func clear_damage_feedback(all_effects: bool = false, keep_damage: bool = false) -> void:
+	if keep_damage:
+		for index in range(_combat_numbers.size() - 1, -1, -1):
+			if _combat_numbers[index]["healing"]:
+				_combat_numbers.remove_at(index)
 	else:
-		_enemy_hits.clear()
-	_combat_numbers.clear()
+		_damage_flashes.clear()
+		_combat_numbers.clear()
 	if all_effects:
 		_projectile_impacts.clear()
 	queue_redraw()
 
 
-## 数字随受击或受疗目标浮起，目标离场时沿用命中位置，同目标数字左右错开。
-## 接收脚点和本体半径，计算飘字独立于地面碰撞的显示锚点。
-func show_combat_number(target_id: int, pos: Vector2, radius: float, amount: float, healing: bool, critical: bool) -> void:
+## 伤害统一以受击者血条上沿为锚，倒地后沿用命中时的头顶位置。
+func show_combat_number(target_id: int, pos: Vector2, radius: float, amount: float, healing: bool, critical: bool, started_at: int) -> void:
 	var occupied := 0
 	for number in _combat_numbers:
 		if number["target_id"] == target_id:
@@ -199,10 +205,17 @@ func show_combat_number(target_id: int, pos: Vector2, radius: float, amount: flo
 	var offsets := [0.0, -42.0, 42.0, -65.0, 65.0]
 	# 起点避开头顶读条和选中箭头，之后再沿动画上浮。
 	var offset := Vector2(offsets[occupied % offsets.size()], -radius - 64.0 - 18.0 * float(occupied % 3))
+	var anchor := pos - Vector2(0.0, radius)
+	if not healing:
+		var target: Dictionary = _by_id.get(target_id, {})
+		# 用上一显示帧测得的头顶高度复原本次命中位置，避免倒地换素材时掉到脚边。
+		anchor = pos - Vector2(0.0, radius * 2.0 + 16.0) if target.is_empty() else _world_health_top(target) + (pos - (target["pos"] as Vector2))
+		offset.y = -45.0 - 18.0 * float(occupied % 3)
 	var text := "<1" if amount < 0.5 else skill_amount_text(amount)
 	if healing:
 		text = "+" + text
-	_combat_numbers.append({"target_id": target_id, "pos": pos - Vector2(0, radius), "offset": offset, "started": Time.get_ticks_msec(),
+	_combat_numbers.append({"target_id": target_id, "pos": anchor, "offset": offset, "started": started_at,
+		"duration": DAMAGE_NUMBER_MS if not healing and not critical else COMBAT_NUMBER_MS,
 		"text": text, "healing": healing, "critical": critical})
 	if _combat_numbers.size() > 32:
 		_combat_numbers.pop_front()
@@ -377,9 +390,9 @@ func _update_bodies(delta: float) -> void:
 		var spine := _spine_row(unit)
 		if not spine.is_empty():
 			var reactions: Dictionary = _pending_reactions.get(id, {})
-			var hit: Dictionary = _enemy_hits.get(id, {})
+			var hit: Dictionary = _damage_flashes.get(id, {})
 			var flash_age := now - int(hit.get("flash_at", now - HIT_FLASH_MS))
-			var rogue_contact: bool = hit.get("rogue_contact", false) and flash_age < HIT_FLASH_MS
+			var flash_active := flash_age < HIT_FLASH_MS
 			var swing_target: int = unit.get("rogue_swing", {}).get("target_id", -1)
 			# 同一模拟步可能直接倒地或结算，仍给真实倒地一次创建与播放机会。
 			if not _spine_actors.has(id) and ((unit["alive"] and not finished) or reactions.has("death")):
@@ -389,13 +402,13 @@ func _update_bodies(delta: float) -> void:
 			if not unit["alive"] and actor != null:
 				# 结算页可以显示倒地收势和末帧；暂停保留尚未消费的通知。
 				actor.advance(unit, {}, reactions, delta, paused and not finished, spine)
-				if not actor.shows_death() and not rogue_contact and not (paused and not finished and reactions.has("death")):
+				if not actor.shows_death() and not flash_active and not (paused and not finished and reactions.has("death")):
 					_drop_spine(id)
-			elif (finished and not _enemy_hits.has(swing_target)) or not unit["alive"]:
+			elif (finished and not flash_active and not _damage_flashes.has(swing_target)) or not unit["alive"]:
 				_drop_spine(id)
 			elif actor != null:
 				actor.advance(unit, _pending_attacks.get(id, {}), reactions, delta, paused, spine)
-			if actor != null and unit["side"] == "enemy" and _spine_actors.get(id) != null:
+			if actor != null and _spine_actors.get(id) != null:
 				# 整帧怪物的闪白直接作用于贴图，包括接触当帧开始的倒地动作。
 				var light := 1.0 + 0.8 * maxf(0.0, 1.0 - float(flash_age) / HIT_FLASH_MS)
 				actor.sprite.self_modulate = Color(light, light, light)
@@ -458,12 +471,13 @@ func _draw_body(body: Node2D, id: int) -> void:
 		_draw_unit(body, unit, Time.get_ticks_msec())
 
 
-## 世界反馈、标签、前景和界面画在按脚点排序的本体上方。
+## 世界反馈画在本体上方，最后一击的飘字在结算遮罩上继续完成。
 func _draw() -> void:
 	if _snap.is_empty():
 		return
 	var units: Array = _snap["units"]
 	var now := Time.get_ticks_msec()
+	var finished: bool = _snap["finished"]
 	if not _hud.is_empty():
 		_draw_projectile_feedback(now)
 	_draw_telegraphs(self, units, true)
@@ -475,7 +489,8 @@ func _draw() -> void:
 		else:
 			_draw_world_label(unit, unit["id"] == _controlled.get("id", -1))
 	if not _hud.is_empty():
-		_draw_combat_numbers(now)
+		if not finished:
+			_draw_combat_numbers(now)
 		_draw_friendly_cast_bar(_controlled)
 	# 前景山石高于战场单位和地面反馈，HUD 始终绘制在前景上方。
 	draw_texture(MINE_FOREGROUND, FOREGROUND_ORIGIN)
@@ -484,7 +499,6 @@ func _draw() -> void:
 	_draw_top()
 	if not _hud.is_empty():
 		_draw_player_hud(_controlled)
-	var finished: bool = _snap["finished"]
 	if not finished and not _snap.get("skill_validation", false):
 		draw_texture_rect_region(HUD_ATLAS, Rect2(RETREAT_BUTTON.position, TEXTURE_RETREAT.size), TEXTURE_RETREAT)
 		_text(RETREAT_BUTTON.position + Vector2(0, 113), "撤退", 25, Color("ffe4a1"), RETREAT_BUTTON.size.x, HORIZONTAL_ALIGNMENT_CENTER)
@@ -495,6 +509,8 @@ func _draw() -> void:
 		_text(Vector2(0, 930), _toast, 30, Color("ffd9a0"), 1920.0, HORIZONTAL_ALIGNMENT_CENTER)
 	if finished and not show_final_notice:
 		_draw_result()
+	if finished:
+		_draw_combat_numbers(now)
 	if not finished and _hud.get("settings", false):
 		_draw_settings()
 
@@ -516,24 +532,60 @@ func _draw_projectile_feedback(now: int) -> void:
 			draw_circle(impact["pos"], lerpf(5.0, 17.0, progress), Color(1.0, 0.8, 0.56, 0.65 * (1.0 - progress)), true, -1.0, true)
 
 
-## 飘字跟随可见本体，使用既有显示计时和偏移。
+## 根据实际结果绘制伤害回弹或金闪，治疗沿用原绿色上浮。
 func _draw_combat_numbers(now: int) -> void:
 	for number in _combat_numbers:
-		var age := float(now - int(number["started"]))
-		var progress := age / COMBAT_NUMBER_MS
+		var age := maxf(0.0, float(now - int(number["started"])))
+		var progress := age / float(number["duration"])
 		if progress >= 1.0:
 			continue
-		var ink := Color("8cf79a") if number["healing"] else (Color("ffdb59") if number["critical"] else Color.WHITE)
+		var target: Dictionary = _by_id.get(number["target_id"], {})
+		if not number["healing"]:
+			var head: Vector2 = _world_health_top(target) if target.get("alive", false) else number["pos"]
+			_draw_damage_number(number, head, age, progress)
+			continue
+		var ink := Color("8cf79a")
 		ink.a = 1.0 - smoothstep(0.40, 1.0, progress)
 		var size := 30
-		if number["critical"]:
-			size = roundi(32.0 * lerpf(1.35, 1.0, clampf(age / 140.0, 0.0, 1.0)))
-		var target: Dictionary = _by_id.get(number["target_id"], {})
 		var anchor: Vector2 = number["pos"] if target.is_empty() else _body_center(target)
 		var pos: Vector2 = anchor + number["offset"] + Vector2(-80.0, -56.0 * progress)
 		var text: String = number["text"]
 		draw_string_outline(_font, pos, text, HORIZONTAL_ALIGNMENT_CENTER, 160.0, size, 7, Color(0.06, 0.07, 0.10, ink.a))
 		_text(pos, text, size, ink, 160.0, HORIZONTAL_ALIGNMENT_CENTER)
+
+
+## 普通数字回弹后上浮，暴击加大金字与短星芒。两种都在命中起点已有可见字号。
+func _draw_damage_number(number: Dictionary, head: Vector2, age: float, progress: float) -> void:
+	var critical: bool = number["critical"]
+	var rise := (29.0 if critical else 24.0) * ease(clampf(age / (150.0 if critical else 175.0), 0.0, 1.0), 0.333)
+	rise += (25.0 if critical else 26.0) * progress
+	var peak_at := 65.0 if critical else 70.0
+	var peak_scale := 1.32 if critical else 1.24
+	var scale_at := lerpf(0.93 if critical else 0.84, peak_scale, ease(clampf(age / peak_at, 0.0, 1.0), 0.333))
+	if age >= peak_at:
+		scale_at = lerpf(peak_scale, 1.0, ease(clampf((age - peak_at) / (125.0 if critical else 115.0), 0.0, 1.0), 0.333))
+	var size := roundi((43.0 if critical else 34.0) * scale_at)
+	var opacity := 1.0 - ease(clampf((progress - 0.61) / 0.39, 0.0, 1.0), 0.333)
+	var ink := Color("ffcf62") if critical else Color("fff6e4")
+	ink.a = opacity
+	var center := head + (number["offset"] as Vector2) - Vector2(0.0, rise)
+	var text: String = number["text"]
+	var width := _damage_number_font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var baseline := center + Vector2(-width * 0.5, (_damage_number_font.get_ascent(size) - _damage_number_font.get_descent(size)) * 0.5)
+	var outline := Color(0.14, 0.09, 0.075, opacity)
+	draw_string_outline(_damage_number_font, baseline, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 7, outline)
+	draw_string(_damage_number_font, baseline, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, ink)
+	if critical:
+		var tag := center + Vector2(-30.0, -size * 0.5 - 5.0)
+		draw_string_outline(_font, tag, "暴击", HORIZONTAL_ALIGNMENT_CENTER, 60.0, 15, 4, outline)
+		_text(tag, "暴击", 15, Color(1.0, 0.94, 0.77, opacity), 60.0, HORIZONTAL_ALIGNMENT_CENTER)
+		# 星芒从字形两侧短促散开，实际数值长度变化时仍留出可读空隙。
+		if age < CRITICAL_SPARK_MS:
+			var spark := Color(1.0, 0.90, 0.63, 0.9 * (1.0 - age / CRITICAL_SPARK_MS))
+			for side: float in [-1.0, 1.0]:
+				var edge := center + Vector2(side * (width * 0.5 + 8.0 + 0.07 * age), 0.0)
+				draw_line(edge + Vector2(0.0, -4.0), edge + Vector2(side * 11.0, -11.0), spark, 2.0, true)
+				draw_line(edge + Vector2(-side * 3.0, 8.0), edge + Vector2(side * 7.0, 12.0), spark, 2.0, true)
 
 
 ## 当前角色的大读条只投影技能名和固定步进度，队友仍用头顶短条。
@@ -599,8 +651,8 @@ func _draw_unit(canvas: Node2D, unit: Dictionary, now: int) -> void:
 	if not alive:
 		color = Color(0.35, 0.35, 0.38)
 	var enemy: bool = unit["side"] == "enemy"
-	if enemy and _enemy_hits.has(unit["id"]):
-		var hit: Dictionary = _enemy_hits[unit["id"]]
+	if _damage_flashes.has(unit["id"]):
+		var hit: Dictionary = _damage_flashes[unit["id"]]
 		var flash_age := now - int(hit["flash_at"])
 		if flash_age < HIT_FLASH_MS:
 			color = color.lerp(Color.WHITE, 0.9 * (1.0 - float(flash_age) / HIT_FLASH_MS))
@@ -858,6 +910,12 @@ func _world_health_rect(unit: Dictionary) -> Rect2:
 	var scale_factor := radius / 22.0
 	var size := Vector2(64.0, 8.0) * scale_factor
 	return Rect2(head_top - Vector2(size.x * 0.5, size.y + 8.0 * scale_factor), size)
+
+
+## 取头顶血条上沿中心，让飘字与血条共享显示脚点及 Spine 头顶基准。
+func _world_health_top(unit: Dictionary) -> Vector2:
+	var bar := _world_health_rect(unit)
+	return Vector2(bar.get_center().x, bar.position.y)
 
 
 ## 名字和身份标识独立使用屏幕坐标，因此角色朝向和缩放不会翻转文字。

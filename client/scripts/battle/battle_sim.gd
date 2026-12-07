@@ -8,9 +8,14 @@ const SCENE_UNITS_PER_METER := 100.0
 const SKILL_FIXED_STEP := 1.0 / 60.0
 const BASIC_DIRECTIONS := 32
 const BASIC_DETOUR_DIRECTIONS := 12
+# 给接触点留浮点余量，低于该距离的移动不触发跑步或翻面。
+const WALK_EPS := 0.001
+const WALK_RETRY_DELAY := 0.1
 # 盗贼对近战小怪的试点时序。命中在第十一个 60 Hz 步，整套姿势沿用现有 670 ms 素材。
 const ROGUE_WINDUP := 11.0 * SKILL_FIXED_STEP
 const ROGUE_RECOVERY := 0.67 - ROGUE_WINDUP
+# 追击站位在射程边界内留半个场景单位，吸收坐标误差。
+const MELEE_STOP_MARGIN := 0.5
 # 攻击移动和警戒共享脚点视野，镜头缩放不改变搜索距离。
 const BASIC_SIGHT_RADIUS := 500.0
 # 秒截止落在步边界时只消除累加浮点误差，仍取第一个真正到时的模拟步。
@@ -55,6 +60,10 @@ class Unit:
 	# 命令
 	var order_kind: String = "none"
 	var order_pos: Vector2 = Vector2.ZERO
+	# 本场临时折点，只在同一走位目标持续有效时沿用。
+	var walk_waypoints: Array[Vector2] = []
+	var walk_goal := Vector2.INF
+	var walk_retry_at := 0.0
 	var basic_auto := BasicAuto.OFF
 	var move_direction := Vector2.ZERO
 	## 玩家选中的施法目标、持续指令对象与已计入统计的扣血分别记录。
@@ -513,7 +522,7 @@ func _player_move_block(unit: Unit) -> String:
 	return ""
 
 
-## 验证从显示脚点迈出的首段，沿用权威边界与脚下圆；重叠或贴近阻挡时交给模拟。
+## 首帧只预演明确畅通的直行，显示与权威任一段受阻都交给模拟。
 func preview_move(unit: Unit, from: Vector2, goal: Vector2, step: float) -> Vector2:
 	var budget := unit.speed * step
 	var room := minf(from.distance_to(goal), unit.pos.distance_to(goal)) - 3.0
@@ -522,12 +531,9 @@ func preview_move(unit: Unit, from: Vector2, goal: Vector2, step: float) -> Vect
 	var to := from.move_toward(goal, minf(room, budget * 0.5))
 	if _clamp_feet(unit, to) != to or to.distance_to(unit.pos) > budget * 1.5 + 0.001:
 		return from
-	for other: Unit in units.values():
-		if other == unit or not other.alive:
-			continue
-		var clearance := unit.foot_radius + other.foot_radius
-		if Geometry2D.get_closest_point_to_segment(other.pos, from, to).distance_squared_to(other.pos) < clearance * clearance:
-			return from
+	var authority_step := unit.pos.move_toward(goal, minf(budget, unit.pos.distance_to(goal) - 3.0))
+	if not _basic_path_clear(unit, from, to) or not _basic_path_clear(unit, unit.pos, authority_step):
+		return from
 	return to
 
 
@@ -542,7 +548,10 @@ func order_move(unit_id: int, pos: Vector2, basic_auto: BasicAuto = BasicAuto.OF
 		var blocked := _player_move_block(unit)
 		if not blocked.is_empty():
 			return _reject(unit_id, "move", blocked)
-	unit.order_pos = _clamp_feet(unit, pos)
+	var goal := _clamp_feet(unit, pos)
+	if unit.order_kind != "move" or unit.order_pos != goal:
+		unit.walk_goal = Vector2.INF
+	unit.order_pos = goal
 	_take_move_control(unit, "move", basic_auto if unit.attack_kind == "damage" else BasicAuto.OFF)
 	events.fire(&"command_issued", [unit_id, "move", -1, unit.order_pos])
 	return true
@@ -592,6 +601,8 @@ func _take_move_control(unit: Unit, kind: String, basic_auto: BasicAuto = BasicA
 	_cancel_cast_approach(unit)
 	unit.rogue_swing.clear()
 	_basic_slots.erase(unit.id)
+	if kind != "move":
+		unit.walk_goal = Vector2.INF
 	unit.order_kind = kind
 	unit.basic_auto = basic_auto
 	unit.target_id = -1
@@ -613,6 +624,7 @@ func order_attack(unit_id: int, target_id: int, basic_auto: BasicAuto = BasicAut
 	if unit == null:
 		return false
 	_basic_slots.erase(unit.id)
+	unit.walk_goal = Vector2.INF
 	unit.order_kind = "attack"
 	unit.basic_auto = basic_auto
 	unit.target_id = target_id
@@ -714,6 +726,7 @@ func issue_player_target(actor: Unit, target: Unit, basic_auto: BasicAuto = Basi
 		actor.rogue_swing.clear()
 	_cancel_cast_approach(actor)
 	_basic_slots.erase(actor.id)
+	actor.walk_goal = Vector2.INF
 	actor.auto_target_id = target.id
 	actor.order_kind = "none"
 	actor.basic_auto = basic_auto
@@ -791,7 +804,7 @@ func set_controlled_actor(actor_id: int) -> void:
 		actor.target_id = -1
 
 
-## 当前角色和已有自动攻击指令的角色按个人命令推进，其余仍走原 AI。
+## 当前角色按个人命令推进，手动移动优先；自动近战站稳后才结算普攻。
 func _tick_player_ally(actor: Unit, dt: float) -> void:
 	if not actor.cast.is_empty():
 		return
@@ -815,7 +828,8 @@ func _tick_player_ally(actor: Unit, dt: float) -> void:
 		if actor.attack_kind == "heal" and commanded.hp >= commanded.max_hp:
 			return
 		if actor.attack_kind == "damage":
-			_move_for_basic_attack(actor, commanded, dt, [])
+			if not _move_for_basic_attack(actor, commanded, dt, []):
+				return
 		elif actor.pos.distance_to(commanded.pos) > actor.attack_range:
 			_move_toward(actor, commanded.pos, dt, actor.attack_range * 0.95)
 		if _ally_basic_in_range(actor, commanded):
@@ -936,8 +950,7 @@ func _cast_ally_ai(actor: Unit, choice: Dictionary) -> void:
 		_execute_skill_command(command)
 
 
-## 手动动作、圆形避让、主动技和普通动作按固定顺序推进，保持玩家观察目标独立。
-## 队友先执行避让和技能，伤害普攻接近与手动命令共用脚下占地规则。
+## 队友先执行手动动作、避让和可立即施放的技能；普攻进入射程就停步。
 func _tick_ally_ai(actor: Unit, dt: float) -> void:
 	var handoff := _ai_manual_cast.erase(actor.id)
 	actor.target_id = -1
@@ -954,9 +967,7 @@ func _tick_ally_ai(actor: Unit, dt: float) -> void:
 	var in_danger := AllyAI.path_enters(actor.pos, actor.pos, circles)
 	_set_ai_evading(actor, in_danger)
 	if in_danger:
-		var escape := AllyAI.escape_point(actor.pos, _foot_bounds(actor), circles)
-		if escape != actor.pos:
-			_move_toward(actor, escape, dt, 0.0)
+		_move_out_of_warning(actor, dt, circles)
 		return
 	var healing := actor.attack_kind == "heal"
 	if not healing and _ai_open_target < 0:
@@ -978,8 +989,9 @@ func _tick_ally_ai(actor: Unit, dt: float) -> void:
 		return
 	actor.target_id = target.id
 	if actor.kind in ["warrior", "rogue"]:
-		_move_for_basic_attack(actor, target, dt, circles)
-	elif not approach.is_empty() and (cast.is_empty() or not can_act):
+		if not _move_for_basic_attack(actor, target, dt, circles):
+			return
+	elif not approach.is_empty() and (cast.is_empty() or not can_act) and (healing or not basic_attack_in_range(actor, target)):
 		_move_ally_safely(actor, target, approach["reach"], dt, circles)
 	elif healing and cast.is_empty():
 		_move_ally_safely(actor, target, actor.attack_range, dt, circles)
@@ -994,21 +1006,9 @@ func _ally_basic_in_range(actor: Unit, target: Unit) -> bool:
 	return basic_attack_in_range(actor, target)
 
 
-## 检查近战站位与本步路径的脚下空间。初始有重叠时只允许朝分离方向走。
+## 近战站位、绕行和预测沿用同一套脚下圆线段检测。
 func _basic_path_clear(actor: Unit, start: Vector2, end: Vector2) -> bool:
-	for id in _ids:
-		var other: Unit = units[id]
-		if other == actor or not other.alive:
-			continue
-		var clearance := actor.foot_radius + other.foot_radius
-		if start.distance_to(other.pos) < clearance - 0.001:
-			if (end - start).dot(start - other.pos) < 0.0 or end.distance_to(other.pos) <= start.distance_to(other.pos):
-				return false
-			continue
-		var nearest := Geometry2D.get_closest_point_to_segment(other.pos, start, end)
-		if nearest.distance_to(other.pos) < clearance - 0.001:
-			return false
-	return true
+	return _walk_contact(actor, start, end).x == 1.0
 
 
 ## 站位检查场界、预警、当前占地与同目标队友的预留位置。
@@ -1028,28 +1028,28 @@ func _basic_slot_clear(actor: Unit, target: Unit, point: Vector2, circles: Array
 	return true
 
 
-## 先保留射程内的合法站位，再从可直达的周边空位中取最近一点。
-## 遇到阻挡时只走安全切向，等出现可达站位再继续靠近。
-func _move_for_basic_attack(actor: Unit, target: Unit, dt: float, circles: Array[Vector3]) -> void:
-	if not target.selectable or actor.statuses.has("frozen"):
+## 射程内保持脚点，射程外才通过占位和避让接近。返回本步是否可以在射程内出手。
+func _move_for_basic_attack(actor: Unit, target: Unit, dt: float, circles: Array[Vector3]) -> bool:
+	var allied := actor.side == "ally"
+	if (allied and not target.selectable) or actor.statuses.has("frozen"):
 		_basic_slots.erase(actor.id)
-		return
-	var in_range := basic_attack_in_range(actor, target)
-	if actor.kind not in ["warrior", "rogue"]:
-		if not in_range:
-			_move_ally_safely(actor, target, basic_attack_reach(actor, target), dt, circles)
-		return
-	if in_range and _basic_path_clear(actor, actor.pos, actor.pos):
+		return false
+	# 友方用边缘射程的中心距换算；敌方配置仍表示原来的中心距伤害边界。
+	var reach := basic_attack_reach(actor, target) if allied else actor.attack_range
+	var in_range := basic_attack_in_range(actor, target) if allied else actor.pos.distance_to(target.pos) <= reach
+	if in_range:
 		_basic_slots.erase(actor.id)
-		return
-	var reach := basic_attack_reach(actor, target)
-	var ring := reach - minf(2.0, actor.attack_range * 0.25)
+		return true
+	if allied and actor.kind not in ["warrior", "rogue"]:
+		_move_ally_safely(actor, target, reach, dt, circles)
+		return basic_attack_in_range(actor, target)
+	var ring := maxf(0.0, reach - MELEE_STOP_MARGIN)
 	var previous: Dictionary = _basic_slots.get(actor.id, {})
 	var slot := Vector2.INF
 	var open_slots: Array[Vector2] = []
 	if previous.get("target") == target.id:
 		var reserved: Vector2 = target.pos + (previous["offset"] as Vector2)
-		if _basic_slot_clear(actor, target, reserved, circles) and _basic_path_clear(actor, actor.pos, reserved) and not AllyAI.path_enters(actor.pos, reserved, circles):
+		if is_equal_approx((previous["offset"] as Vector2).length(), ring) and _basic_slot_clear(actor, target, reserved, circles) and _basic_path_clear(actor, actor.pos, reserved) and not AllyAI.path_enters(actor.pos, reserved, circles):
 			slot = reserved
 	if not slot.is_finite():
 		_basic_slots.erase(actor.id)
@@ -1061,60 +1061,47 @@ func _move_for_basic_attack(actor: Unit, target: Unit, dt: float, circles: Array
 		for index in BASIC_DIRECTIONS:
 			var turn := float((index + 1) >> 1) * (1.0 if index % 2 else -1.0)
 			var candidate := target.pos + direction.rotated(turn * TAU / BASIC_DIRECTIONS) * ring
-			var distance := actor.pos.distance_squared_to(candidate)
+			var distance_sq := actor.pos.distance_squared_to(candidate)
 			if not _basic_slot_clear(actor, target, candidate, circles):
 				continue
 			open_slots.append(candidate)
-			if distance < nearest and _basic_path_clear(actor, actor.pos, candidate) and not AllyAI.path_enters(actor.pos, candidate, circles):
+			if distance_sq < nearest and _basic_path_clear(actor, actor.pos, candidate) and not AllyAI.path_enters(actor.pos, candidate, circles):
 				slot = candidate
-				nearest = distance
+				nearest = distance_sq
 	if slot.is_finite():
 		_basic_slots[actor.id] = {"target": target.id, "offset": slot - target.pos}
-		_move_toward(actor, slot, dt, 0.0)
-		return
-
-	# 直线被前排堵住时尝试绕过一个占地。只接受两段都可达的空位，避免窄道内左右反复。
-	if not open_slots.is_empty():
-		var detour := _basic_detour(actor, open_slots, circles)
-		if detour.is_finite():
-			_move_toward(actor, detour, dt, 0.0)
-			return
-
-	var toward := actor.pos.direction_to(target.pos)
-	var travel := actor.speed * dt
-	# 无可达站位时只接受本步能安全缩短距离的斜走；窄道满员原地等。
-	for turn: float in [0.0, PI / 4.0, -PI / 4.0, PI / 3.0, -PI / 3.0]:
-		var next := _clamp_feet(actor, actor.pos + toward.rotated(turn) * travel)
-		if next.distance_squared_to(target.pos) >= actor.pos.distance_squared_to(target.pos):
-			continue
-		if _basic_path_clear(actor, actor.pos, next) and not AllyAI.path_enters(actor.pos, next, circles):
-			_apply_active_move(actor, next)
-			return
+	elif not open_slots.is_empty():
+		# 直线被前排堵住时，只接受两段都可达的空位，避免窄道内左右反复。
+		slot = _basic_detour(actor, open_slots, circles)
+	if slot.is_finite():
+		_move_toward(actor, slot, dt, 0.0, false)
+	else:
+		var toward := actor.pos.direction_to(target.pos)
+		var travel := actor.speed * dt
+		# 无可达站位时只接受本步能安全缩短距离的斜走；窄道满员原地等。
+		for turn: float in [0.0, PI / 4.0, -PI / 4.0, PI / 3.0, -PI / 3.0]:
+			var next := _clamp_feet(actor, actor.pos + toward.rotated(turn) * travel)
+			if next.distance_squared_to(target.pos) >= actor.pos.distance_squared_to(target.pos):
+				continue
+			if _basic_path_clear(actor, actor.pos, next) and not AllyAI.path_enters(actor.pos, next, circles):
+				_apply_active_move(actor, next)
+				break
+	return basic_attack_in_range(actor, target) if allied else actor.pos.distance_to(target.pos) <= reach
 
 
 ## 比较占地外一圈的可达折点，按两段路径总长择近并保持同输入的固定遍历顺序。
 func _basic_detour(actor: Unit, open_slots: Array[Vector2], circles: Array[Vector3]) -> Vector2:
 	var waypoint := Vector2.INF
 	var shortest := INF
-	for id in _ids:
-		var blocker: Unit = units[id]
-		if blocker == actor or not blocker.alive:
+	for point: Vector2 in _detour_points(actor):
+		var length := actor.pos.distance_to(point)
+		if length < 0.01 or length >= shortest or not _basic_path_clear(actor, actor.pos, point) or AllyAI.path_enters(actor.pos, point, circles):
 			continue
-		var clearance := actor.foot_radius + blocker.foot_radius
-		# 折点留出空间，折线两段也必须完整避开占地和预警。
-		for index in BASIC_DETOUR_DIRECTIONS:
-			var turn := index * TAU / BASIC_DETOUR_DIRECTIONS
-			var point := blocker.pos + Vector2.RIGHT.rotated(turn) * (clearance * 1.2 + 1.0)
-			var length := actor.pos.distance_to(point)
-			if length < 0.01 or length >= shortest or not point.is_equal_approx(_clamp_feet(actor, point)):
-				continue
-			if not _basic_path_clear(actor, actor.pos, point) or AllyAI.path_enters(actor.pos, point, circles):
-				continue
-			for slot in open_slots:
-				var total := length + point.distance_to(slot)
-				if total < shortest and _basic_path_clear(actor, point, slot) and not AllyAI.path_enters(point, slot, circles):
-					waypoint = point
-					shortest = total
+		for slot in open_slots:
+			var total := length + point.distance_to(slot)
+			if total < shortest and _basic_path_clear(actor, point, slot) and not AllyAI.path_enters(point, slot, circles):
+				waypoint = point
+				shortest = total
 	return waypoint
 
 
@@ -1130,15 +1117,25 @@ func _move_ally_safely(actor: Unit, target: Unit, reach: float, dt: float, circl
 	var distance := actor.pos.distance_to(target.pos)
 	if distance <= reach:
 		return true
-	# 留少量入圈余量，避免分离推动后马上卡在射程边线。
+	# 留少量入圈余量，预警先挡下当前接近方向，局部绕行再逐段检查。
 	var stop := reach * 0.96
 	var next := actor.pos.move_toward(target.pos, minf(actor.speed * dt, distance - stop))
 	var safe_arena := _foot_bounds(actor)
 	var clamped := next.clamp(safe_arena.position, safe_arena.end)
 	if AllyAI.path_enters(actor.pos, clamped, circles):
 		return false
-	_move_toward(actor, target.pos, dt, stop)
+	_move_toward(actor, target.pos, dt, stop, true, circles)
 	return true
+
+
+## 预警脱离候选同时检查单位占位，已有预警区内可以朝合法出口走。
+func _move_out_of_warning(unit: Unit, dt: float, circles: Array[Vector3]) -> void:
+	# 所有候选都从当前脚点出发，复用权威移动检测。
+	var path_clear := func(point: Vector2) -> bool:
+		return _basic_path_clear(unit, unit.pos, point)
+	var escape := AllyAI.escape_point(unit.pos, _foot_bounds(unit), circles, path_clear)
+	if escape != unit.pos:
+		_move_toward(unit, escape, dt, 0.0, false)
 
 
 ## 暂停冻结步进并释放持续方向，既有鼠标命令和隔离队列规则保留。
@@ -1683,9 +1680,9 @@ func _heal(source: Unit, receiver: Unit, base: float, skill_id: String) -> void:
 			enemy.threat[source.id] = float(enemy.threat.get(source.id, 0.0)) + threat_gain
 
 
-## 只通知友方有效伤害和有效治疗，战斗日志继续保持原整数或事务格式。
+## 真人战斗向表现提交双方实际扣血及友方有效治疗，保留既有结算日志格式。
 func _show_health_effect(source: Unit, target: Unit, actual: float, healing: bool, critical: bool, projectile: bool) -> void:
-	if player_controls and source.side == "ally" and actual > 0.0:
+	if player_controls and actual > 0.0 and (not healing or source.side == "ally"):
 		events.health_effect_applied.emit(source.id, target.id, actual, healing, critical, projectile)
 
 
@@ -1828,7 +1825,6 @@ func _step_battle(dt: float) -> void:
 			_tick_enemy(unit, dt)
 		if formal_skill_sortie and not _skill_point_current(battle_id, queue_epoch):
 			return
-	_separate()
 	_check_end()
 
 
@@ -1857,7 +1853,7 @@ func _regen(unit: Unit, dt: float) -> void:
 		events.fire(&"resource_changed", [unit.id, unit.res_kind, value, int(unit.res_max)])
 
 
-## 先推进已起手的试点普攻，其他行动继续沿用原站位、施法和普攻规则。
+## 先推进已起手的试点普攻，锁敌单位只在超距时找位。
 func _tick_ally(unit: Unit, dt: float) -> void:
 	if not unit.rogue_swing.is_empty() and _advance_rogue_swing(unit):
 		return
@@ -1884,10 +1880,8 @@ func _tick_ally(unit: Unit, dt: float) -> void:
 				unit.target_id = -1
 				_basic_slots.erase(unit.id)
 			else:
-				if basic_attack_in_range(unit, target):
+				if _move_for_basic_attack(unit, target, dt, []):
 					_try_attack(unit, target)
-				else:
-					_move_for_basic_attack(unit, target, dt, [])
 				return
 		"heal":
 			var target: Unit = units.get(unit.target_id)
@@ -1934,16 +1928,16 @@ func _tick_order_move(unit: Unit, dt: float) -> void:
 		_try_auto_basic(unit)
 
 
-## 攻击移动和警戒沿既有路径接近视野内目标；够射程后停步，即使普攻还在冷却。
+## 攻击移动和警戒会自动找位；原地普攻只在射程内出手，尊重已经完成的走位。
 func _try_auto_basic(unit: Unit, dt: float = 0.0, allow_chase: bool = false) -> bool:
 	var target := _nearest_basic_enemy(unit, allow_chase)
 	unit.target_id = target.id if target != null else -1
 	if target == null:
 		return false
+	if allow_chase and not _move_for_basic_attack(unit, target, dt, []):
+		return true
 	if not basic_attack_in_range(unit, target):
-		_move_for_basic_attack(unit, target, dt, [])
-		if not basic_attack_in_range(unit, target):
-			return true
+		return true
 	if ally_ai_enabled and time + CLOCK_EPS >= unit.next_attack_at:
 		_open_ally_combat(unit, target.id)
 	_try_attack(unit, target)
@@ -2008,38 +2002,158 @@ func _emit_basic_attack(unit: Unit, target: Unit, interval: float) -> void:
 	events.basic_attack_started.emit(unit.id, target.id, unit.attack_kind, unit.facing, _basic_attack_seq, time, interval)
 
 
-## 仅主动移动调用。先按原边界写入位置，贴墙裁到零位移时保留朝向与本步标记。
-func _apply_active_move(unit: Unit, dest: Vector2) -> void:
-	var next := _clamp_feet(unit, dest)
+## 扫过整段脚点位移，返回首个接触前可走的比例和向外法线。静止线段用于检查占位。
+func _walk_contact(unit: Unit, start: Vector2, end: Vector2) -> Vector3:
+	var travel := start.distance_to(end)
+	var direction := start.direction_to(end)
+	var first := travel
+	var normal := Vector2.ZERO
+	for id: int in _ids:
+		var other: Unit = units[id]
+		if other == unit or not other.alive:
+			continue
+		var offset := other.pos - start
+		var clearance := unit.foot_radius + other.foot_radius
+		var gap_squared := offset.length_squared() - clearance * clearance
+		var projection := offset.dot(direction)
+		if gap_squared < 0.0:
+			# 旧位置已重叠时只允许自己往外走。恰好同心时任一非零方向都在分离。
+			if travel > 0.0 and projection <= 0.0:
+				continue
+			var outward := -offset.normalized()
+			return Vector3(0.0, outward.x, outward.y)
+		var chord_squared := projection * projection - gap_squared
+		if projection <= 0.0 or chord_squared <= 0.0:
+			continue
+		var hit := maxf(0.0, projection - sqrt(chord_squared))
+		if hit < first:
+			first = hit
+			normal = (direction * hit - offset).normalized()
+	if first == travel:
+		return Vector3(1.0, 0.0, 0.0)
+	return Vector3(maxf(0.0, first - WALK_EPS) / travel, normal.x, normal.y)
+
+
+## 近战与点地共用占地外圈折点，按出生 ID 和角度固定遍历，贴墙外的点不能使用。
+func _detour_points(unit: Unit) -> PackedVector2Array:
+	var points := PackedVector2Array()
+	for id: int in _ids:
+		var blocker: Unit = units[id]
+		if blocker == unit or not blocker.alive:
+			continue
+		var clearance := unit.foot_radius + blocker.foot_radius
+		for index in BASIC_DETOUR_DIRECTIONS:
+			var turn := index * TAU / BASIC_DETOUR_DIRECTIONS
+			var point := blocker.pos + Vector2.RIGHT.rotated(turn) * (clearance * 1.2 + 1.0)
+			if point == _clamp_feet(unit, point):
+				points.append(point)
+	return points
+
+
+## 在至多两个折点内选最短的可达路径，目标本身被占时保留走位意图并等候。
+func _walk_detour(unit: Unit, goal: Vector2, circles: Array[Vector3]) -> Array[Vector2]:
+	if not _basic_path_clear(unit, goal, goal) or AllyAI.path_enters(goal, goal, circles):
+		return []
+	var entries := PackedVector2Array()
+	var exits := PackedVector2Array()
+	var shortest := INF
+	var route: Array[Vector2] = []
+	for point: Vector2 in _detour_points(unit):
+		var can_enter := _basic_path_clear(unit, unit.pos, point) and not AllyAI.path_enters(unit.pos, point, circles)
+		var can_exit := _basic_path_clear(unit, point, goal) and not AllyAI.path_enters(point, goal, circles)
+		if can_enter:
+			entries.append(point)
+		if can_exit:
+			exits.append(point)
+		if can_enter and can_exit:
+			var length := unit.pos.distance_to(point) + point.distance_to(goal)
+			if length < shortest - WALK_EPS:
+				shortest = length
+				route = [point]
+	for entry: Vector2 in entries:
+		for exit_point: Vector2 in exits:
+			var length := unit.pos.distance_to(entry) + entry.distance_to(exit_point) + exit_point.distance_to(goal)
+			if length < shortest - WALK_EPS and _basic_path_clear(unit, entry, exit_point) and not AllyAI.path_enters(entry, exit_point, circles):
+				shortest = length
+				route = [entry, exit_point]
+	return route
+
+
+## 复查已选的绕行路线。保持原侧直到走完或有新的阻挡，满员时按模拟时间节流重算。
+func _walk_waypoint(unit: Unit, dest: Vector2, goal: Vector2, next: Vector2, circles: Array[Vector3]) -> Vector2:
+	if unit.walk_goal.distance_to(dest) > unit.foot_radius:
+		unit.walk_waypoints.clear()
+		unit.walk_retry_at = 0.0
+		unit.walk_goal = dest
+	while not unit.walk_waypoints.is_empty() and unit.pos.distance_to(unit.walk_waypoints[0]) <= WALK_EPS:
+		unit.walk_waypoints.pop_front()
+	if not unit.walk_waypoints.is_empty():
+		var from := unit.pos
+		var segments: Array[Vector2] = unit.walk_waypoints.duplicate()
+		segments.append(goal)
+		for point: Vector2 in segments:
+			if not _basic_path_clear(unit, from, point) or AllyAI.path_enters(from, point, circles):
+				unit.walk_waypoints.clear()
+				unit.walk_retry_at = 0.0
+				break
+			from = point
+		if not unit.walk_waypoints.is_empty():
+			return unit.walk_waypoints[0]
+	if _basic_path_clear(unit, unit.pos, next) or time < unit.walk_retry_at:
+		return goal
+	unit.walk_retry_at = time + WALK_RETRY_DELAY
+	unit.walk_waypoints = _walk_detour(unit, goal, circles)
+	return goal if unit.walk_waypoints.is_empty() else unit.walk_waypoints[0]
+
+
+## 只提交发起者能走到的位置。方向输入接触后可消耗剩余位移的切向分量。
+func _apply_active_move(unit: Unit, dest: Vector2, slide: bool = false) -> void:
+	var start := unit.pos
+	var bounded := _clamp_feet(unit, dest)
+	if bounded == start:
+		return
+	var contact := _walk_contact(unit, start, bounded)
+	var next := start.lerp(bounded, contact.x)
+	if slide and contact.x < 1.0:
+		var tangent := (bounded - next).slide(Vector2(contact.y, contact.z))
+		var slide_end := _clamp_feet(unit, next + tangent)
+		next = next.lerp(slide_end, _walk_contact(unit, next, slide_end).x)
 	var delta := next - unit.pos
-	unit.pos = next
-	if delta == Vector2.ZERO:
+	if delta.length_squared() <= WALK_EPS * WALK_EPS:
 		return
 	unit.rogue_swing.clear()
+	unit.pos = next
 	unit.moved_at_step = _motion_step
-	if not is_zero_approx(delta.x):
+	if absf(delta.x) > WALK_EPS:
 		unit.facing = 1 if delta.x > 0.0 else -1
 
 
-## 逐步走向目标，场地只限制脚点占地。
-func _move_toward(unit: Unit, dest: Vector2, dt: float, stop_dist: float) -> bool:
-	var delta := dest - unit.pos
-	var dist := delta.length()
-	if dist <= stop_dist:
+## 根据实际脚点判定到达。近战已有预选站位，普通接近在失去直行时才规划折点。
+func _move_toward(unit: Unit, dest: Vector2, dt: float, stop_dist: float, allow_detour: bool = true, circles: Array[Vector3] = []) -> bool:
+	var distance := unit.pos.distance_to(dest)
+	if distance <= stop_dist + WALK_EPS:
+		unit.walk_goal = Vector2.INF
 		return true
-	var travel := minf(unit.speed * dt, dist - stop_dist)
-	_apply_active_move(unit, unit.pos + delta / dist * travel)
-	return dist - travel <= stop_dist + 0.001
+	if unit.statuses.has("frozen") or unit.statuses.has("ice_block") or unit.speed * dt <= 0.0:
+		return false
+	var travel := unit.speed * dt
+	var goal := _clamp_feet(unit, dest.move_toward(unit.pos, stop_dist))
+	if allow_detour:
+		goal = _walk_waypoint(unit, dest, goal, unit.pos.move_toward(goal, travel), circles)
+	var next := unit.pos.move_toward(goal, travel)
+	if not AllyAI.path_enters(unit.pos, next, circles):
+		_apply_active_move(unit, next)
+	return unit.pos.distance_to(dest) <= stop_dist + WALK_EPS
 
 
-## 持续输入只推进本步位移，摇杆幅度直接参与速度。
+## 持续方向保留摇杆幅度，碰到单位时沿边滑动或停下。
 func _move_in_direction(unit: Unit, dt: float) -> void:
 	if not unit.controllable or unit.statuses.has("frozen") or unit.statuses.has("ice_block"):
 		return
-	_apply_active_move(unit, unit.pos + unit.move_direction * unit.speed * dt)
+	_apply_active_move(unit, unit.pos + unit.move_direction * unit.speed * dt, true)
 
 
-## 所有移动和分离共享同一个脚点边界。
+## 主动移动、绕行与闪现共享同一个脚点边界。
 func _foot_bounds(unit: Unit) -> Rect2:
 	return _arena.grow(-unit.foot_radius)
 
@@ -2075,7 +2189,7 @@ func _enemy_target(unit: Unit) -> Unit:
 	return _nearest(unit.pos, "ally")
 
 
-## 冻结暂停敌人的移动、攻击和读条；只有实际近战出手才发布普攻起手。
+## 敌人优先处理读条；普攻共用停步接敌规则，射程沿用中心距。
 func _tick_enemy(unit: Unit, dt: float) -> void:
 	if unit.statuses.has("frozen"):
 		return
@@ -2093,13 +2207,10 @@ func _tick_enemy(unit: Unit, dt: float) -> void:
 		_start_cast(unit, target)
 		return
 	if unit.attack_range > 0.0:
-		if distance <= unit.attack_range:
-			if time + CLOCK_EPS >= unit.next_attack_at:
-				unit.next_attack_at = time + unit.attack_interval
-				_emit_basic_attack(unit, target, unit.attack_interval)
-				_damage(unit, target, unit.attack_damage * unit.dmg_scale, "", false, unit.attack_school)
-		else:
-			_move_toward(unit, target.pos, dt, unit.attack_range * 0.9)
+		if _move_for_basic_attack(unit, target, dt, []) and time + CLOCK_EPS >= unit.next_attack_at:
+			unit.next_attack_at = time + unit.attack_interval
+			_emit_basic_attack(unit, target, unit.attack_interval)
+			_damage(unit, target, unit.attack_damage * unit.dmg_scale, "", false, unit.attack_school)
 	elif not unit.spell.is_empty():
 		var hold := float(unit.spell["range"]) * 0.9
 		if distance > hold:
@@ -2139,33 +2250,6 @@ func _resolve_cast(unit: Unit) -> void:
 		var target: Unit = units.get(int(cast_data["target_id"]))
 		if target != null and target.alive:
 			_damage(unit, target, damage, skill_id, false, school)
-
-
-## 场内单位按脚下占地分离，冻结对象保持原位，退让不越过边界。
-func _separate() -> void:
-	var alive_units: Array[Unit] = []
-	for id in _ids:
-		var unit: Unit = units[id]
-		if unit.alive and _arena.has_point(unit.pos):
-			alive_units.append(unit)
-	for i in alive_units.size():
-		for j in range(i + 1, alive_units.size()):
-			var a := alive_units[i]
-			var b := alive_units[j]
-			var min_dist := a.foot_radius + b.foot_radius
-			var delta := b.pos - a.pos
-			var dist := delta.length()
-			if dist >= min_dist:
-				continue
-			var push := Vector2.RIGHT.rotated(float(a.id * 7 + b.id)) if dist < 0.001 else delta / dist
-			var a_fixed := a.statuses.has("frozen") or a.statuses.has("ice_block")
-			var b_fixed := b.statuses.has("frozen") or b.statuses.has("ice_block")
-			if a_fixed and b_fixed:
-				continue
-			if not a_fixed:
-				a.pos = _clamp_feet(a, a.pos - push * (min_dist - dist) * (1.0 if b_fixed else 0.5))
-			if not b_fixed:
-				b.pos = _clamp_feet(b, b.pos + push * (min_dist - dist) * (1.0 if a_fixed else 0.5))
 
 
 ## 保持秒口径的战斗时限，胜负检查仍先于超时。
@@ -2692,7 +2776,6 @@ func _skill_periodic_point(battle_id: String, queue_epoch: int) -> void:
 			_tick_enemy(unit, SKILL_FIXED_STEP)
 		if not _skill_point_current(battle_id, queue_epoch):
 			return
-	_separate()
 	_check_end()
 
 
@@ -2817,8 +2900,7 @@ func _tick_cast_approach(caster: Unit, dt: float) -> void:
 		return
 	var circles := AllyAI.hazards_for(caster, living("enemy"))
 	if AllyAI.path_enters(caster.pos, caster.pos, circles):
-		var escape := AllyAI.escape_point(caster.pos, _foot_bounds(caster), circles)
-		_move_toward(caster, escape, dt, 0.0)
+		_move_out_of_warning(caster, dt, circles)
 		approach["stalled"] = 0.0
 		approach["previous_pos"] = Vector2.INF
 		return
@@ -2832,7 +2914,7 @@ func _tick_cast_approach(caster: Unit, dt: float) -> void:
 		return
 	var before := caster.pos
 	var safe := _move_ally_safely(caster, target, reach, dt, circles)
-	# 比较两步之间分离后的实际位置，避免把被碰撞推回原位当成前进。
+	# 用实际脚点判断是否因占位停步；预警暂时封路时继续等待。
 	var previous: Vector2 = approach["previous_pos"]
 	if safe and before.distance_squared_to(previous) < 0.0025:
 		approach["stalled"] += dt
@@ -2952,6 +3034,7 @@ func _run_skill_points(real_dt: float, speed: int) -> Dictionary:
 	while remaining_steps > 0 and _skill_point_current(battle_id, queue_epoch):
 		remaining_steps -= 1
 		_skill_tick += 1
+		_motion_step += 1
 		time = _skill_tick * SKILL_FIXED_STEP
 		events.now = time
 		# 在周期通知之前截取本点批次；所有回调新命令（含周期回调）均留待下一点。

@@ -30,7 +30,8 @@ var sim: BattleSim
 var events: BattleEvents
 var controller: BattleController
 var bot: BattleBot
-var _rogue_impact_audio: AudioStreamPlayer
+var _damage_impact_audio: AudioStreamPlayer
+var _damage_audio_at := -1.0
 var _tick: float = 1.0 / 60.0
 var _accumulator: float = 0.0
 var _local_tracks: Dictionary[int, MotionTrack] = {}
@@ -148,14 +149,11 @@ func _ready() -> void:
 	_view.set("debug_spines", _spines_by_unit())
 	if sim.player_controls:
 		events.health_effect_applied.connect(_on_health_effect_applied)
-		for unit: BattleSim.Unit in sim.living("ally"):
-			if unit.kind == "rogue":
-				# 开场准备既有测试音，把采样生成留在点击和命中之前。
-				_rogue_impact_audio = AudioStreamPlayer.new()
-				_rogue_impact_audio.stream = HitFeelPreviewStage.create_impact_sound(HitFeelPreviewStage.SOUND_PITCH["木击"])
-				_rogue_impact_audio.volume_db = linear_to_db(0.42)
-				add_child(_rogue_impact_audio)
-				break
+		# 双方共用现有短命中音，同一步内多单位受击只启动一次音轨。
+		_damage_impact_audio = AudioStreamPlayer.new()
+		_damage_impact_audio.stream = HitFeelPreviewStage.create_impact_sound(HitFeelPreviewStage.SOUND_PITCH["木击"])
+		_damage_impact_audio.volume_db = linear_to_db(0.42)
+		add_child(_damage_impact_audio)
 		events.selection_changed.connect(_on_feedback_selection)
 		events.command_issued.connect(_on_move_order)
 	events.command_rejected.connect(_on_rejected)
@@ -530,7 +528,7 @@ func _on_spine_down(unit_id: int, _by_id: int) -> void:
 		_view.call("record_spine_reaction", unit_id, "death")
 
 
-## 实际扣血驱动个人飘字和闪白，盗贼试点在同一通知提交接触帧与命中音。
+## 所有单位的实际扣血在此同步提交飘字、闪白和声音，治疗继续按操控身份显示。
 func _on_health_effect_applied(source_id: int, target_id: int, amount: float, healing: bool, critical: bool, projectile: bool) -> void:
 	if _leaving or sim.paused or sim.finished:
 		return
@@ -539,26 +537,28 @@ func _on_health_effect_applied(source_id: int, target_id: int, amount: float, he
 		return
 	if projectile:
 		_view.call("show_projectile_impact", target.pos)
-	if source_id != sim.controlled_actor_id:
+	if healing and source_id != sim.controlled_actor_id:
 		return
-	_view.call("show_combat_number", target_id, target.pos, target.radius, amount, healing, critical)
-	if not healing and target.side == "enemy":
-		var source: BattleSim.Unit = sim.units.get(source_id)
-		var swing: Dictionary = source.rogue_swing if source != null else {}
-		var rogue_contact: bool = not projectile and swing.get("target_id") == target_id and swing.get("resolved_at") == sim.time
-		if rogue_contact:
-			_view.call("record_spine_reaction", source_id, "rogue_contact")
-			if _rogue_impact_audio != null:
-				_rogue_impact_audio.play()
-		_view.call("show_enemy_hit", target_id, critical, rogue_contact)
+	var started_at := Time.get_ticks_msec()
+	_view.call("show_combat_number", target_id, target.pos, target.radius, amount, healing, critical, started_at)
+	if healing:
+		return
+	var source: BattleSim.Unit = sim.units.get(source_id)
+	var swing: Dictionary = source.rogue_swing if source != null else {}
+	if not projectile and swing.get("target_id") == target_id and swing.get("resolved_at") == sim.time:
+		_view.call("record_spine_reaction", source_id, "rogue_contact")
+	_view.call("show_damage_flash", target_id, critical, started_at)
+	if _damage_impact_audio != null and _damage_audio_at != sim.time:
+		_damage_audio_at = sim.time
+		_damage_impact_audio.play()
 
 
-## 切人退出瞄准并清理个人反馈，场上飞弹继续显示。
+## 切人退出瞄准并清理个人治疗反馈，所有单位的伤害与飞弹继续显示。
 func _on_feedback_selection(_slot: int) -> void:
 	_cancel_aim()
 	_skill_result_notice = ""
 	_toast = ""
-	_view.call("clear_enemy_hits")
+	_view.call("clear_damage_feedback", false, true)
 
 
 ## 只为当前角色已经执行的点地命令播放一次地面标记，持续方向走位不触发。
@@ -584,14 +584,14 @@ func _on_rejected(unit_id: int, _kind: String, reason: String) -> void:
 		_skill_result_notice = ""
 
 
-## 隔离结束只解绑清队列；正常结算给击杀当帧的盗贼闪白留出显示时间。
+## 隔离结束只解绑清队列；正常结算让最后的伤害反馈完成显示。
 func _on_ended(result: String, reason: String, elapsed: float) -> void:
 	if _skill_validation_mode:
 		_result = result
 		_refresh_view(true)
 		_close_skill_validation()
 		return
-	_view.call("clear_enemy_hits", true, true)
+	_view.call("clear_damage_feedback", true, true)
 	_cancel_aim()
 	_settings_open = false
 	_result = result
@@ -1007,7 +1007,7 @@ func _notification(what: int) -> void:
 		if is_instance_valid(_view):
 			if events.basic_attack_started.is_connected(Callable(_view, "record_basic_attack")):
 				events.basic_attack_started.disconnect(Callable(_view, "record_basic_attack"))
-			_view.call("clear_enemy_hits", true)
+			_view.call("clear_damage_feedback", true)
 		if sim.formal_skill_sortie:
 			# 正式场额外解绑事务，清理盾、关系和排队请求。
 			if events.cast_resolved.is_connected(_on_formal_cast):
