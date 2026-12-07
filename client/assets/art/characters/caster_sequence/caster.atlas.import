@@ -1,0 +1,16 @@
+[remap]
+
+importer="spine.atlas"
+type="SpineAtlasResource"
+uid="uid://cdaoc2du5syby"
+path="res://.godot/imported/caster.atlas-49aea269fcd2d1248218aa62fb8b5a6d.spatlas"
+
+[deps]
+
+source_file="res://assets/art/characters/caster_sequence/caster.atlas"
+dest_files=["res://.godot/imported/caster.atlas-49aea269fcd2d1248218aa62fb8b5a6d.spatlas"]
+
+[params]
+
+normal_map_prefix="n"
+specular_map_prefix="s"

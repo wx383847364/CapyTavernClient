@@ -1,0 +1,13 @@
+[remap]
+
+importer="spine.json"
+type="SpineSkeletonFileResource"
+uid="uid://j413gwmfgi5y"
+path="res://.godot/imported/melee.spine-json-00321a14c89e88cf2c94ee2f09eb51a3.spjson"
+
+[deps]
+
+source_file="res://assets/art/characters/melee_sequence/melee.spine-json"
+dest_files=["res://.godot/imported/melee.spine-json-00321a14c89e88cf2c94ee2f09eb51a3.spjson"]
+
+[params]

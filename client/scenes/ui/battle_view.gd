@@ -299,7 +299,8 @@ func hit_test(pos: Vector2, movement: bool = false, attack_aim: bool = false) ->
 		if attack_aim and unit["side"] == "enemy" and not unit.get("selectable", true):
 			continue
 		var actor: BattleSpineActor = _spine_actors.get(unit["id"])
-		if actor != null and actor.display_bounds(unit, _spine_row(unit)).has_point(pos):
+		# 怪物仍使用原战斗点选区域，序列帧的武器和动态轮廓只作显示。
+		if unit["side"] == "ally" and actor != null and actor.display_bounds(unit, _spine_row(unit)).has_point(pos):
 			return {"kind": "world_target", "id": unit["id"]}
 		var offset := pos - _body_center(unit)
 		var diamond: bool = unit["side"] == "enemy" and unit["kind"] == "caster"
@@ -332,10 +333,10 @@ func record_basic_attack(source_id: int, _target_id: int, kind: String, facing: 
 		_pending_attacks[source_id] = {"facing": facing, "seq": seq, "interval": interval}
 
 
-## 同帧各类通知各留一次，由角色轨道按动作可用性和优先级消费。
-func record_spine_reaction(unit_id: int, action: String) -> void:
+## 同帧保留每类通知的最新值，敌人读条的朝向与动作一起传入轨道。
+func record_spine_reaction(unit_id: int, action: String, value: Variant = true) -> void:
 	var pending: Dictionary = _pending_reactions.get_or_add(unit_id, {})
-	pending[action] = true
+	pending[action] = value
 
 
 ## 本体按同一组脚点排序。播放倒地的角色留在原地面层，结果页照常出现。
@@ -354,6 +355,7 @@ func _update_bodies(delta: float) -> void:
 	sorted.append_array(_live_units)
 	var finished: bool = _snap["finished"]
 	var paused: bool = _snap["paused"]
+	var now := Time.get_ticks_msec()
 	for index in sorted.size():
 		var unit := sorted[index]
 		var id: int = unit["id"]
@@ -366,9 +368,9 @@ func _update_bodies(delta: float) -> void:
 			_body_layers[id] = body
 		if body.get_index() != index + 1:
 			move_child(body, index + 1)
-		if unit["side"] == "ally":
+		var spine := _spine_row(unit)
+		if not spine.is_empty():
 			var reactions: Dictionary = _pending_reactions.get(id, {})
-			var spine := _spine_row(unit)
 			# 同一模拟步可能直接倒地或结算，仍给真实倒地一次创建与播放机会。
 			if not _spine_actors.has(id) and ((unit["alive"] and not finished) or reactions.has("death")):
 				var candidate := BattleSpineActor.new()
@@ -383,6 +385,12 @@ func _update_bodies(delta: float) -> void:
 				_drop_spine(id)
 			elif actor != null:
 				actor.advance(unit, _pending_attacks.get(id, {}), reactions, delta, paused, spine)
+				if unit["side"] == "enemy":
+					# 整帧怪物也沿用原闪白时间窗，效果作用在贴图上。
+					var hit: Dictionary = _enemy_hits.get(id, {})
+					var flash_age := now - int(hit.get("flash_at", now - HIT_FLASH_MS))
+					var light := 1.0 + 0.8 * maxf(0.0, 1.0 - float(flash_age) / HIT_FLASH_MS)
+					actor.sprite.self_modulate = Color(light, light, light)
 		body.queue_redraw()
 	# 暂停保留尚未播放的反馈，继续时仍以最新单位状态为准。
 	if not paused or finished:
@@ -392,7 +400,10 @@ func _update_bodies(delta: float) -> void:
 
 ## 显示、头顶定位和点选都取本单位实际使用的角色比例，包括调参覆盖。
 func _spine_row(unit: Dictionary) -> Dictionary:
-	return debug_spines.get(unit["id"], role_rows.get(unit["kind"], {}).get("spine", {}))
+	var spine: Dictionary = debug_spines.get(unit["id"], role_rows.get(unit["kind"], {}).get("spine", {}))
+	if spine.is_empty() and unit["side"] == "enemy":
+		return BattleSpineActor.CharacterSpine.enemy_spine(String(unit["kind"]))
+	return spine
 
 
 ## 同帧把本体交还给原占位，待播放的旧事件也随实例释放。
@@ -591,13 +602,13 @@ func _draw_unit(canvas: Node2D, unit: Dictionary, now: int) -> void:
 			var ring_color := Color(1.0, 0.87, 0.58, 0.88 * (1.0 - progress))
 			canvas.draw_arc(pos, radius + lerpf(8.0, 22.0, progress), 0.0, TAU, 40, ring_color, 2.5, true)
 	var uses_spine := _spine_actors.get(unit["id"]) != null
-	if enemy and unit["kind"] == "caster":
+	if not uses_spine and enemy and unit["kind"] == "caster":
 		var points := PackedVector2Array([pos + Vector2(0, -radius), pos + Vector2(radius, 0), pos + Vector2(0, radius), pos + Vector2(-radius, 0)])
 		canvas.draw_colored_polygon(points, color)
 	elif not uses_spine:
 		canvas.draw_circle(pos, radius, color)
-		if enemy and unit["kind"] == "elite":
-			canvas.draw_arc(pos, radius + 3.0, 0.0, TAU, 40, Color("ffb347"), 4.0)
+	if enemy and unit["kind"] == "elite":
+		canvas.draw_arc(pos, radius + 3.0, 0.0, TAU, 40, Color("ffb347"), 4.0)
 	if not alive and uses_spine:
 		return
 	if not alive:

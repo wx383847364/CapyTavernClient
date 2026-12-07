@@ -1,0 +1,13 @@
+[remap]
+
+importer="spine.json"
+type="SpineSkeletonFileResource"
+uid="uid://dsu2le8ax8snq"
+path="res://.godot/imported/caster.spine-json-8af2148b522137b44e0178bd97ae059c.spjson"
+
+[deps]
+
+source_file="res://assets/art/characters/caster_sequence/caster.spine-json"
+dest_files=["res://.godot/imported/caster.spine-json-8af2148b522137b44e0178bd97ae059c.spjson"]
+
+[params]

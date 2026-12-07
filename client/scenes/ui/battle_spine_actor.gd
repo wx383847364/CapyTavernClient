@@ -1,5 +1,5 @@
 extends RefCounted
-## 单个友方按显示快照和已发生的战斗事件推进同一条 Spine 轨道。
+## 战斗单位按显示快照和已发生的战斗事件推进同一条 Spine 轨道。
 
 const CharacterSpine := preload("res://scripts/character_spine.gd")
 const ATTACK_WINDUP := 0.18
@@ -15,6 +15,8 @@ var _elapsed := 0.0
 var _action_duration := 0.0
 var _action_rate := 1.0
 var _action_facing := 1
+var _reading_cast := false
+var _cast_facing := 1
 var _loop_request := ""
 # 只测量一次站姿；武器、倒地、动作切换和镜像不会更新头顶参考。
 var _source_bounds := Rect2()
@@ -64,8 +66,18 @@ func advance(unit: Dictionary, attack: Dictionary, reactions: Dictionary, delta:
 	var motion: Dictionary = unit["motion"]
 	var facing: int = motion.get("preview_facing", motion["facing"])
 	var moving: bool = motion["moving"]
+	var cast_pose := not paused and reactions.has("cast_facing")
 	var changed := false
 	if not paused:
+		var was_reading := _reading_cast
+		_reading_cast = (was_reading or cast_pose) and not unit["cast"].is_empty()
+		if cast_pose:
+			_cast_facing = int(reactions["cast_facing"])
+		if cast_pose or _reading_cast:
+			facing = _cast_facing
+		if was_reading and not _reading_cast and not cast_pose and _animation == "cast":
+			# 主动移动或施法中断时立即让出剩余读条动作，恢复跑步或待机。
+			_elapsed = _action_duration
 		if not unit["alive"]:
 			if reactions.has("death") and not shows_death():
 				var duration := CharacterSpine.animation_duration(sprite, _role, _path, "death")
@@ -73,7 +85,7 @@ func advance(unit: Dictionary, attack: Dictionary, reactions: Dictionary, delta:
 					_play("death", facing, duration)
 					changed = true
 		else:
-			changed = _advance_alive(attack, reactions, facing, moving, delta)
+			changed = _advance_alive(attack, reactions, facing, moving, "stun" in unit["statuses"], delta)
 
 	sprite.position = unit["pos"]
 	sprite.scale = Vector2.ONE * CharacterSpine.display_scale(_role, float(unit["radius"]), spine)
@@ -98,8 +110,8 @@ func advance(unit: Dictionary, attack: Dictionary, reactions: Dictionary, delta:
 		CharacterSpine.advance(sprite, delta)
 
 
-## 受击优先于施法，未结束的受击或施法盖过普攻；缺动作可以落到同帧其他有效通知。
-func _advance_alive(attack: Dictionary, reactions: Dictionary, facing: int, moving: bool, delta: float) -> bool:
+## 受击与眩晕跟随实际事件和状态，之后处理施法、普攻和移动。
+func _advance_alive(attack: Dictionary, reactions: Dictionary, facing: int, moving: bool, stunned: bool, delta: float) -> bool:
 	var seq := int(attack.get("seq", 0))
 	var attack_duration := 0.0
 	if seq > _attack_seq:
@@ -112,10 +124,18 @@ func _advance_alive(attack: Dictionary, reactions: Dictionary, facing: int, movi
 		return true
 	if _animation == "hit" and _elapsed < _action_duration:
 		return false
+	if stunned:
+		if _animation == "stun":
+			return false
+		var stun := CharacterSpine.animation_duration(sprite, _role, _path, "stun")
+		if stun > 0.0:
+			# 眩晕结束前保留素材的末帧，退出状态后回到实际移动或待机。
+			_play("stun", facing, stun)
+			return true
 	if cast > 0.0:
 		_play("cast", facing, cast)
 		return true
-	if _animation == "cast" and _elapsed < _action_duration:
+	if _animation == "cast" and (_reading_cast or _elapsed < _action_duration):
 		return false
 	if attack_duration > 0.0:
 		var rate := minf(ATTACK_MAX_SCALE, attack_duration / float(attack["interval"]))
