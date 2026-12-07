@@ -123,7 +123,7 @@ func _ready() -> void:
 	add_child(_ground)
 
 
-## 接收纯数据副本，同时更新绘制与命中共用的本体和头顶标签，并清理过期反馈。
+## 更新绘制与命中共用的显示快照，击杀闪白仍按显示时钟退去。
 func render(snapshot: Dictionary, selected_slot: int, toast: String, _log_path: String, animation_delta: float = 0.0) -> void:
 	_snap = snapshot.duplicate(true)
 	_hud = _snap.get("player_hud", {})
@@ -143,9 +143,9 @@ func render(snapshot: Dictionary, selected_slot: int, toast: String, _log_path: 
 		var by: float = b["pos"].y
 		return ay < by if ay != by else int(a["id"]) < int(b["id"]))
 	if _snap["paused"] or _snap["finished"]:
-		clear_enemy_hits(true)
+		clear_enemy_hits(true, _snap["finished"])
 		_move_marker.clear()
-	else:
+	if not _snap["paused"] or _snap["finished"]:
 		var now := Time.get_ticks_msec()
 		while not _combat_numbers.is_empty() and now - int(_combat_numbers[0]["started"]) >= COMBAT_NUMBER_MS:
 			_combat_numbers.pop_front()
@@ -163,20 +163,26 @@ func render(snapshot: Dictionary, selected_slot: int, toast: String, _log_path: 
 	queue_redraw()
 
 
-## 每只怪只刷新一次闪白计时，尚在扩散的暴击环合并后续暴击。
-func show_enemy_hit(target_id: int, critical: bool) -> void:
+## 每只怪只刷新一次闪白计时，盗贼接触闪白可跨过同一步的战斗结算。
+func show_enemy_hit(target_id: int, critical: bool, rogue_contact: bool = false) -> void:
 	var now := Time.get_ticks_msec()
 	var hit: Dictionary = _enemy_hits.get(target_id, {"critical_at": now - CRITICAL_RING_MS})
 	hit["flash_at"] = now
+	hit["rogue_contact"] = rogue_contact
 	if critical and now - hit["critical_at"] >= CRITICAL_RING_MS:
 		hit["critical_at"] = now
 	_enemy_hits[target_id] = hit
 	queue_redraw()
 
 
-## 切人清个人反馈；暂停、结算、离场也清理飞弹冲击。
-func clear_enemy_hits(all_effects: bool = false) -> void:
-	_enemy_hits.clear()
+## 清理个人反馈，结算时仍显示盗贼的最后一次接触闪白。
+func clear_enemy_hits(all_effects: bool = false, keep_rogue_contact: bool = false) -> void:
+	if keep_rogue_contact:
+		for target_id: int in _enemy_hits.keys():
+			if not _enemy_hits[target_id].get("rogue_contact", false):
+				_enemy_hits.erase(target_id)
+	else:
+		_enemy_hits.clear()
 	_combat_numbers.clear()
 	if all_effects:
 		_projectile_impacts.clear()
@@ -339,7 +345,7 @@ func record_spine_reaction(unit_id: int, action: String, value: Variant = true) 
 	pending[action] = value
 
 
-## 本体按同一组脚点排序。播放倒地的角色留在原地面层，结果页照常出现。
+## 本体按同一组脚点排序。接触击杀时给受击闪白和刺中姿势留出同一显示帧。
 func _update_bodies(delta: float) -> void:
 	for id: int in _body_layers.keys():
 		if not _by_id.has(id):
@@ -371,6 +377,10 @@ func _update_bodies(delta: float) -> void:
 		var spine := _spine_row(unit)
 		if not spine.is_empty():
 			var reactions: Dictionary = _pending_reactions.get(id, {})
+			var hit: Dictionary = _enemy_hits.get(id, {})
+			var flash_age := now - int(hit.get("flash_at", now - HIT_FLASH_MS))
+			var rogue_contact: bool = hit.get("rogue_contact", false) and flash_age < HIT_FLASH_MS
+			var swing_target: int = unit.get("rogue_swing", {}).get("target_id", -1)
 			# 同一模拟步可能直接倒地或结算，仍给真实倒地一次创建与播放机会。
 			if not _spine_actors.has(id) and ((unit["alive"] and not finished) or reactions.has("death")):
 				var candidate := BattleSpineActor.new()
@@ -379,18 +389,16 @@ func _update_bodies(delta: float) -> void:
 			if not unit["alive"] and actor != null:
 				# 结算页可以显示倒地收势和末帧；暂停保留尚未消费的通知。
 				actor.advance(unit, {}, reactions, delta, paused and not finished, spine)
-				if not actor.shows_death() and not (paused and not finished and reactions.has("death")):
+				if not actor.shows_death() and not rogue_contact and not (paused and not finished and reactions.has("death")):
 					_drop_spine(id)
-			elif finished or not unit["alive"]:
+			elif (finished and not _enemy_hits.has(swing_target)) or not unit["alive"]:
 				_drop_spine(id)
 			elif actor != null:
 				actor.advance(unit, _pending_attacks.get(id, {}), reactions, delta, paused, spine)
-				if unit["side"] == "enemy":
-					# 整帧怪物也沿用原闪白时间窗，效果作用在贴图上。
-					var hit: Dictionary = _enemy_hits.get(id, {})
-					var flash_age := now - int(hit.get("flash_at", now - HIT_FLASH_MS))
-					var light := 1.0 + 0.8 * maxf(0.0, 1.0 - float(flash_age) / HIT_FLASH_MS)
-					actor.sprite.self_modulate = Color(light, light, light)
+			if actor != null and unit["side"] == "enemy" and _spine_actors.get(id) != null:
+				# 整帧怪物的闪白直接作用于贴图，包括接触当帧开始的倒地动作。
+				var light := 1.0 + 0.8 * maxf(0.0, 1.0 - float(flash_age) / HIT_FLASH_MS)
+				actor.sprite.self_modulate = Color(light, light, light)
 		body.queue_redraw()
 	# 暂停保留尚未播放的反馈，继续时仍以最新单位状态为准。
 	if not paused or finished:

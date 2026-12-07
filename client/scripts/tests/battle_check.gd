@@ -79,6 +79,7 @@ func _run_all() -> void:
 	_command_rules()
 	_direction_cases()
 	_p5_spine_events()
+	_rogue_swing_case()
 	_interrupt_and_status()
 	_determinism()
 	_player_control_cases()
@@ -102,6 +103,86 @@ func _run_all() -> void:
 	for primary_index: int in [0, 2, 3]:
 		_player_whirlwind_case(primary_index, false)
 	_player_whirlwind_case(0, true)
+
+
+## 盗贼对一只近战怪走真实右键和战斗事件，分步验证取消、受击和接触反馈。
+func _rogue_swing_case() -> void:
+	var fixture := _make(["rogue"], 77)
+	var scene := BattleSceneScript.new()
+	var view := BattleViewScript.new()
+	var sim: BattleSim = fixture.sim
+	var actor := sim.slot_unit(0)
+	var enemy := sim.living("enemy")[0]
+	var dt := BattleSim.SKILL_FIXED_STEP
+	sim.player_controls = true
+	sim.set_controlled_actor(actor.id)
+	scene._view = view
+	scene.sim = sim
+	scene.controller = fixture.controller
+	scene.events = fixture.events
+	view.role_rows = sim.config["classes"]
+	view._ready()
+	sim.events.basic_attack_started.connect(view.record_basic_attack)
+	sim.events.damage_dealt.connect(scene._on_spine_damage)
+	sim.events.health_effect_applied.connect(scene._on_health_effect_applied)
+	for other in sim.living("enemy"):
+		other.alive = other == enemy
+	enemy.speed = 0.0
+	enemy.next_attack_at = INF
+	var origin := Vector2(790, 530)
+	actor.pos = origin
+	enemy.pos = origin + Vector2(55, 0)
+	var hp := enemy.hp
+	scene.controller.player_right_click(enemy.pos, enemy.id)
+	sim.step(dt)
+	var steps := roundi(BattleSim.ROGUE_WINDUP / dt)
+	for _step in steps - 1:
+		sim.step(dt)
+	_check("盗贼前摇停步，刀到前没有扣血和闪白", actor.pos == origin and enemy.hp == hp
+		and not actor.rogue_swing.is_empty() and view._enemy_hits.is_empty())
+	scene.controller.player_right_click(origin + Vector2(-100, 0), -1)
+	sim.step(dt)
+	_check("盗贼在接触前最后一步右键走位能取消整刀", actor.pos.x < origin.x
+		and actor.rogue_swing.is_empty() and enemy.hp == hp and view._enemy_hits.is_empty())
+
+	actor.pos = origin
+	scene.controller.player_right_click(enemy.pos, enemy.id)
+	sim.step(dt)
+	var began := sim.time
+	scene._refresh_view()
+	sim._damage(enemy, actor, 8.0, "", false)
+	scene._refresh_view()
+	var spine: Variant = view._spine_actors.get(actor.id)
+	_check("盗贼挨普通攻击仍停在自己的挥刀轨道", actor.hp < actor.max_hp and spine != null
+		and spine._animation == "attack" and spine._rogue_track != null)
+	for _step in steps - 1:
+		sim.step(dt)
+	_check("盗贼到接触前一步仍未结算", enemy.hp == hp and view._enemy_hits.is_empty())
+	sim.step(dt)
+	scene._refresh_view()
+	_check("盗贼第 11 步接触并同步进入收势和闪白", enemy.hp < hp
+		and is_equal_approx(sim.time - began, BattleSim.ROGUE_WINDUP)
+		and is_equal_approx(actor.next_attack_at, began + actor.attack_interval)
+		and view._enemy_hits.get(enemy.id, {}).get("rogue_contact", false)
+		and spine != null and spine._rogue_track != null
+		and is_equal_approx(float(spine._rogue_track.call("get_track_time")), spine.ROGUE_CONTACT_FRAME + 0.00001))
+	hp = enemy.hp
+	scene.controller.player_right_click(origin + Vector2(-100, 0), -1)
+	sim.step(dt)
+	scene._refresh_view()
+	_check("盗贼命中后下一步走位并立即切回跑步，收势不再结算", actor.pos.x < origin.x and actor.rogue_swing.is_empty()
+		and spine != null and spine._animation == "run" and enemy.hp == hp)
+
+	actor.pos = origin
+	actor.next_attack_at = 0.0
+	enemy.hp = 1
+	scene.controller.player_right_click(enemy.pos, enemy.id)
+	for _step in steps + 1:
+		sim.step(dt)
+	scene._refresh_view()
+	_check("盗贼击杀最后一只怪仍留接触闪白", sim.finished and view._enemy_hits.get(enemy.id, {}).get("rogue_contact", false))
+	view.free()
+	scene.free()
 
 
 ## 用真实右键分发表现快照，验证首帧反移、无效点击、脚下碰撞和 60 Hz 秒时钟。

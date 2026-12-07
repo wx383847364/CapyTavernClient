@@ -12,6 +12,7 @@ const BattleController := preload("res://scripts/input/battle_controller.gd")
 const DisplayOptionsScript := preload("res://scripts/input/display_options.gd")
 const BattleViewScript := preload("res://scenes/ui/battle_view.gd")
 const RoleDebugPanel := preload("res://scenes/ui/role_debug_panel.gd")
+const HitFeelPreviewStage := preload("res://scenes/ui/hit_feel_preview_stage.gd")
 const RoleDebugStore := preload("res://scripts/data/role_debug_store.gd")
 const BattleBot := preload("res://scripts/input/battle_bot.gd")
 const SaveStore := preload("res://scripts/data/save_store.gd")
@@ -29,6 +30,7 @@ var sim: BattleSim
 var events: BattleEvents
 var controller: BattleController
 var bot: BattleBot
+var _rogue_impact_audio: AudioStreamPlayer
 var _tick: float = 1.0 / 60.0
 var _accumulator: float = 0.0
 var _local_tracks: Dictionary[int, MotionTrack] = {}
@@ -146,6 +148,14 @@ func _ready() -> void:
 	_view.set("debug_spines", _spines_by_unit())
 	if sim.player_controls:
 		events.health_effect_applied.connect(_on_health_effect_applied)
+		for unit: BattleSim.Unit in sim.living("ally"):
+			if unit.kind == "rogue":
+				# 开场准备既有测试音，把采样生成留在点击和命中之前。
+				_rogue_impact_audio = AudioStreamPlayer.new()
+				_rogue_impact_audio.stream = HitFeelPreviewStage.create_impact_sound(HitFeelPreviewStage.SOUND_PITCH["木击"])
+				_rogue_impact_audio.volume_db = linear_to_db(0.42)
+				add_child(_rogue_impact_audio)
+				break
 		events.selection_changed.connect(_on_feedback_selection)
 		events.command_issued.connect(_on_move_order)
 	events.command_rejected.connect(_on_rejected)
@@ -520,7 +530,7 @@ func _on_spine_down(unit_id: int, _by_id: int) -> void:
 		_view.call("record_spine_reaction", unit_id, "death")
 
 
-## 实际命中时按当前操控身份筛选个人反馈，飞弹冲击供全队观察。
+## 实际扣血驱动个人飘字和闪白，盗贼试点在同一通知提交接触帧与命中音。
 func _on_health_effect_applied(source_id: int, target_id: int, amount: float, healing: bool, critical: bool, projectile: bool) -> void:
 	if _leaving or sim.paused or sim.finished:
 		return
@@ -533,7 +543,14 @@ func _on_health_effect_applied(source_id: int, target_id: int, amount: float, he
 		return
 	_view.call("show_combat_number", target_id, target.pos, target.radius, amount, healing, critical)
 	if not healing and target.side == "enemy":
-		_view.call("show_enemy_hit", target_id, critical)
+		var source: BattleSim.Unit = sim.units.get(source_id)
+		var swing: Dictionary = source.rogue_swing if source != null else {}
+		var rogue_contact: bool = not projectile and swing.get("target_id") == target_id and swing.get("resolved_at") == sim.time
+		if rogue_contact:
+			_view.call("record_spine_reaction", source_id, "rogue_contact")
+			if _rogue_impact_audio != null:
+				_rogue_impact_audio.play()
+		_view.call("show_enemy_hit", target_id, critical, rogue_contact)
 
 
 ## 切人退出瞄准并清理个人反馈，场上飞弹继续显示。
@@ -567,14 +584,14 @@ func _on_rejected(unit_id: int, _kind: String, reason: String) -> void:
 		_skill_result_notice = ""
 
 
-## 隔离结束只解绑清队列，不能执行旧日志收尾、存档结算或场景跳转。
+## 隔离结束只解绑清队列；正常结算给击杀当帧的盗贼闪白留出显示时间。
 func _on_ended(result: String, reason: String, elapsed: float) -> void:
 	if _skill_validation_mode:
 		_result = result
 		_refresh_view(true)
 		_close_skill_validation()
 		return
-	_view.call("clear_enemy_hits", true)
+	_view.call("clear_enemy_hits", true, true)
 	_cancel_aim()
 	_settings_open = false
 	_result = result

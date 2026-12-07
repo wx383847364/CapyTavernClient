@@ -8,6 +8,9 @@ const SCENE_UNITS_PER_METER := 100.0
 const SKILL_FIXED_STEP := 1.0 / 60.0
 const BASIC_DIRECTIONS := 32
 const BASIC_DETOUR_DIRECTIONS := 12
+# 盗贼对近战小怪的试点时序。命中在第十一个 60 Hz 步，整套姿势沿用现有 670 ms 素材。
+const ROGUE_WINDUP := 11.0 * SKILL_FIXED_STEP
+const ROGUE_RECOVERY := 0.67 - ROGUE_WINDUP
 # 攻击移动和警戒共享脚点视野，镜头缩放不改变搜索距离。
 const BASIC_SIGHT_RADIUS := 500.0
 # 秒截止落在步边界时只消除累加浮点误差，仍取第一个真正到时的模拟步。
@@ -47,6 +50,8 @@ class Unit:
 	var attack_damage: float = 0.0
 	var attack_interval: float = 1.0
 	var next_attack_at: float = 0.0
+	# 试点只为本次挥刀记录目标、时序与实际命中时间。
+	var rogue_swing: Dictionary = {}
 	# 命令
 	var order_kind: String = "none"
 	var order_pos: Vector2 = Vector2.ZERO
@@ -585,6 +590,7 @@ func direction_pending(unit_id: int) -> bool:
 ## 两种移动共享对旧指令、接近和读条的接管规则，方向移动关闭点地自动普攻。
 func _take_move_control(unit: Unit, kind: String, basic_auto: BasicAuto = BasicAuto.OFF) -> void:
 	_cancel_cast_approach(unit)
+	unit.rogue_swing.clear()
 	_basic_slots.erase(unit.id)
 	unit.order_kind = kind
 	unit.basic_auto = basic_auto
@@ -704,6 +710,8 @@ func issue_player_target(actor: Unit, target: Unit, basic_auto: BasicAuto = Basi
 	var healing := actor.attack_kind == "heal"
 	if target.side != ("ally" if healing else "enemy"):
 		return false
+	if actor.rogue_swing.get("target_id", target.id) != target.id:
+		actor.rogue_swing.clear()
 	_cancel_cast_approach(actor)
 	_basic_slots.erase(actor.id)
 	actor.auto_target_id = target.id
@@ -773,6 +781,9 @@ func _damage_threat(actor: Unit, damage: float, skill_id: String) -> float:
 func set_controlled_actor(actor_id: int) -> void:
 	if controlled_actor_id >= 0 and controlled_actor_id != actor_id:
 		clear_direction(controlled_actor_id)
+		var previous: Unit = units.get(controlled_actor_id)
+		if previous != null:
+			previous.rogue_swing.clear()
 	controlled_actor_id = actor_id
 	var actor: Unit = units.get(actor_id)
 	if actor != null:
@@ -1431,6 +1442,7 @@ func cast_skill(unit_id: int, key: String, aim: Dictionary = {}, automatic: bool
 			_reject(unit_id, "skill", String(check["reason"]))
 		return false
 	var unit: Unit = units[unit_id]
+	unit.rogue_swing.clear()
 	if manual and not formal_skill_sortie:
 		_cancel_cast_approach(unit)
 	var skill: Dictionary = unit.skills[key]
@@ -1696,6 +1708,7 @@ func _record_heal_engagement(source: Unit, receiver: Unit, actual: float) -> voi
 func _down(unit: Unit, by_id: int) -> void:
 	unit.alive = false
 	unit.hp = 0.0
+	unit.rogue_swing.clear()
 	_cancel_cast_approach(unit, "CASTER_DOWN")
 	if _skill_requires_rebuild or player_controls:
 		_clear_skill_engagements(unit.id)
@@ -1844,8 +1857,10 @@ func _regen(unit: Unit, dt: float) -> void:
 		events.fire(&"resource_changed", [unit.id, unit.res_kind, value, int(unit.res_max)])
 
 
-## 手动施法接近优先，非真人战斗也在相同固定步处理已明确下达的攻击移动。
+## 先推进已起手的试点普攻，其他行动继续沿用原站位、施法和普攻规则。
 func _tick_ally(unit: Unit, dt: float) -> void:
+	if not unit.rogue_swing.is_empty() and _advance_rogue_swing(unit):
+		return
 	if unit.statuses.has("ice_block"):
 		return
 	if player_controls and not unit.cast_approach.is_empty():
@@ -1935,22 +1950,56 @@ func _try_auto_basic(unit: Unit, dt: float = 0.0, allow_chase: bool = false) -> 
 	return true
 
 
-## 合法友方普攻和自动治疗先发布起手，再按既有顺序结算。
+## 盗贼对近战小怪的真人普攻先登记前摇，其他普攻和普疗仍即时结算。
 func _try_attack(unit: Unit, target: Unit) -> void:
-	if not _ally_basic_in_range(unit, target) or time + CLOCK_EPS < unit.next_attack_at:
+	var winding_up := not unit.rogue_swing.is_empty() and not unit.rogue_swing.has("resolved_at")
+	if not _ally_basic_in_range(unit, target) or time + CLOCK_EPS < unit.next_attack_at or winding_up:
 		return
 	var interval := unit.attack_interval * interval_mult(unit)
+	if player_controls and unit.id == controlled_actor_id and unit.kind == "rogue" and target.kind == "melee":
+		if unit.statuses.has("stun") or unit.statuses.has("frozen") or not unit.controllable:
+			return
+		unit.rogue_swing = {"target_id": target.id, "started_at": time, "interval": interval}
+		_emit_basic_attack(unit, target, interval)
+		return
 	unit.next_attack_at = time + interval
 	_emit_basic_attack(unit, target, interval)
 	if unit.attack_kind == "heal":
 		_heal(unit, target, unit.attack_damage, "")
 	else:
-		_damage(unit, target, unit.attack_damage, "", true, unit.attack_school)
-		if unit.res_on_attack > 0.0:
-			_change_resource(unit, unit.res_on_attack)
+		_resolve_basic_damage(unit, target)
 
 
-## 冻结出手方向与已经生效的冷却，仅通知表现。目标同列时沿用原方向。
+## 前摇期间镇定站位并复核射程，接触只结算一次。确认后保留收势姿势并交还行动。
+func _advance_rogue_swing(unit: Unit) -> bool:
+	var swing := unit.rogue_swing
+	if unit.statuses.has("stun") or unit.statuses.has("frozen") or unit.statuses.has("ice_block") or not unit.controllable:
+		unit.rogue_swing.clear()
+		return false
+	if swing.has("resolved_at"):
+		if time + CLOCK_EPS >= float(swing["resolved_at"]) + ROGUE_RECOVERY:
+			unit.rogue_swing.clear()
+		return false
+	var target: Unit = units.get(swing["target_id"])
+	if not basic_attack_in_range(unit, target):
+		unit.rogue_swing.clear()
+		return false
+	if time + CLOCK_EPS >= float(swing["started_at"]) + ROGUE_WINDUP:
+		# 先登记接触时刻再扣血，表现可以在实际扣血通知中识别这一刀。
+		swing["resolved_at"] = time
+		unit.next_attack_at = float(swing["started_at"]) + float(swing["interval"])
+		_resolve_basic_damage(unit, target)
+	return true
+
+
+## 普攻伤害、怒气和仇恨沿用相同结算，试点只改变调用它的时刻。
+func _resolve_basic_damage(unit: Unit, target: Unit) -> void:
+	_damage(unit, target, unit.attack_damage, "", true, unit.attack_school)
+	if unit.res_on_attack > 0.0:
+		_change_resource(unit, unit.res_on_attack)
+
+
+## 冻结起手方向并把有效普攻间隔交给表现。目标同列时沿用原方向。
 func _emit_basic_attack(unit: Unit, target: Unit, interval: float) -> void:
 	var dx := target.pos.x - unit.pos.x
 	if not is_zero_approx(dx):
@@ -1966,6 +2015,7 @@ func _apply_active_move(unit: Unit, dest: Vector2) -> void:
 	unit.pos = next
 	if delta == Vector2.ZERO:
 		return
+	unit.rogue_swing.clear()
 	unit.moved_at_step = _motion_step
 	if not is_zero_approx(delta.x):
 		unit.facing = 1 if delta.x > 0.0 else -1
@@ -2141,6 +2191,10 @@ func retreat() -> void:
 func _finish(outcome: String, why: String) -> void:
 	_basic_slots.clear()
 	finished = true
+	for unit: Unit in units.values():
+		# 结算画面允许击杀当前步的接触姿势，战斗结束时所有未命中的前摇作废。
+		if unit.rogue_swing.get("resolved_at", -1.0) != time:
+			unit.rogue_swing.clear()
 	_clear_player_casts()
 	if _skill_requires_rebuild or player_controls:
 		_clear_skill_engagements()
@@ -2176,7 +2230,7 @@ func _clear_player_casts() -> void:
 			unit.cast_approach = {}
 
 
-## 深复制权威战斗数据；冻结的读条停在冻结前进度，寒霜生命保留小数。
+## 深复制权威战斗数据；冻结读条保留原进度，盗贼试点姿势使用模拟时钟。
 func snapshot(skill_validation: bool = false) -> Dictionary:
 	var unit_list: Array = []
 	var skill_map: Dictionary = {}
@@ -2220,6 +2274,14 @@ func snapshot(skill_validation: bool = false) -> Dictionary:
 			frame["damage_done"] = unit.damage_done
 			frame["threat"] = unit.threat
 			frame["cast_target_id"] = unit.cast.get("target_id", -1)
+			var swing := unit.rogue_swing
+			if not swing.is_empty():
+				var recovery := swing.has("resolved_at")
+				var started := float(swing["resolved_at"] if recovery else swing["started_at"])
+				frame["rogue_swing"] = {
+					"started_at": swing["started_at"], "target_id": swing["target_id"], "recovery": recovery,
+					"progress": clampf((time - started) / (ROGUE_RECOVERY if recovery else ROGUE_WINDUP), 0.0, 1.0),
+				}
 		if unit.side == "ally":
 			var skill_views: Array = []
 			for key in SKILL_KEYS:
@@ -2735,6 +2797,7 @@ func _prepare_manual_approach(caster: Unit, command: Dictionary) -> Dictionary:
 ## 手动技能接管原落点并锁定技能目标。只有已启用的普攻能在接近结束后恢复。
 func _start_cast_approach(caster: Unit, skill: Dictionary, target_id: int, key: String, command: Dictionary = {}) -> void:
 	_cancel_cast_approach(caster)
+	caster.rogue_swing.clear()
 	caster.order_kind = "none"
 	if caster.basic_auto == BasicAuto.AFTER_ARRIVAL:
 		caster.basic_auto = BasicAuto.OFF

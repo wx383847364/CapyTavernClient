@@ -38,7 +38,7 @@ func _ready() -> void:
 	world.add_child(_overlay)
 	_overlay.draw.connect(_draw_effects)
 	for asset: String in SOUND_PITCH:
-		_streams[asset] = _create_sound(SOUND_PITCH[asset])
+		_streams[asset] = create_impact_sound(SOUND_PITCH[asset])
 	for i in 4:
 		var voice := AudioStreamPlayer.new()
 		_audio.append(voice)
@@ -236,7 +236,7 @@ func _progress(event: Dictionary) -> float:
 	return clampf(_elapsed(event) / _seconds(event), 0.0, 1.0)
 
 
-## 多个音效同刻可独立播放。预览工具使用自带测试音，正式战斗没有音频依赖。
+## 多个预览音效同刻可独立播放，音量仅影响当前试听轨道。
 func _play_sound(event: Dictionary) -> void:
 	var volume := float(event["volume"]) / 100.0
 	if volume <= 0.0:
@@ -248,8 +248,8 @@ func _play_sound(event: Dictionary) -> void:
 	player.play()
 
 
-## 生成三种短试听音，避免给现有工程引入外部素材或运行时依赖。
-func _create_sound(pitch: float) -> AudioStreamWAV:
+## 生成短促的命中采样，供预览和矿洞普攻试点共用。
+static func create_impact_sound(pitch: float) -> AudioStreamWAV:
 	var sample_rate := 22050
 	var pcm := PackedByteArray()
 	pcm.resize(3308 * 2)

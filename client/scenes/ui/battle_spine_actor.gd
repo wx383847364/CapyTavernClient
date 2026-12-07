@@ -4,6 +4,9 @@ extends RefCounted
 const CharacterSpine := preload("res://scripts/character_spine.gd")
 const ATTACK_WINDUP := 0.18
 const ATTACK_MAX_SCALE := 1.6
+# 盗贼第 010 帧第一次刺向目标，末尾沿用现有 670 ms 的收刀姿势。
+const ROGUE_CONTACT_FRAME := 0.1675
+const ROGUE_LAST_FRAME := 0.67
 
 var sprite: Node2D
 var _role: String
@@ -18,6 +21,8 @@ var _action_facing := 1
 var _reading_cast := false
 var _cast_facing := 1
 var _loop_request := ""
+var _rogue_track: Object
+var _rogue_started_at := -1.0
 # 只测量一次站姿；武器、倒地、动作切换和镜像不会更新头顶参考。
 var _source_bounds := Rect2()
 var _head_top: float
@@ -61,14 +66,20 @@ func shows_death() -> bool:
 	return _animation == "death"
 
 
-## 消费战斗动作通知并在共享 Spine 轨道上推进。暂停时保持轨道帧和待播事件。
+## 消费真实动作和脚点。盗贼试点按模拟进度取帧，其他动作沿用 Spine 播放时钟。
 func advance(unit: Dictionary, attack: Dictionary, reactions: Dictionary, delta: float, paused: bool, spine: Dictionary) -> void:
 	var motion: Dictionary = unit["motion"]
 	var facing: int = motion.get("preview_facing", motion["facing"])
 	var moving: bool = motion["moving"]
 	var cast_pose := not paused and reactions.has("cast_facing")
 	var changed := false
+	var swing: Dictionary = unit.get("rogue_swing", {})
 	if not paused:
+		var leaving_swing: bool = _rogue_track != null and (swing.is_empty() or not unit["alive"])
+		if leaving_swing:
+			# 取消前摇或主动走位后，跳过旧的固定起手保护，马上回到新的动作。
+			_rogue_track = null
+			_elapsed = _action_duration
 		var was_reading := _reading_cast
 		_reading_cast = (was_reading or cast_pose) and not unit["cast"].is_empty()
 		if cast_pose:
@@ -85,7 +96,14 @@ func advance(unit: Dictionary, attack: Dictionary, reactions: Dictionary, delta:
 					_play("death", facing, duration)
 					changed = true
 		else:
-			changed = _advance_alive(attack, reactions, facing, moving, "stun" in unit["statuses"], delta)
+			if not swing.is_empty() and float(swing["started_at"]) != _rogue_started_at:
+				_rogue_started_at = float(swing["started_at"])
+				_attack_seq = maxi(_attack_seq, int(attack.get("seq", 0)))
+				var duration := CharacterSpine.animation_duration(sprite, _role, _path, _attack_name)
+				if duration > 0.0:
+					_rogue_track = _play(_attack_name, facing, duration)
+			if _rogue_track == null:
+				changed = _advance_alive(attack, reactions, facing, moving, "stun" in unit["statuses"], delta, leaving_swing and moving)
 
 	sprite.position = unit["pos"]
 	sprite.scale = Vector2.ONE * CharacterSpine.display_scale(_role, float(unit["radius"]), spine)
@@ -96,7 +114,14 @@ func advance(unit: Dictionary, attack: Dictionary, reactions: Dictionary, delta:
 	elif shows_death():
 		display_facing = _action_facing
 	sprite.call("get_skeleton").call("set_scale_x", float(display_facing))
-	if changed or paused:
+	if _rogue_track != null and not paused:
+		# 接触姿势与反馈同帧，低渲染帧率跳过多个模拟步时也先画出这一下。
+		var progress := float(swing["progress"])
+		var source_time := lerpf(0.0, ROGUE_CONTACT_FRAME - 0.00002, progress)
+		if swing["recovery"]:
+			source_time = ROGUE_CONTACT_FRAME if reactions.has("rogue_contact") else lerpf(ROGUE_CONTACT_FRAME, ROGUE_LAST_FRAME, progress)
+		CharacterSpine.seek(sprite, _rogue_track, source_time + 0.00001)
+	elif changed or paused:
 		# 应用起手帧或显示变换，暂停和动作首帧都不推进时序。
 		CharacterSpine.advance(sprite, 0.0)
 	elif _action_duration > 0.0:
@@ -110,14 +135,14 @@ func advance(unit: Dictionary, attack: Dictionary, reactions: Dictionary, delta:
 		CharacterSpine.advance(sprite, delta)
 
 
-## 受击与眩晕跟随实际事件和状态，之后处理施法、普攻和移动。
-func _advance_alive(attack: Dictionary, reactions: Dictionary, facing: int, moving: bool, stunned: bool, delta: float) -> bool:
+## 旧动作优先级沿用原规则；试点挥刀接回跑步当帧继续采用实际移动。
+func _advance_alive(attack: Dictionary, reactions: Dictionary, facing: int, moving: bool, stunned: bool, delta: float, skip_hit: bool) -> bool:
 	var seq := int(attack.get("seq", 0))
 	var attack_duration := 0.0
 	if seq > _attack_seq:
 		_attack_seq = seq
 		attack_duration = CharacterSpine.animation_duration(sprite, _role, _path, _attack_name)
-	var hit := CharacterSpine.animation_duration(sprite, _role, _path, "hit") if reactions.has("hit") else 0.0
+	var hit := CharacterSpine.animation_duration(sprite, _role, _path, "hit") if reactions.has("hit") and not skip_hit else 0.0
 	var cast := CharacterSpine.animation_duration(sprite, _role, _path, "cast") if reactions.has("cast") else 0.0
 	if hit > 0.0:
 		_play("hit", facing, hit)
@@ -159,15 +184,15 @@ func _advance_alive(attack: Dictionary, reactions: Dictionary, facing: int, movi
 	return false
 
 
-## 通过共享播放入口切换动作，duration 为源时长，轨道计时使用实际播放秒数。
-func _play(name: String, facing: int, duration: float = 0.0, rate: float = 1.0) -> void:
+## 用统一播放入口换动作，返回可按源时刻取帧的 Spine 轨道。
+func _play(name: String, facing: int, duration: float = 0.0, rate: float = 1.0) -> Object:
 	_animation = name
 	_elapsed = 0.0
 	_action_duration = duration / rate
 	_action_rate = rate
 	_action_facing = facing
 	_loop_request = ""
-	CharacterSpine.play(sprite, name, duration == 0.0)
+	return CharacterSpine.play(sprite, name, duration == 0.0)
 
 
 ## 当帧隐藏该职业节点，再在帧末释放。
