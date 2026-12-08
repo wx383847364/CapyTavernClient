@@ -6,7 +6,7 @@
     "warrior": {"foot_radius": 27, "body_radius": 27, "weapon_reach": 62},
     "rogue": {"foot_radius": 28, "body_radius": 34, "weapon_reach": 66},
     "melee": {"foot_radius": 24, "body_radius": 27, "weapon_reach": 47},
-    "elite": {"foot_radius": 25, "body_radius": 31, "weapon_reach": 46}
+    "elite": {"foot_radius": 100, "body_radius": 124, "weapon_reach": 184}
   },
   "arena": {
     "x": 0,

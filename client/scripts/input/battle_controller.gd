@@ -276,7 +276,7 @@ func interrupt_direction() -> void:
 	movement.interrupt()
 
 
-## 优先预览鼠标指向的合法单位，再用当前选中目标；超距可提交接近。
+## 优先预览指向单位，其次用选中目标；近战对精英按模拟层的实际射程显示。
 func aim_view(key: String, pointer: Vector2, on_ground: bool, pointed_id: int = -1) -> Dictionary:
 	var actor := selected_unit()
 	if actor == null or not actor.alive:
@@ -316,6 +316,7 @@ func aim_view(key: String, pointer: Vector2, on_ground: bool, pointed_id: int = 
 		center = pointer
 	elif target != null:
 		center = target.pos
+		reach += sim.melee_skill_target_extent(actor, target)
 	var location_ok := on_ground and sim.has_arena_point(center) if is_ground else (target_kind == "SELF" or target != null)
 	var in_range := target_kind == "SELF" or actor.pos.distance_to(center) <= reach
 	var approach := sim.player_controls and location_ok and not is_ground and not in_range

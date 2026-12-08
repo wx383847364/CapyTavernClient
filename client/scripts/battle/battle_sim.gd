@@ -14,6 +14,8 @@ const WALK_RETRY_DELAY := 0.1
 # 盗贼对近战小怪的试点时序。命中在第十一个 60 Hz 步，整套姿势沿用现有 670 ms 素材。
 const ROGUE_WINDUP := 11.0 * SKILL_FIXED_STEP
 const ROGUE_RECOVERY := 0.67 - ROGUE_WINDUP
+# 精英挥斧的八张整帧总时长，出手后在同一脚点播完整套动作。
+const ELITE_ATTACK_DURATION := 0.67
 # 追击站位在射程边界内留半个场景单位，吸收坐标误差。
 const MELEE_STOP_MARGIN := 0.5
 # 攻击移动和警戒共享脚点视野，镜头缩放不改变搜索距离。
@@ -58,6 +60,7 @@ class Unit:
 	var attack_damage: float = 0.0
 	var attack_interval: float = 1.0
 	var next_attack_at: float = 0.0
+	var basic_move_locked_until: float = 0.0
 	# 试点只为本次挥刀记录目标、时序与实际命中时间。
 	var rogue_swing: Dictionary = {}
 	# 命令
@@ -395,21 +398,30 @@ func basic_attack_distance(actor: Unit, target: Unit) -> float:
 	return maxf(0.0, actor.pos.distance_to(target.pos) - actor.legacy_foot_radius - target.legacy_foot_radius)
 
 
-## 双方均有标定时按武器和躯干算中心距；缺标定的组合保留旧射程。
+## 双方有标定时按武器和躯干算中心距；放大的精英对未标定职业用对方的基础半径。
 func basic_attack_reach(actor: Unit, target: Unit = null) -> float:
 	if actor == null:
 		return 0.0
-	if target != null and actor.melee_weapon_reach > 0.0 and target.melee_body_radius > 0.0:
-		return actor.melee_weapon_reach + target.melee_body_radius
+	if target != null and actor.melee_weapon_reach > 0.0:
+		if target.melee_body_radius > 0.0:
+			return actor.melee_weapon_reach + target.melee_body_radius
+		if actor.kind == "elite" and target.side == "ally":
+			# 法师与牧师的旧中心距落在新占位里面，继续使用精英的武器触及距离。
+			return actor.melee_weapon_reach + target.radius
 	if actor.side == "enemy":
 		return actor.attack_range
 	var target_foot: float = target.legacy_foot_radius if target != null else float(config.get("unit_foot_radius", 8.0))
 	return actor.attack_range + actor.legacy_foot_radius + target_foot
 
 
-## 所有友方伤害普攻入口共用同一合法性检查，边界恰好相等时允许出手。
+## 双方伤害普攻共用同一射程检查；友方额外检查敌人是否可选，敌方沿用原锁定规则。
 func basic_attack_in_range(actor: Unit, target: Unit) -> bool:
-	return actor != null and target != null and actor.side == "ally" and actor.attack_kind == "damage" and target.side == "enemy" and target.alive and target.selectable and actor.pos.distance_to(target.pos) <= basic_attack_reach(actor, target)
+	if actor == null or target == null or actor.side == target.side or actor.attack_kind != "damage" or not target.alive:
+		return false
+	if actor.side == "ally" and not target.selectable:
+		return false
+	var reach := basic_attack_reach(actor, target)
+	return actor.pos.distance_squared_to(target.pos) <= reach * reach
 
 
 ## 自动选敌按脚下边缘距离排序。攻击移动和警戒按视野筛选，原地普攻按射程筛选。
@@ -923,6 +935,11 @@ func ai_skill_range(skill: Dictionary) -> float:
 	return float(skill["range"])
 
 
+## 大体型精英的近战技能量到躯干边缘，避免脚下占位挡住原先按中心计算的技能。
+func melee_skill_target_extent(actor: Unit, target: Unit) -> float:
+	return target.melee_body_radius if actor.kind in ["warrior", "rogue"] and target.kind == "elite" else 0.0
+
+
 ## AI 只驱动可行动队友，寒霜在两条出征路径共用冷却。
 func ai_skill_ready(actor: Unit, slot: String, skill: Dictionary) -> bool:
 	if not actor.controllable or actor.id == controlled_actor_id or not actor.cast.is_empty() or actor.statuses.has("ice_block"):
@@ -1069,8 +1086,7 @@ func _move_for_basic_attack(actor: Unit, target: Unit, dt: float, circles: Array
 		return false
 	# 双方接近和停步都使用同一中心距上限。
 	var reach := basic_attack_reach(actor, target)
-	var in_range := basic_attack_in_range(actor, target) if allied else actor.pos.distance_to(target.pos) <= reach
-	if in_range:
+	if basic_attack_in_range(actor, target):
 		_basic_slots.erase(actor.id)
 		return true
 	if allied and actor.kind not in ["warrior", "rogue"]:
@@ -1114,12 +1130,16 @@ func _move_for_basic_attack(actor: Unit, target: Unit, dt: float, circles: Array
 		# 无可达站位时只接受本步能安全缩短距离的斜走；窄道满员原地等。
 		for turn: float in [0.0, PI / 4.0, -PI / 4.0, PI / 3.0, -PI / 3.0]:
 			var next := _clamp_feet(actor, actor.pos + toward.rotated(turn) * travel)
+			# 无预留站位的斜走也在首次进入射程时裁停，避免高速一步深入目标。
+			var contact := Geometry2D.segment_intersects_circle(actor.pos, next, target.pos, ring)
+			if contact >= 0.0:
+				next = actor.pos.lerp(next, contact)
 			if next.distance_squared_to(target.pos) >= actor.pos.distance_squared_to(target.pos):
 				continue
 			if _basic_path_clear(actor, actor.pos, next) and not AllyAI.path_enters(actor.pos, next, circles):
 				_apply_active_move(actor, next, false, target.pos.x)
 				break
-	return basic_attack_in_range(actor, target) if allied else actor.pos.distance_to(target.pos) <= reach
+	return basic_attack_in_range(actor, target)
 
 
 ## 比较占地外一圈的可达折点，按两段路径总长择近并保持同输入的固定遍历顺序。
@@ -1187,7 +1207,7 @@ func set_paused(value: bool) -> void:
 			_skill_accumulator = 0.0
 
 
-## 纯查询技能可用性；只有真人接近预检允许略过单位射程。
+## 查询当前技能是否合法；近战对精英按躯干计距，真人接近预检可以略过射程。
 func check_cast(unit_id: int, key: String, aim: Dictionary = {}, ignore_unit_range: bool = false) -> Dictionary:
 	var unit: Unit = units.get(unit_id)
 	var frost := unit != null and unit.spec_id == BattleConfig.MAGE_FROST
@@ -1233,7 +1253,7 @@ func check_cast(unit_id: int, key: String, aim: Dictionary = {}, ignore_unit_ran
 			var target: Unit = units.get(aim.get("target")) if directed else _resolve_enemy_target(unit)
 			if target == null or not target.alive or not target.selectable or target.side != "enemy":
 				return {"ok": false, "reason": "no_target", "target_id": -1}
-			if not ignore_unit_range and target.pos.distance_to(unit.pos) > skill_range:
+			if not ignore_unit_range and target.pos.distance_to(unit.pos) > skill_range + melee_skill_target_extent(unit, target):
 				return {"ok": false, "reason": "out_of_range", "target_id": target.id}
 			target_id = target.id
 		"ally":
@@ -1544,7 +1564,7 @@ func cast_skill(unit_id: int, key: String, aim: Dictionary = {}, automatic: bool
 	return true
 
 
-## 按效果结算伤害、治疗和状态。寒霜的冻结、位移与冰箱也在此生效。
+## 按效果结算伤害、治疗与状态，近战范围伤害和 AI 选招共用精英躯干。
 func _apply_effect(caster: Unit, target: Unit, skill_id: String, effect: Dictionary, aim: Dictionary, hit_ids: Array[int]) -> void:
 	match String(effect["kind"]):
 		"freeze":
@@ -1575,7 +1595,8 @@ func _apply_effect(caster: Unit, target: Unit, skill_id: String, effect: Diction
 			var victims: Array[Unit] = []
 			if radius > 0.0:
 				for enemy in living("enemy"):
-					if enemy.pos.distance_to(center) <= radius + enemy.radius:
+					var extent := maxf(enemy.radius, melee_skill_target_extent(caster, enemy))
+					if enemy.pos.distance_to(center) <= radius + extent:
 						victims.append(enemy)
 			elif target != null and target.alive:
 				victims.append(target)
@@ -2257,13 +2278,15 @@ func _enemy_target(unit: Unit) -> Unit:
 	return _nearest(unit.pos, "ally")
 
 
-## 敌人优先处理读条；普攻共用停步接敌规则，射程沿用中心距。
+## 敌人优先处理读条，普攻进入射程即出手；精英挥斧结束后才接受新的追击。
 func _tick_enemy(unit: Unit, dt: float) -> void:
 	if unit.statuses.has("frozen"):
 		return
 	if not unit.cast.is_empty():
 		if time + CLOCK_EPS >= float((unit.cast as Dictionary)["ends_at"]):
 			_resolve_cast(unit)
+		return
+	if time + CLOCK_EPS < unit.basic_move_locked_until:
 		return
 	var target := _enemy_target(unit)
 	if player_controls:
@@ -2277,6 +2300,9 @@ func _tick_enemy(unit: Unit, dt: float) -> void:
 	if unit.attack_range > 0.0:
 		if _move_for_basic_attack(unit, target, dt, []) and time + CLOCK_EPS >= unit.next_attack_at:
 			unit.next_attack_at = time + unit.attack_interval
+			if unit.kind == "elite":
+				# 普攻间隔仍来自配表，只有当前这一斧的播放期间锁住主动走位。
+				unit.basic_move_locked_until = time + minf(ELITE_ATTACK_DURATION, unit.attack_interval)
 			_emit_basic_attack(unit, target, unit.attack_interval)
 			_damage(unit, target, unit.attack_damage * unit.dmg_scale, "", false, unit.attack_school)
 	elif not unit.spell.is_empty():
@@ -2603,8 +2629,9 @@ func _prepare_skill(request: Dictionary, transaction: bool = false, ignore_unit_
 	if not center.is_finite():
 		var problem := "skill.point: 非有限位置" if ground else "unit[%d].pos: 非有限位置" % target.id
 		return {"preparable": false, "reason": "CONFIG_ERROR", "problems": PackedStringArray([problem])}
-	# 正式路径的圈和结算都使用中心距；地面圆心还必须位于战场内。
-	var out_of_range := caster.pos.distance_to(center) / SCENE_UNITS_PER_METER > float(skill["cast_range_m"])
+	# 点地仍检查圆心；单位技能共用实际可触及的目标边缘。
+	var extent := 0.0 if ground else melee_skill_target_extent(caster, target)
+	var out_of_range := (caster.pos.distance_to(center) - extent) / SCENE_UNITS_PER_METER > float(skill["cast_range_m"])
 	if (ground and (not _arena.has_point(center) or out_of_range)) or (not ground and not ignore_unit_range and skill["target_kind"] != "SELF" and out_of_range):
 		return _skill_blocked("OUT_OF_RANGE", {"range_m": skill["cast_range_m"]})
 	var effect_targets: Array = []
@@ -2961,7 +2988,7 @@ func _start_cast_approach(caster: Unit, skill: Dictionary, target_id: int, key: 
 	_select_manual_skill_target(caster, target_id)
 
 
-## 逐步接近锁定目标，从脚点计算场内避让；进射程后执行原结算。
+## 接近与施放共用实际射程；首领近战技能量到躯干，避让仍使用脚下占位。
 func _tick_cast_approach(caster: Unit, dt: float) -> void:
 	var approach := caster.cast_approach
 	var target: Unit = units.get(approach["target_id"])
@@ -2974,7 +3001,7 @@ func _tick_cast_approach(caster: Unit, dt: float) -> void:
 		approach["stalled"] = 0.0
 		approach["previous_pos"] = Vector2.INF
 		return
-	var reach: float = approach["reach"]
+	var reach: float = float(approach["reach"]) + melee_skill_target_extent(caster, target)
 	if caster.pos.distance_to(target.pos) <= reach:
 		caster.cast_approach = {}
 		if formal_skill_sortie:

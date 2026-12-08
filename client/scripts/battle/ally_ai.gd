@@ -12,7 +12,7 @@ static func enemy_target(sim: Variant, id: int) -> Variant:
 	return unit if unit != null and unit.alive and unit.selectable and unit.side == "enemy" else null
 
 
-## 自动动作按当前角色的技能配置选招，寒霜只有寒冰箭允许自动施放。
+## 自动动作按技能配置选招，近战接近与判定共用精英躯干边缘。
 static func choose_skill(sim: Variant, actor: Variant, target: Variant, allies: Array, enemies: Array) -> Dictionary:
 	var cast := {}
 	var approach := {}
@@ -31,7 +31,7 @@ static func choose_skill(sim: Variant, actor: Variant, target: Variant, allies: 
 		var priority := _skill_priority(sim, actor, receiver, rule, skill, allies, enemies, scale)
 		if priority < 0:
 			continue
-		var reach: float = sim.ai_skill_range(skill)
+		var reach: float = sim.ai_skill_range(skill) + sim.melee_skill_target_extent(actor, receiver)
 		var choice := {"slot": slot, "target_id": int(receiver.id), "reach": reach, "priority": priority}
 		if receiver == actor or actor.pos.distance_to(receiver.pos) <= reach:
 			if cast.is_empty() or priority < int(cast["priority"]):
@@ -41,7 +41,7 @@ static func choose_skill(sim: Variant, actor: Variant, target: Variant, allies: 
 	return {"cast": cast, "approach": approach}
 
 
-## 阈值与优先级来自技能配置，诸如回蓝条件可被其它技能复用。
+## 阈值与优先级来自技能配置，近战范围伤害对大体型精英使用实际躯干。
 static func _skill_priority(sim: Variant, actor: Variant, target: Variant, rule: Dictionary, skill: Dictionary, allies: Array, enemies: Array, scale: float) -> int:
 	var priority := int(rule["priority"])
 	var threshold := float(rule.get("threshold", 0.0))
@@ -71,7 +71,8 @@ static func _skill_priority(sim: Variant, actor: Variant, target: Variant, rule:
 			var radius := _area_radius(skill, "damage", scale)
 			var count := 0
 			for enemy: Variant in enemies:
-				if actor.pos.distance_to(enemy.pos) <= radius + enemy.radius:
+				var extent := maxf(enemy.radius, sim.melee_skill_target_extent(actor, enemy))
+				if actor.pos.distance_to(enemy.pos) <= radius + extent:
 					count += 1
 			if count > 0:
 				return int(rule["crowd_priority"]) if count >= 2 else priority

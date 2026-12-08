@@ -105,6 +105,10 @@ func _run_all() -> void:
 	_melee_formation_case(true)
 	_melee_standoff_case("warrior", "melee", false)
 	_melee_standoff_case("rogue", "elite", true)
+	_elite_approach_case()
+	_elite_melee_skill_case()
+	_elite_swing_standoff_case()
+	_elite_unmarked_target_case()
 	_enemy_melee_standoff_case()
 	for fps: int in [60, 120]:
 		_motion_scene_case(fps)
@@ -1254,6 +1258,132 @@ func _melee_standoff_case(role: String, foe: String, attack_move: bool) -> void:
 	_check("%s 目标超距后持续原意图并补步命中" % role, strikes.size() > before and actor.pos != settled
 		and actor.target_id == target.id and (attack_move or actor.manual_target_id == target.id))
 	bus.basic_attack_started.disconnect(on_start)
+
+
+## 从两侧及斜向实走到放大精英的普攻边界，并检查主动走位仍受到脚下占位约束。
+func _elite_approach_case() -> void:
+	for offset: Vector2 in [Vector2(-1, 0), Vector2(1, 0), Vector2(-0.6, 0.8)]:
+		var fixture := _make(["rogue"], 77)
+		var sim: BattleSim = fixture.sim
+		var actor := sim.slot_unit(0)
+		var elite: BattleSim.Unit = sim.living("enemy")[3]
+		for foe in sim.living("enemy"):
+			foe.alive = foe == elite
+		elite.pos = Vector2(970, 560)
+		elite.speed = 0.0
+		elite.next_attack_at = INF
+		elite.spell = {}
+		actor.pos = elite.pos + offset * 265.0
+		sim.player_controls = true
+		sim.set_controlled_actor(actor.id)
+		var reach := sim.basic_attack_reach(actor, elite)
+		var hp := elite.hp
+		fixture.controller.player_right_click(elite.pos, elite.id)
+		var exact_step := false
+		for step in 100:
+			var previously_in_range := sim.basic_attack_in_range(actor, elite)
+			sim.step(BattleSim.SKILL_FIXED_STEP)
+			if elite.hp < hp:
+				var gap := actor.pos.distance_to(elite.pos)
+				exact_step = not previously_in_range and gap <= reach and gap >= reach - 0.501
+				break
+		var stopped := actor.pos
+		for step in 50:
+			sim.step(BattleSim.SKILL_FIXED_STEP)
+		_check("228 像素精英 %s：进新射程的同一步命中，后续原地攻击" % offset,
+			elite.foot_radius == 100.0 and reach == 190.0 and exact_step and actor.pos == stopped)
+		sim.order_direction(actor.id, -offset)
+		for step in 60:
+			sim.step(BattleSim.SKILL_FIXED_STEP)
+		var clearance := actor.foot_radius + elite.foot_radius
+		var feet_gap := actor.pos.distance_to(elite.pos)
+		_check("228 像素精英 %s：持续向内走也到不了身体中央" % offset,
+			feet_gap >= clearance - 0.002 and feet_gap <= clearance + 0.005)
+
+
+## 确认短程技能不会被精英脚下圆挡住，且瞄准、施放与面积伤害使用同一躯干。
+func _elite_melee_skill_case() -> void:
+	var fixture := _make(["warrior"], 77)
+	var sim: BattleSim = fixture.sim
+	var controller: BattleController = fixture.controller
+	var actor := sim.slot_unit(0)
+	var wave := sim.living("enemy")
+	var elite: BattleSim.Unit = wave[3]
+	var small: BattleSim.Unit = wave[0]
+	actor.pos = Vector2(800, 550)
+	sim.player_controls = true
+	var reach := float(actor.skills["q"]["range"]) + elite.melee_body_radius
+	elite.pos = actor.pos + Vector2(reach, 0)
+	var preview := controller.aim_view("q", elite.pos, true, elite.id)
+	var boundary := sim.check_cast(actor.id, "q", {"target": elite.id})
+	elite.pos.x += 0.25
+	var outside := sim.check_cast(actor.id, "q", {"target": elite.id})
+	var approach := controller.aim_view("q", elite.pos, true, elite.id)
+	small.pos = actor.pos + Vector2(reach, 0)
+	var small_outside := sim.check_cast(actor.id, "q", {"target": small.id})
+	_check("猛击命中 228 像素精英的躯干边界，瞄准一致且小怪继续用原射程",
+		preview["reach"] == reach and not preview["approach"] and boundary["ok"]
+		and not outside["ok"] and approach["approach"] and not small_outside["ok"])
+	elite.pos = actor.pos + Vector2(sim.basic_attack_reach(actor, elite), 0)
+	actor.res = actor.res_max
+	var hp := elite.hp
+	var ok := sim.cast_skill(actor.id, "e")
+	_check("战士在精英的普攻停位施放旋风斩可命中躯干", ok and elite.hp < hp)
+
+
+## 精英出手后，即使目标跑出射程也先原地完成挥斧，之后恢复追击。
+func _elite_swing_standoff_case() -> void:
+	var fixture := _make(["warrior"], 77)
+	var sim: BattleSim = fixture.sim
+	var actor := sim.slot_unit(0)
+	var elite: BattleSim.Unit = sim.living("enemy")[3]
+	elite.pos = Vector2(970, 550)
+	elite.cast_cd_until = INF
+	actor.pos = elite.pos + Vector2(sim.basic_attack_reach(elite, actor), 0)
+	var hp := actor.hp
+	var dt := BattleSim.SKILL_FIXED_STEP
+	sim._tick_enemy(elite, dt)
+	var start := elite.pos
+	actor.pos.x += 65.0
+	sim.time = BattleSim.ELITE_ATTACK_DURATION - dt
+	sim._tick_enemy(elite, dt)
+	var stayed := elite.pos == start
+	sim.time = BattleSim.ELITE_ATTACK_DURATION
+	sim._tick_enemy(elite, dt)
+	_check("精英目标撤出仍原地挥完 670 毫秒，随后恢复追击且普攻间隔仍为 2 秒",
+		actor.hp < hp and stayed and elite.pos.x > start.x and elite.next_attack_at == 2.0)
+
+
+## 精英锁到没有躯干标定的职业时，仍能在足圈外接近并连续原地出手。
+func _elite_unmarked_target_case() -> void:
+	var dt := BattleSim.SKILL_FIXED_STEP
+	for role in ["mage", "priest"]:
+		var fixture := _make([role], 61)
+		var sim: BattleSim = fixture.sim
+		var target := sim.slot_unit(0)
+		var elite: BattleSim.Unit = sim.living("enemy")[3]
+		for foe in sim.living("enemy"):
+			foe.alive = foe == elite
+		elite.spell = {}
+		target.pos = Vector2(1050, 585)
+		elite.pos = target.pos + Vector2(265, 0)
+		var reach := sim.basic_attack_reach(elite, target)
+		var hp := target.hp
+		for step in 100:
+			sim._tick_enemy(elite, dt)
+			if target.hp < hp:
+				break
+			sim.time += dt
+		var stopped := elite.pos
+		var distance := stopped.distance_to(target.pos)
+		var struck := target.hp < hp
+		hp = target.hp
+		sim.time = elite.next_attack_at
+		sim._tick_enemy(elite, dt)
+		_check("精英锁到未标定的 %s 时在足圈外停步并持续命中" % role,
+			target.melee_body_radius == 0.0 and reach == elite.melee_weapon_reach + target.radius
+			and distance >= elite.foot_radius + target.foot_radius and distance <= reach
+			and struck and target.hp < hp and elite.pos == stopped)
 
 
 ## 校验四种已标定单位的双向界线，以及未标定首领的旧射程回退。

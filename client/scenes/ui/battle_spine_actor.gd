@@ -139,7 +139,7 @@ func advance(unit: Dictionary, attack: Dictionary, reactions: Dictionary, delta:
 		CharacterSpine.advance(sprite, delta)
 
 
-## 旧动作优先级沿用原规则；试点挥刀接回跑步当帧继续采用实际移动。
+## 按真实事件选择动作；精英按素材节奏挥斧，冷却的剩余时间回到待机或跑步。
 func _advance_alive(attack: Dictionary, reactions: Dictionary, facing: int, moving: bool, stunned: bool, delta: float, skip_hit: bool) -> bool:
 	var seq := int(attack.get("seq", 0))
 	var attack_duration := 0.0
@@ -168,6 +168,9 @@ func _advance_alive(attack: Dictionary, reactions: Dictionary, facing: int, movi
 		return false
 	if attack_duration > 0.0:
 		var rate := minf(ATTACK_MAX_SCALE, attack_duration / float(attack["interval"]))
+		if _role == "elite":
+			# 普攻间隔长于素材时保留源帧时长，避免每张整帧停留约四分之一秒。
+			rate = maxf(1.0, rate)
 		_play(_attack_name, int(attack["facing"]), attack_duration, rate)
 		return true
 	if _animation == _attack_name and _elapsed < _action_duration:
