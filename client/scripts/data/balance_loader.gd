@@ -18,7 +18,12 @@ const EFFECT_PARAMS := {"damage": ["damage", "amount"], "heal": ["heal", "amount
 
 ## 读取角色行并跳过表头元数据；只返回友方，大厅与招募只见可玩职业。
 static func load_classes() -> Dictionary:
-	return split_roles(_strip_meta(_read_json(BALANCE_DIR.path_join("role.json"))))["classes"]
+	return split_roles(load_role_rows())["classes"]
+
+
+## 读取双方的角色表，独立战斗视图也能使用正式显示参数。
+static func load_role_rows() -> Dictionary:
+	return _strip_meta(_read_json(BALANCE_DIR.path_join("role.json")))
 
 
 ## 一张角色表拆成运行期两份配置：友方保留原 classes 结构，敌方投影回原 enemies 结构。
@@ -50,7 +55,7 @@ static func _ally_row(row: Dictionary) -> Dictionary:
 	return out
 
 
-## 敌方行摊平成既有 enemies 行的形状：attack.{range,damage,interval,school} → 顶层字段。
+## 敌方普攻投影到既有战斗字段，可选 Spine 参数供场内视图读取。
 static func _enemy_row(row: Dictionary) -> Dictionary:
 	var attack: Dictionary = row.get("attack", {})
 	var out := {
@@ -68,6 +73,8 @@ static func _enemy_row(row: Dictionary) -> Dictionary:
 	}
 	if row.has("spell"):
 		out["spell"] = (row["spell"] as Dictionary).duplicate(true)
+	if row.has("spine"):
+		out["spine"] = (row["spine"] as Dictionary).duplicate(true)
 	return out
 
 

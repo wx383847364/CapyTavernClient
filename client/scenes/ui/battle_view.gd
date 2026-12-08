@@ -99,7 +99,7 @@ var _spine_actors: Dictionary = {}
 var _pending_attacks: Dictionary = {}
 var _pending_reactions: Dictionary[int, Dictionary] = {}
 # 正式场可直接传入本场角色表；独立显示同样有客户端副本作为默认。
-@onready var role_rows := BalanceLoader.load_classes()
+@onready var role_rows := BalanceLoader.load_role_rows()
 var debug_spines: Dictionary[int, Dictionary] = {}
 var _snap: Dictionary = {}
 var _by_id: Dictionary = {}
@@ -392,8 +392,8 @@ func hit_test(pos: Vector2, movement: bool = false, attack_aim: bool = false) ->
 		if attack_aim and unit["side"] == "enemy" and not unit.get("selectable", true):
 			continue
 		var actor: BattleSpineActor = _spine_actors.get(unit["id"])
-		# 怪物仍使用原战斗点选区域，序列帧的武器和动态轮廓只作显示。
-		if unit["side"] == "ally" and actor != null and actor.display_bounds(unit, _spine_row(unit)).has_point(pos):
+		# 放大的精英须能点中可见本体，沿用友方固定站姿范围，避免挥砍改变点选区域。
+		if actor != null and (unit["side"] == "ally" or unit["kind"] == "elite") and actor.display_bounds(unit, _spine_row(unit)).has_point(pos):
 			return {"kind": "world_target", "id": unit["id"]}
 		var offset := pos - _body_center(unit)
 		var diamond: bool = unit["side"] == "enemy" and unit["kind"] == "caster"
@@ -493,11 +493,11 @@ func _update_bodies(delta: float) -> void:
 		_pending_reactions.clear()
 
 
-## 显示、头顶定位和点选都取本单位实际使用的角色比例，包括调参覆盖。
+## 本体、头顶和点选共用实际生效的显示比例；怪物的资源仍按类型加载。
 func _spine_row(unit: Dictionary) -> Dictionary:
 	var spine: Dictionary = debug_spines.get(unit["id"], role_rows.get(unit["kind"], {}).get("spine", {}))
-	if spine.is_empty() and unit["side"] == "enemy":
-		return BattleSpineActor.CharacterSpine.enemy_spine(String(unit["kind"]))
+	if unit["side"] == "enemy":
+		return BattleSpineActor.CharacterSpine.enemy_spine(String(unit["kind"]), spine)
 	return spine
 
 
@@ -738,7 +738,7 @@ func _body_center(unit: Dictionary) -> Vector2:
 	return (unit["pos"] as Vector2) - Vector2(0, float(unit["radius"]))
 
 
-## 从脚点绘制占位和单位反馈。有倒地骨架时由同层子节点提供倒地画面。
+## 从脚点绘制占位和命中、控制反馈；精英身份由头顶皇冠显示。
 func _draw_unit(canvas: Node2D, unit: Dictionary, now: int) -> void:
 	var pos := _body_center(unit)
 	var radius: float = unit["radius"]
@@ -763,8 +763,6 @@ func _draw_unit(canvas: Node2D, unit: Dictionary, now: int) -> void:
 		canvas.draw_colored_polygon(points, color)
 	elif not uses_spine:
 		canvas.draw_circle(pos, radius, color)
-	if enemy and unit["kind"] == "elite":
-		canvas.draw_arc(pos, radius + 3.0, 0.0, TAU, 40, Color("ffb347"), 4.0)
 	if not alive and uses_spine:
 		return
 	if not alive:

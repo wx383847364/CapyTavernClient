@@ -212,6 +212,9 @@
     "armor": 40,
     "magic_resist": 20,
     "radius": 32,
+    "spine": {
+      "scale": 4.0
+    },
     "attack": {
       "range": 70,
       "damage": 44,

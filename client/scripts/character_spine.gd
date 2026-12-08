@@ -117,11 +117,12 @@ static func _unavailable(role: String, path: String, reason: String) -> Node2D:
 	return null
 
 
-## 按战斗职业加载怪物整帧资源，普通小怪的倍率只作用于显示，脚点和占地仍由战斗布局决定。
-static func enemy_spine(role: String) -> Dictionary:
+## 按怪物类型取整帧资源，优先采用角色表倍率，旧表保留原显示基准。
+static func enemy_spine(role: String, spine: Dictionary) -> Dictionary:
 	var path := SEQUENCE_PATH % [role, role]
 	if role in ENEMY_ROLES and has_sequence_files(role, path):
-		var scale := 1.4 if role == "melee" or role == "caster" else 1.0
+		var default_scale := 1.4 if role == "melee" or role == "caster" else 1.0
+		var scale := float(spine.get("scale", default_scale))
 		return {"asset_path": path, "skin": role, "scale": scale}
 	return {}
 

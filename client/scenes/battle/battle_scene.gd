@@ -73,7 +73,7 @@ var _aim_from_button: bool = false
 var _pointer: Vector2 = Vector2.ZERO
 
 
-## 酒馆正式战斗领取预检实例；其他场次从各自锁定的配置初始化。
+## 酒馆正式战斗领取预检实例；其他场次从各自锁定的配置初始化，再把双方角色表交给视图。
 func _ready() -> void:
 	_skill_lifecycle_started = true
 	if _skill_validation_mode:
@@ -145,7 +145,7 @@ func _ready() -> void:
 	_role_debug.writeback_requested.connect(_on_debug_writeback)
 	_role_debug.input_boundary_changed.connect(_on_debug_input_boundary)
 	_apply_debug_overrides()
-	_view.set("role_rows", _config["classes"])
+	_view.set("role_rows", (_config["classes"] as Dictionary).merged(_config["enemies"]))
 	_view.set("debug_spines", _spines_by_unit())
 	if not (BattleLaunch.autoplay and BattleLaunch.fast):
 		events.health_effect_applied.connect(_on_health_effect_applied)
