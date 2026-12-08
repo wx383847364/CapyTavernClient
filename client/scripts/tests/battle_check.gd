@@ -81,6 +81,7 @@ func _run_all() -> void:
 	_p5_spine_events()
 	_rogue_swing_case()
 	_damage_feedback_case()
+	_damage_number_retirement_case()
 	_interrupt_and_status()
 	_determinism()
 	_player_control_cases()
@@ -211,7 +212,7 @@ func _rogue_swing_case() -> void:
 	scene.free()
 
 
-## 覆盖当前角色、队友、怪物及首领在两侧的有效命中，使用真实扣血事件检验显示层。
+## 使用真实扣血、飞弹结算和切人事件复验手动筛选与全自动显示。
 func _damage_feedback_case() -> void:
 	var fixture := _make(["warrior", "mage", "priest"], 77, {"crit_chance": 0.0})
 	var scene := BattleSceneScript.new()
@@ -232,42 +233,100 @@ func _damage_feedback_case() -> void:
 	scene.controller = fixture.controller
 	scene.events = fixture.events
 	sim.events.health_effect_applied.connect(scene._on_health_effect_applied)
+	sim.events.selection_changed.connect(scene._on_feedback_selection)
 	view.role_rows = sim.config["classes"]
 	view._ready()
 	scene._refresh_view()
-	var hits := [[warrior, boss, false, false], [mage, boss, true, true],
-		[monster, warrior, false, false], [boss, warrior, true, false]]
+	var hits := [[warrior, boss, false, true], [mage, boss, true, false],
+		[monster, warrior, false, true], [boss, warrior, true, true], [boss, mage, false, false]]
 	var synced := true
-	var samples: Array = []
 	for entry: Array in hits:
 		var target: BattleSim.Unit = entry[1]
 		var before := view._combat_numbers.size()
 		var hp_before := target.hp
-		sim._damage(entry[0], target, 12.0, "", false, "physical", entry[2], entry[3])
+		sim._damage(entry[0], target, 12.0, "", false, "physical", entry[2])
+		synced = synced and target.hp < hp_before and view._damage_flashes.has(target.id)
+		if not entry[3]:
+			synced = synced and view._combat_numbers.size() == before
+			continue
 		var number: Dictionary = view._combat_numbers.back() if not view._combat_numbers.is_empty() else {}
 		synced = synced and view._combat_numbers.size() == before + 1 and number.get("target_id") == target.id
 		synced = synced and number.get("critical") == entry[2] and number.get("text") == view.skill_amount_text(hp_before - target.hp)
 		synced = synced and number.get("pos") == view._world_health_top(view._by_id[target.id])
 		synced = synced and number.get("started") == view._damage_flashes.get(target.id, {}).get("flash_at")
-		samples.append([number, view._world_health_top(view._by_id[target.id]), hp_before - target.hp, view._damage_flashes.get(target.id, {})])
-	_check("玩家、未操控队友、怪物和首领的真实扣血共用头顶数字与闪白时钟",
-		synced and view._projectile_impacts.size() == 1, str(samples))
+	_check("手动场只显示当前角色打出和受到的伤害，隐藏飘字仍扣血闪白",
+		synced and view._combat_numbers.size() == 3)
 
-	# 免疫仍在模拟层截断；切人仅清控制权相关的治疗数字。
+	# 免疫在模拟层截断。切人后同一条飞弹按抵达时的操控者筛选。
 	boss.statuses["ice_block"] = {}
-	sim._damage(mage, boss, 12.0, "", true)
+	sim._damage(warrior, boss, 12.0, "", true)
 	boss.statuses.erase("ice_block")
-	sim.set_controlled_actor(priest.id)
+	_check("免疫拦截实际伤害和飘字", view._combat_numbers.size() == 3)
+	var controller: BattleController = fixture.controller
+	controller.select_slot(mage.slot)
+	_check("切人清除与新操控者无关的数字，保留已有闪白",
+		sim.controlled_actor_id == mage.id and view._combat_numbers.is_empty() and view._damage_flashes.size() == 3)
+	# 直接布置已发射的飞弹，用正常飞行结算入口推进，绕开重复的读条测试。
+	var flight := {"source_id": mage.id, "target_id": boss.id, "skill_id": "", "base": 12.0,
+		"school": "magic", "critical": true, "automatic": true}
+	for slot in [warrior.slot, mage.slot]:
+		sim._player_projectiles.append(flight.merged({"ends_at": sim.time + BattleSim.SKILL_FIXED_STEP}))
+		controller.select_slot(slot)
+		var hp_before := boss.hp
+		sim.time += BattleSim.SKILL_FIXED_STEP
+		sim._advance_player_casts()
+		_check("飞弹抵达按当前操控角色选择是否弹字 %s" % slot,
+			boss.hp < hp_before and view._combat_numbers.size() == (1 if slot == mage.slot else 0))
+	_check("切人不清飞弹命中效果", view._projectile_impacts.size() == 2)
+
+	controller.select_slot(priest.slot)
 	sim._heal(priest, warrior, 5.0, "")
-	var healed: bool = view._combat_numbers.size() == 5 and view._combat_numbers.back().get("healing", false)
-	scene._on_feedback_selection(priest.slot)
-	_check("免疫无飘字，切人保留双方伤害，个人治疗仍单独清理",
-		healed and view._combat_numbers.size() == 4 and view._damage_flashes.size() == 2)
+	var healed: bool = view._combat_numbers.size() == 1 and view._combat_numbers.back().get("healing", false)
+	controller.select_slot(warrior.slot)
+	_check("治疗仍按施法者显示，切人清理上一角色的治疗数字", healed and view._combat_numbers.is_empty())
+
+	sim.player_controls = false
+	sim.set_controlled_actor(-1)
+	for entry: Array in hits:
+		sim._damage(entry[0], entry[1], 12.0, "", false, "physical", entry[2])
+	controller.select_slot(mage.slot)
+	controller.select_slot(priest.slot)
+	_check("全自动场双方实际扣血全部出字，操作员轮流选槽不清屏",
+		view._combat_numbers.size() == hits.size() and view._combat_numbers.back()["target_id"] == mage.id)
 	view.free()
 	scene.free()
 
 
-## 用真实右键分发表现快照，验证首帧反移、无效点击、脚下碰撞和 60 Hz 秒时钟。
+## 用固定毫秒输入验证同目标退场、暴击优先和全场超限淘汰。
+func _damage_number_retirement_case() -> void:
+	var view := BattleViewScript.new()
+	view.show_combat_number(1, 2, Vector2.ZERO, 8.0, 10.0, false, false, 1000)
+	view.show_combat_number(1, 2, Vector2.ZERO, 8.0, 25.0, false, true, 1010)
+	view.show_combat_number(1, 3, Vector2.ZERO, 8.0, 20.0, false, false, 1020)
+	var ordinary: Dictionary = view._combat_numbers[0]
+	var offset: Vector2 = ordinary["offset"]
+	view.show_combat_number(1, 2, Vector2.ZERO, 8.0, 11.0, false, false, 1040)
+	_check("同目标第三击立即弹字，普通旧字先读 140 毫秒再淡出 100 毫秒",
+		view._combat_numbers.size() == 4 and view._combat_numbers.back()["started"] == 1040
+		and ordinary.get("fade_at") == 1140 and view._combat_number_ends_at(ordinary) == 1240
+		and ordinary["offset"] == offset and not view._combat_numbers[2].has("fade_at"))
+	view.show_combat_number(1, 2, Vector2.ZERO, 8.0, 39.0, false, true, 1050)
+	_check("新暴击让旧普通先退场，已有退场时刻保持原值",
+		view._combat_numbers[3].get("fade_at") == 1180 and ordinary["fade_at"] == 1140
+		and not view._combat_numbers[1].has("fade_at"))
+	view.show_combat_number(1, 2, Vector2.ZERO, 8.0, 40.0, false, true, 1060)
+	var oldest_crit: Dictionary = view._combat_numbers[1]
+	_check("连续暴击的最旧金字至少先保留 260 毫秒",
+		oldest_crit.get("fade_at") == 1270 and view._combat_number_ends_at(oldest_crit) == 1370)
+	for id in range(100, 127):
+		view.show_combat_number(1, id, Vector2.ZERO, 8.0, 1.0, false, false, 1160)
+	_check("全场最多 32 条，先回收淡出的普通数字并保留新字",
+		view._combat_numbers.size() == 32 and not view._combat_numbers.has(ordinary)
+		and view._combat_numbers.has(oldest_crit) and view._combat_numbers.back()["target_id"] == 126)
+	view.free()
+
+
+## 用真实右键验证首帧反移、单步到点、无效点击、脚下碰撞和 60 Hz 秒时钟。
 func _move_prediction_case() -> void:
 	var fixture := _make(["warrior", "rogue"], 77)
 	var scene := BattleSceneScript.new()
@@ -309,6 +368,21 @@ func _move_prediction_case() -> void:
 	scene._refresh_view()
 	_check("暂停停止试走且回到权威位置", view._by_id[actor.id].pos == actor.pos)
 	sim.set_paused(false)
+	# 在同一渲染帧内点到距脚点四单位处，第一步就结束预测并保留画面落点。
+	actor.pos = Vector2(650, 450)
+	scene._refresh_view()
+	var near_goal := actor.pos + Vector2(4, 0)
+	scene._player_click({}, near_goal, true)
+	var track: Variant = scene._local_tracks[actor.id]
+	_check("短距离右键具有首帧预演", track.prediction.get("goal") == near_goal)
+	sim.step(scene._tick)
+	scene._record_positions()
+	# 从空的表现快照验证落点确实被写回，避免模拟快照中恰好已有落点而掩盖报错。
+	var arrived: Dictionary = {}
+	scene._apply_move_preview(arrived, actor, track)
+	_check("同帧单步到点后保留落点反馈并采用权威脚点",
+		actor.order_kind == "none" and track.prediction.is_empty() and arrived.get("pos") == actor.pos
+		and arrived.get("order_kind") == "move" and arrived.get("order_pos") == near_goal)
 	var start_time := sim.time
 	var start_step := sim._motion_step
 	for i in 30:

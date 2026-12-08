@@ -1680,9 +1680,9 @@ func _heal(source: Unit, receiver: Unit, base: float, skill_id: String) -> void:
 			enemy.threat[source.id] = float(enemy.threat.get(source.id, 0.0)) + threat_gain
 
 
-## 真人战斗向表现提交双方实际扣血及友方有效治疗，保留既有结算日志格式。
+## 双方实际扣血都通知表现，包括全自动场；友方有效治疗仍按真人战斗通知。
 func _show_health_effect(source: Unit, target: Unit, actual: float, healing: bool, critical: bool, projectile: bool) -> void:
-	if player_controls and actual > 0.0 and (not healing or source.side == "ally"):
+	if actual > 0.0 and (not healing or (player_controls and source.side == "ally")):
 		events.health_effect_applied.emit(source.id, target.id, actual, healing, critical, projectile)
 
 

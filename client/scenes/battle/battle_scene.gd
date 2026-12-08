@@ -147,7 +147,7 @@ func _ready() -> void:
 	_apply_debug_overrides()
 	_view.set("role_rows", _config["classes"])
 	_view.set("debug_spines", _spines_by_unit())
-	if sim.player_controls:
+	if not (BattleLaunch.autoplay and BattleLaunch.fast):
 		events.health_effect_applied.connect(_on_health_effect_applied)
 		# 双方共用现有短命中音，同一步内多单位受击只启动一次音轨。
 		_damage_impact_audio = AudioStreamPlayer.new()
@@ -327,17 +327,19 @@ func _refresh_view(final_frame: bool = false, animation_delta: float = 0.0) -> v
 	_sync_role_debug()
 
 
-## 只修改选中人物的画面快照；换人、失焦或指令接管即回到权威轨道。
+## 只修改选中人物的画面快照；预演收尾后仍用本次落点保留单步到点反馈。
 func _apply_move_preview(unit: Dictionary, actor: BattleSim.Unit, track: MotionTrack) -> void:
 	var prediction := track.prediction
-	var follows_order: bool = actor.order_kind == "move" and actor.order_pos == prediction.goal and actor.cast.is_empty() and actor.cast_approach.is_empty()
+	# move_position 结束时可清空共享的预演字典，先保存本帧仍需绘制的落点。
+	var goal: Vector2 = prediction.goal
+	var follows_order: bool = actor.order_kind == "move" and actor.order_pos == goal and actor.cast.is_empty() and actor.cast_approach.is_empty()
 	if sim.formal_skill_sortie and sim.time <= float(prediction.at):
 		follows_order = not sim._skill_pending.is_empty() and sim._skill_pending.back().receive_seq == prediction.sequence
 	var can_preview := actor == controller.selected_unit() and _can_move_direction() and not _remote_tracks.has(actor.id) and sim._player_move_block(actor).is_empty()
 	if sim.time > float(prediction.at) and actor.moved_at_step != sim._motion_step:
 		follows_order = false
 	# 一步内到点也给本次点击一次落点反馈，并立即用结算位置绘制本体。
-	var reached: bool = can_preview and Engine.get_frames_drawn() == prediction.frame and actor.motion_revision == prediction.revision and actor.order_kind == "none" and actor.cast.is_empty() and actor.order_pos == prediction.goal and sim.time > float(prediction.at) and actor.pos.distance_to(prediction.goal) <= 3.001
+	var reached: bool = can_preview and Engine.get_frames_drawn() == prediction.frame and actor.motion_revision == prediction.revision and actor.order_kind == "none" and actor.cast.is_empty() and actor.order_pos == goal and sim.time > float(prediction.at) and actor.pos.distance_to(goal) <= 3.001
 	var pos := track.move_position(_accumulator, can_preview and follows_order)
 	if _remote_tracks.has(actor.id):
 		return
@@ -345,7 +347,7 @@ func _apply_move_preview(unit: Dictionary, actor: BattleSim.Unit, track: MotionT
 	_display_positions[actor.id] = pos
 	if reached or not track.prediction.is_empty():
 		unit["order_kind"] = "move"
-		unit["order_pos"] = prediction.goal
+		unit["order_pos"] = goal
 	if not track.prediction.is_empty():
 		var delta: Vector2 = prediction.to - prediction.from
 		if not delta.is_zero_approx():
@@ -528,7 +530,7 @@ func _on_spine_down(unit_id: int, _by_id: int) -> void:
 		_view.call("record_spine_reaction", unit_id, "death")
 
 
-## 所有单位的实际扣血在此同步提交飘字、闪白和声音，治疗继续按操控身份显示。
+## 受击表现共用命中时钟，飘字在结算时按当前操控者筛选，全自动场显示双方伤害。
 func _on_health_effect_applied(source_id: int, target_id: int, amount: float, healing: bool, critical: bool, projectile: bool) -> void:
 	if _leaving or sim.paused or sim.finished:
 		return
@@ -537,12 +539,14 @@ func _on_health_effect_applied(source_id: int, target_id: int, amount: float, he
 		return
 	if projectile:
 		_view.call("show_projectile_impact", target.pos)
-	if healing and source_id != sim.controlled_actor_id:
-		return
 	var started_at := Time.get_ticks_msec()
-	_view.call("show_combat_number", target_id, target.pos, target.radius, amount, healing, critical, started_at)
+	var controlled_id := sim.controlled_actor_id
 	if healing:
+		if source_id == controlled_id:
+			_view.call("show_combat_number", source_id, target_id, target.pos, target.radius, amount, true, critical, started_at)
 		return
+	if not sim.player_controls or source_id == controlled_id or target_id == controlled_id:
+		_view.call("show_combat_number", source_id, target_id, target.pos, target.radius, amount, false, critical, started_at)
 	var source: BattleSim.Unit = sim.units.get(source_id)
 	var swing: Dictionary = source.rogue_swing if source != null else {}
 	if not projectile and swing.get("target_id") == target_id and swing.get("resolved_at") == sim.time:
@@ -553,12 +557,13 @@ func _on_health_effect_applied(source_id: int, target_id: int, amount: float, he
 		_damage_impact_audio.play()
 
 
-## 切人退出瞄准并清理个人治疗反馈，所有单位的伤害与飞弹继续显示。
+## 切换操控者时按新身份清理飘字；自动操作员轮流选槽时保留全场飘字。
 func _on_feedback_selection(_slot: int) -> void:
 	_cancel_aim()
 	_skill_result_notice = ""
 	_toast = ""
-	_view.call("clear_damage_feedback", false, true)
+	if sim.player_controls:
+		_view.call("keep_combat_numbers_for", sim.controlled_actor_id)
 
 
 ## 只为当前角色已经执行的点地命令播放一次地面标记，持续方向走位不触发。

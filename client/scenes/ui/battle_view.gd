@@ -46,6 +46,9 @@ const HIT_FLASH_MS := 100
 const CRITICAL_RING_MS := 150
 const COMBAT_NUMBER_MS := 720
 const DAMAGE_NUMBER_MS := 640
+const DAMAGE_READ_MS := 140
+const CRITICAL_READ_MS := 260
+const DAMAGE_RETIRE_MS := 100
 const CRITICAL_SPARK_MS := 185
 
 const REASON_TEXT := {
@@ -156,7 +159,7 @@ func render(snapshot: Dictionary, selected_slot: int, toast: String, _log_path: 
 		# 普通回弹短于金闪，后入队的数字也可能先结束。
 		for index in range(_combat_numbers.size() - 1, -1, -1):
 			var number := _combat_numbers[index]
-			if now - int(number["started"]) >= int(number["duration"]):
+			if now >= _combat_number_ends_at(number):
 				_combat_numbers.remove_at(index)
 		while not _projectile_impacts.is_empty() and now - int(_projectile_impacts[0]["started"]) >= CRITICAL_RING_MS:
 			_projectile_impacts.pop_front()
@@ -182,7 +185,7 @@ func show_damage_flash(target_id: int, critical: bool, started_at: int) -> void:
 	queue_redraw()
 
 
-## 切人和结算可以只清个人治疗，已有伤害仍按原时间退去。
+## 结算只清治疗和飞弹，致死一击仍按当前时钟退场。
 func clear_damage_feedback(all_effects: bool = false, keep_damage: bool = false) -> void:
 	if keep_damage:
 		for index in range(_combat_numbers.size() - 1, -1, -1):
@@ -196,30 +199,89 @@ func clear_damage_feedback(all_effects: bool = false, keep_damage: bool = false)
 	queue_redraw()
 
 
-## 伤害统一以受击者血条上沿为锚，倒地后沿用命中时的头顶位置。
-func show_combat_number(target_id: int, pos: Vector2, radius: float, amount: float, healing: bool, critical: bool, started_at: int) -> void:
-	var occupied := 0
-	for number in _combat_numbers:
-		if number["target_id"] == target_id:
-			occupied += 1
+## 换人后仅保留新操控者相关的数字，闪白和飞弹继续按自己的时钟播放。
+func keep_combat_numbers_for(actor_id: int) -> void:
+	for index in range(_combat_numbers.size() - 1, -1, -1):
+		var number := _combat_numbers[index]
+		if number["source_id"] != actor_id and (number["healing"] or number["target_id"] != actor_id):
+			_combat_numbers.remove_at(index)
+	queue_redraw()
+
+
+## 受击者头顶优先使用空位。第三条伤害起优先安排最旧普通伤害提前退场。
+func show_combat_number(source_id: int, target_id: int, pos: Vector2, radius: float, amount: float, healing: bool, critical: bool, started_at: int) -> void:
 	var offsets := [0.0, -42.0, 42.0, -65.0, 65.0]
+	var used_slots := 0
+	var last_slot := -1
+	var pending_damage := 0
+	var oldest_damage: Dictionary = {}
+	var oldest_normal: Dictionary = {}
+	for number in _combat_numbers:
+		if number["target_id"] != target_id or started_at >= _combat_number_ends_at(number):
+			continue
+		last_slot = int(number["slot"])
+		used_slots |= 1 << last_slot
+		if healing or number["healing"] or number.has("fade_at"):
+			continue
+		pending_damage += 1
+		if oldest_damage.is_empty():
+			oldest_damage = number
+		if oldest_normal.is_empty() and not number["critical"]:
+			oldest_normal = number
+	if pending_damage >= 2:
+		var retiring := oldest_normal if not oldest_normal.is_empty() else oldest_damage
+		var read_ms := CRITICAL_READ_MS if retiring["critical"] else DAMAGE_READ_MS
+		# 旧字先留足阅读时间，再单独淡出。保持原起点、回弹、位移和原本更早的结束时刻。
+		retiring["fade_at"] = maxi(started_at, int(retiring["started"]) + read_ms)
+	var slot := (last_slot + 1) % offsets.size()
+	for candidate in offsets.size():
+		if (used_slots & (1 << candidate)) == 0:
+			slot = candidate
+			break
 	# 起点避开头顶读条和选中箭头，之后再沿动画上浮。
-	var offset := Vector2(offsets[occupied % offsets.size()], -radius - 64.0 - 18.0 * float(occupied % 3))
+	var offset := Vector2(offsets[slot], -radius - 64.0 - 18.0 * float(slot % 3))
 	var anchor := pos - Vector2(0.0, radius)
 	if not healing:
 		var target: Dictionary = _by_id.get(target_id, {})
 		# 用上一显示帧测得的头顶高度复原本次命中位置，避免倒地换素材时掉到脚边。
 		anchor = pos - Vector2(0.0, radius * 2.0 + 16.0) if target.is_empty() else _world_health_top(target) + (pos - (target["pos"] as Vector2))
-		offset.y = -45.0 - 18.0 * float(occupied % 3)
+		offset.y = -45.0 - 18.0 * float(slot % 3)
 	var text := "<1" if amount < 0.5 else skill_amount_text(amount)
 	if healing:
 		text = "+" + text
-	_combat_numbers.append({"target_id": target_id, "pos": anchor, "offset": offset, "started": started_at,
+	_combat_numbers.append({"source_id": source_id, "target_id": target_id, "pos": anchor, "offset": offset,
+		"slot": slot, "started": started_at,
 		"duration": DAMAGE_NUMBER_MS if not healing and not critical else COMBAT_NUMBER_MS,
 		"text": text, "healing": healing, "critical": critical})
 	if _combat_numbers.size() > 32:
-		_combat_numbers.pop_front()
+		_trim_combat_numbers(started_at)
 	queue_redraw()
+
+
+## 按自然寿命和提前淡出分别算结束时刻，先结束的一方立即释放位置。
+func _combat_number_ends_at(number: Dictionary) -> int:
+	var natural_end := int(number["started"]) + int(number["duration"])
+	return mini(natural_end, int(number.get("fade_at", natural_end)) + DAMAGE_RETIRE_MS)
+
+
+## 全场超限时优先释放已淡出的普通伤害，同档按顺序淘汰，保证当次新字可见。
+func _trim_combat_numbers(now: int) -> void:
+	var oldest_index := 0
+	var lowest_priority := 4
+	for index in _combat_numbers.size() - 1:
+		var number := _combat_numbers[index]
+		var priority := 3
+		if now >= _combat_number_ends_at(number):
+			priority = 0
+		elif number["healing"]:
+			priority = 2
+		elif not number["critical"]:
+			var natural_fade := float(now - int(number["started"])) >= float(number["duration"]) * 0.61
+			priority = 0 if natural_fade or int(number.get("fade_at", now + 1)) <= now else 1
+		if priority < lowest_priority:
+			lowest_priority = priority
+			oldest_index = index
+	_combat_numbers.remove_at(oldest_index)
 
 
 ## 只记录真实命中的冲击点，飞弹速度和抵达由模拟层决定。
@@ -537,7 +599,7 @@ func _draw_combat_numbers(now: int) -> void:
 	for number in _combat_numbers:
 		var age := maxf(0.0, float(now - int(number["started"])))
 		var progress := age / float(number["duration"])
-		if progress >= 1.0:
+		if now >= _combat_number_ends_at(number):
 			continue
 		var target: Dictionary = _by_id.get(number["target_id"], {})
 		if not number["healing"]:
@@ -567,6 +629,9 @@ func _draw_damage_number(number: Dictionary, head: Vector2, age: float, progress
 	# 普通和暴击数字都按各自的原字号放大，保留回弹时的比例差异。
 	var size := roundi((43.0 if critical else 34.0) * scale_at * 1.5)
 	var opacity := 1.0 - ease(clampf((progress - 0.61) / 0.39, 0.0, 1.0), 0.333)
+	if number.has("fade_at"):
+		var fade_age := age - float(int(number["fade_at"]) - int(number["started"]))
+		opacity *= 1.0 - smoothstep(0.0, float(DAMAGE_RETIRE_MS), fade_age)
 	var ink := Color("ffcf62") if critical else Color("fff6e4")
 	ink.a = opacity
 	var center := head + (number["offset"] as Vector2) - Vector2(0.0, rise)
