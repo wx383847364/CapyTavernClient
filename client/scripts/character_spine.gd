@@ -117,11 +117,12 @@ static func _unavailable(role: String, path: String, reason: String) -> Node2D:
 	return null
 
 
-## 林道怪物沿用战斗职业 ID。只有整帧资源已经导入时才接管占位。
+## 按战斗职业加载怪物整帧资源，普通小怪的倍率只作用于显示，脚点和占地仍由战斗布局决定。
 static func enemy_spine(role: String) -> Dictionary:
 	var path := SEQUENCE_PATH % [role, role]
 	if role in ENEMY_ROLES and has_sequence_files(role, path):
-		return {"asset_path": path, "skin": role}
+		var scale := 1.4 if role == "melee" or role == "caster" else 1.0
+		return {"asset_path": path, "skin": role, "scale": scale}
 	return {}
 
 

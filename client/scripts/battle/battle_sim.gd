@@ -40,6 +40,9 @@ class Unit:
 	var color_hex: String = "ffffff"
 	var radius: float = 22.0
 	var foot_radius: float = 8.0
+	var legacy_foot_radius: float = 8.0
+	var melee_body_radius: float = 0.0
+	var melee_weapon_reach: float = 0.0
 	var max_hp: float = 1.0
 	var hp: float = 1.0
 	var pos: Vector2 = Vector2.ZERO
@@ -290,7 +293,7 @@ func _spawn_ally(slot_index: int, class_id: String, spawn: Dictionary, publish: 
 	unit.display_name = String(cls["name"])
 	unit.color_hex = String(cls["color"])
 	unit.radius = float(config.get("unit_radius", 22.0))
-	unit.foot_radius = float(config.get("unit_foot_radius", 8.0))
+	_set_unit_geometry(unit, float(config.get("unit_foot_radius", 8.0)))
 	unit.max_hp = int(cls["max_hp"])
 	unit.hp = unit.max_hp
 	unit.pos = Vector2(float(spawn["x"]), float(spawn["y"]))
@@ -336,7 +339,7 @@ func _spawn_enemy(entry: Dictionary, hp_scale: float, dmg_scale: float, publish:
 	unit.display_name = String(def["name"])
 	unit.color_hex = String(def["color"])
 	unit.radius = float(def["radius"])
-	unit.foot_radius = unit.radius * float(config.get("unit_foot_radius", 8.0)) / 22.0
+	_set_unit_geometry(unit, unit.radius * float(config.get("unit_foot_radius", 8.0)) / 22.0)
 	unit.max_hp = maxi(1, roundi(float(def["max_hp"]) * hp_scale))
 	unit.hp = unit.max_hp
 	unit.pos = Vector2(float(entry["x"]), float(entry["y"]))
@@ -374,24 +377,37 @@ func living(side: String) -> Array[Unit]:
 	return result_list
 
 
-## 友方伤害普攻统一按脚点占地边缘计距；牧师普疗、技能和敌方仍走原中心距。
+## 开场锁定场景标定。旧占位参考继续用于无标定组合的射程与自动索敌排序。
+func _set_unit_geometry(unit: Unit, legacy_radius: float) -> void:
+	var geometry: Dictionary = config.get("melee_geometry", {}).get(unit.kind, {})
+	unit.legacy_foot_radius = legacy_radius
+	unit.foot_radius = float(geometry.get("foot_radius", legacy_radius))
+	unit.melee_body_radius = float(geometry.get("body_radius", 0.0))
+	unit.melee_weapon_reach = float(geometry.get("weapon_reach", 0.0))
+
+
+## 自动索敌沿用旧边缘距离排序，避免体型标定改变既有锁敌优先级。
 func basic_attack_distance(actor: Unit, target: Unit) -> float:
 	if actor == null or target == null:
 		return INF
-	return maxf(0.0, actor.pos.distance_to(target.pos) - actor.foot_radius - target.foot_radius)
+	return maxf(0.0, actor.pos.distance_to(target.pos) - actor.legacy_foot_radius - target.legacy_foot_radius)
 
 
-## 将占地边缘射程换算为中心距，供普攻追击和站位使用。
+## 双方均有标定时按武器和躯干算中心距；缺标定的组合保留旧射程。
 func basic_attack_reach(actor: Unit, target: Unit = null) -> float:
 	if actor == null:
 		return 0.0
-	var target_foot: float = target.foot_radius if target != null else float(config.get("unit_foot_radius", 8.0))
-	return actor.attack_range + actor.foot_radius + target_foot
+	if target != null and actor.melee_weapon_reach > 0.0 and target.melee_body_radius > 0.0:
+		return actor.melee_weapon_reach + target.melee_body_radius
+	if actor.side == "enemy":
+		return actor.attack_range
+	var target_foot: float = target.legacy_foot_radius if target != null else float(config.get("unit_foot_radius", 8.0))
+	return actor.attack_range + actor.legacy_foot_radius + target_foot
 
 
 ## 所有友方伤害普攻入口共用同一合法性检查，边界恰好相等时允许出手。
 func basic_attack_in_range(actor: Unit, target: Unit) -> bool:
-	return actor != null and target != null and actor.side == "ally" and actor.attack_kind == "damage" and target.side == "enemy" and target.alive and target.selectable and basic_attack_distance(actor, target) <= actor.attack_range
+	return actor != null and target != null and actor.side == "ally" and actor.attack_kind == "damage" and target.side == "enemy" and target.alive and target.selectable and actor.pos.distance_to(target.pos) <= basic_attack_reach(actor, target)
 
 
 ## 自动选敌按脚下边缘距离排序。攻击移动和警戒按视野筛选，原地普攻按射程筛选。
@@ -410,7 +426,7 @@ func _nearest_basic_enemy(actor: Unit, allow_chase: bool = false) -> Unit:
 			# 脚点存为浮点坐标，恰好贴视野边缘时吸收乘加舍入误差。
 			if sight_distance_sq > sight_limit_sq and not is_equal_approx(sight_distance_sq, sight_limit_sq):
 				continue
-		elif distance > actor.attack_range:
+		elif not basic_attack_in_range(actor, enemy):
 			continue
 		if distance < best_distance:
 			best = enemy
@@ -1049,8 +1065,8 @@ func _move_for_basic_attack(actor: Unit, target: Unit, dt: float, circles: Array
 	if (allied and not target.selectable) or actor.statuses.has("frozen"):
 		_basic_slots.erase(actor.id)
 		return false
-	# 友方用边缘射程的中心距换算；敌方配置仍表示原来的中心距伤害边界。
-	var reach := basic_attack_reach(actor, target) if allied else actor.attack_range
+	# 双方接近和停步都使用同一中心距上限。
+	var reach := basic_attack_reach(actor, target)
 	var in_range := basic_attack_in_range(actor, target) if allied else actor.pos.distance_to(target.pos) <= reach
 	if in_range:
 		_basic_slots.erase(actor.id)

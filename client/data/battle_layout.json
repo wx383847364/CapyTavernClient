@@ -1,12 +1,18 @@
 {
-  "_note": "矿洞战斗场景使用 1920×1080 坐标。arena 采用原素材的可走矩形；前景用透明贴图遮挡角色。",
+  "_note": "矿洞战斗场景使用 1920×1080 坐标。arena 上沿对齐矿道石墙下方的地面；下沿保留在近景岩石覆盖区内，前景用透明贴图遮挡角色。",
   "unit_radius": 22.0,
   "unit_foot_radius": 8.0,
+  "melee_geometry": {
+    "warrior": {"foot_radius": 27, "body_radius": 27, "weapon_reach": 62},
+    "rogue": {"foot_radius": 28, "body_radius": 34, "weapon_reach": 66},
+    "melee": {"foot_radius": 24, "body_radius": 27, "weapon_reach": 47},
+    "elite": {"foot_radius": 25, "body_radius": 31, "weapon_reach": 46}
+  },
   "arena": {
     "x": 0,
-    "y": 270,
+    "y": 350,
     "w": 1920,
-    "h": 648
+    "h": 568
   },
   "ally_spawn": {
     "warrior": {"x": 665, "y": 425},
@@ -17,7 +23,7 @@
   "wave_positions": [
     {
       "x": 1500,
-      "y": 360
+      "y": 374
     },
     {
       "x": 1500,

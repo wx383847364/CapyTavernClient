@@ -45,7 +45,40 @@ static func validate(config: Dictionary) -> PackedStringArray:
 	for entry in config["wave"]:
 		if not config["enemies"].has(entry.get("enemy", "")):
 			problems.append("wave 里有未定义的敌人 %s" % entry.get("enemy", ""))
+	problems.append_array(_melee_geometry_problems(config))
 	problems.append_array(frost_config_problems(config))
+	return problems
+
+
+## 核对标定尺寸和可达停位，避免配表让近战在脚下接触前永远进不了射程。
+static func _melee_geometry_problems(config: Dictionary) -> PackedStringArray:
+	var problems := PackedStringArray()
+	var geometry: Variant = config.get("melee_geometry", {})
+	if not geometry is Dictionary:
+		return PackedStringArray(["近战标定需要按职业和怪物配置"])
+	for role: String in geometry:
+		var row: Variant = geometry[role]
+		if not (config["classes"].has(role) or config["enemies"].has(role)) or not row is Dictionary:
+			problems.append("%s: 近战标定角色或数据无效" % role)
+			continue
+		for field: String in ["foot_radius", "body_radius", "weapon_reach"]:
+			var value: Variant = row.get(field)
+			if not _nonnegative_number(value) or value <= 0 or float(value) != floorf(float(value)):
+				problems.append("%s.%s: 近战标定尺寸需要正整数" % [role, field])
+	if not problems.is_empty():
+		return problems
+	for ally_role: String in config["classes"]:
+		if not geometry.has(ally_role):
+			continue
+		var ally: Dictionary = geometry[ally_role]
+		for enemy_role: String in config["enemies"]:
+			if not geometry.has(enemy_role):
+				continue
+			var enemy: Dictionary = geometry[enemy_role]
+			var feet: float = ally["foot_radius"] + enemy["foot_radius"]
+			# 整数上限至少多一单位，给接敌停位与碰撞裁剪保留余量。
+			if ally["weapon_reach"] + enemy["body_radius"] <= feet or enemy["weapon_reach"] + ally["body_radius"] <= feet:
+				problems.append("%s 与 %s 的近战射程不足以停在两者占地外" % [ally_role, enemy_role])
 	return problems
 
 

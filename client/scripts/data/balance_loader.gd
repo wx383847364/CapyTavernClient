@@ -97,6 +97,7 @@ static func load_balance(options: Dictionary = {}) -> Dictionary:
 	for key in ["unit_radius", "arena", "ally_spawn", "attack_school"]:
 		config[key] = layout[key]
 	config["unit_foot_radius"] = layout.get("unit_foot_radius", 8.0)
+	config["melee_geometry"] = layout.get("melee_geometry", {})
 	var roles := split_roles(_strip_meta(tables["role"]))
 	config["classes"] = roles["classes"]
 	config["enemies"] = roles["enemies"]

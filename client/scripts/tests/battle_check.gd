@@ -71,7 +71,7 @@ func _initialize() -> void:
 
 
 ## 执行战斗机制回归，覆盖主动位移、普攻起手与原有结算路径。
-## 完整回归覆盖常规战斗、边缘射程、围攻站位和现有玩家输入。
+## 完整回归覆盖常规战斗、边缘射程、近战停步及现有玩家输入。
 func _run_all() -> void:
 	_full_battles()
 	_invalid_skills()
@@ -94,6 +94,7 @@ func _run_all() -> void:
 	_manual_skill_selection_case()
 	_teammate_health_case()
 	_basic_attack_boundary_case()
+	_melee_geometry_case()
 	_basic_attack_aim_case()
 	_attack_cursor_cases(false)
 	_attack_cursor_cases(true)
@@ -1011,7 +1012,8 @@ func _unit_blocking_case() -> void:
 		monster.alive = index < 2
 		monster.spell = {}
 		monster.target_id = blocker.id
-		monster.pos = Vector2(650, 500 + index * 19)
+		# 新占位下从两条合法路线接近，避免测试一开始就把几个脚下圆叠在一起。
+		monster.pos = Vector2(620, 470 + index * 60)
 		monster.attack_damage = 0.0
 	var first_monster: BattleSim.Unit = monsters[0]
 	var monster_start := first_monster.pos
@@ -1025,19 +1027,20 @@ func _unit_blocking_case() -> void:
 	for monster in monsters:
 		monster.speed = 0.0
 		monster.pos = Vector2(1400, 750) + Vector2(monster.id * 30, 0)
-	blocker.pos = still + Vector2(30, 0)
-	actor.speed = 3000.0
+	var clearance := actor.foot_radius + blocker.foot_radius
+	var blocker_start := still + Vector2(clearance + 10.0, 0)
+	blocker.pos = blocker_start
+	actor.speed = 3800.0
 	sim.order_direction(actor.id, Vector2.RIGHT)
 	sim.step(dt)
 	var contact := actor.pos
-	var clearance := actor.foot_radius + blocker.foot_radius
 	_check("单步距离超过挡路单位直径时仍在接触前停下", contact.x > still.x and contact.x < blocker.pos.x
 		and contact.distance_to(blocker.pos) >= clearance - 0.002 and actor.moved_at_step == sim._motion_step)
 	var stable := true
 	for step in 90:
 		sim.step(dt)
 		stable = stable and actor.pos == contact and actor.facing == 1 and actor.moved_at_step != sim._motion_step
-	_check("持续正面顶住单位时脚点、朝向和待机连续稳定", stable and blocker.pos == still + Vector2(30, 0))
+	_check("持续正面顶住单位时脚点、朝向和待机连续稳定", stable and blocker.pos == blocker_start)
 
 	actor.speed = 180.0
 	sim.order_direction(actor.id, Vector2(1, 0.5))
@@ -1054,7 +1057,7 @@ func _unit_blocking_case() -> void:
 	sim.order_direction(actor.id, Vector2.LEFT)
 	sim.step(dt)
 	_check("旧重叠只允许主动走出，另一单位保持原位", stopped and actor.pos.x < overlap.x
-		and actor.moved_at_step == sim._motion_step and blocker.pos == still + Vector2(30, 0))
+		and actor.moved_at_step == sim._motion_step and blocker.pos == blocker_start)
 
 	# 从怪物斜上方顶住占位，切向位移可能先向后，再沿边向前。
 	for foe: BattleSim.Unit in monsters:
@@ -1096,15 +1099,18 @@ func _point_detour_case(narrow: bool) -> void:
 		monster.attack_range = 0.0
 		monster.spell = {}
 	if narrow:
-		sim._arena = Rect2(640, 490, 320, 20)
+		# 通道容得下较大的单位，却没有够两人错身的宽度。
+		var half_height := maxf(actor.foot_radius, blocker.foot_radius) + 2.0
+		sim._arena = Rect2(640, 500 - half_height, 460, half_height * 2.0)
 	actor.pos = Vector2(700, 500)
-	blocker.pos = Vector2(745, 500)
-	var goal := Vector2(830, 500)
+	var blocker_start := Vector2(790, 500)
+	blocker.pos = blocker_start
+	var goal := Vector2(895, 500)
 	controller.player_right_click(goal, -1)
 	var clear := true
 	var stayed_on_side := true
 	var side := 0.0
-	for step in 90:
+	for step in 180:
 		sim.step(dt)
 		clear = clear and actor.pos.distance_to(blocker.pos) >= actor.foot_radius + blocker.foot_radius - 0.002
 		# 离开直行线后记录绕行侧，用实际脚点查来回换边。
@@ -1120,12 +1126,12 @@ func _point_detour_case(narrow: bool) -> void:
 		_check("窄道顶住等位且保留原右键命令", clear and actor.order_kind == "move"
 			and actor.order_pos == goal and actor.pos.x > 700.0)
 		blocker.alive = false
-		for step in 90:
+		for step in 180:
 			sim.step(dt)
 		_check("窄道占位消失后自动恢复并实际抵达", actor.order_kind == "none" and actor.pos.distance_to(goal) <= 3.001)
 	else:
 		_check("开阔地点地单侧绕行，保留间距并实际抵达", clear and side != 0.0 and stayed_on_side
-			and actor.order_kind == "none" and actor.pos.distance_to(goal) <= 3.001 and blocker.pos == Vector2(745, 500))
+			and actor.order_kind == "none" and actor.pos.distance_to(goal) <= 3.001 and blocker.pos == blocker_start)
 		controller.player_right_click(blocker.pos, -1)
 		for step in 90:
 			sim.step(dt)
@@ -1160,14 +1166,15 @@ func _melee_formation_case(narrow: bool) -> void:
 	target.speed = 0.0
 	target.attack_range = 0.0
 	target.cast_cd_until = INF
-	target.foot_radius = 8.0
 	target.pos = Vector2(900.0, 500.0)
 	if narrow:
-		sim._arena = Rect2(650, 490, 258, 20)
+		sim._arena = Rect2(570, 470, 355, 60)
 	var allies := sim.living("ally")
+	# 开放地使用四个来向；窄道从同一入口排队，分别核对围攻和等位。
+	var open_origins := [Vector2(720, 500), Vector2(900, 680), Vector2(1080, 500), Vector2(900, 380)]
 	for index in allies.size():
 		var actor: BattleSim.Unit = allies[index]
-		actor.pos = Vector2(840.0 - index * 22.0, 500.0)
+		actor.pos = Vector2(830.0 - index * 58.0, 500.0) if narrow else open_origins[index]
 		actor.attack_damage = 0.0
 		sim.order_attack(actor.id, target.id)
 	var dt := 1.0 / 60.0
@@ -1249,21 +1256,75 @@ func _melee_standoff_case(role: String, foe: String, attack_move: bool) -> void:
 	bus.basic_attack_started.disconnect(on_start)
 
 
-## 检查怪物和首领进入原中心射程同一步起手，贴身等待冷却和再次出手时保持脚点。
+## 校验四种已标定单位的双向界线，以及未标定首领的旧射程回退。
+func _melee_geometry_case() -> void:
+	var fixture := _make(["warrior", "rogue", "mage"], 77)
+	var sim: BattleSim = fixture.sim
+	var profiles: Dictionary = _config["melee_geometry"]
+	var wave := sim.living("enemy")
+	var frame_origin := Vector2(800, 550)
+	var all_spawn_clear := true
+	var units := sim.living("ally") + wave
+	for index in units.size():
+		var unit: BattleSim.Unit = units[index]
+		all_spawn_clear = all_spawn_clear and sim._clamp_feet(unit, unit.pos) == unit.pos
+		for other in units.slice(index + 1):
+			all_spawn_clear = all_spawn_clear and unit.pos.distance_to(other.pos) >= unit.foot_radius + other.foot_radius
+	_check("正式站位容纳新版脚下圆，出生时单位互不重叠", all_spawn_clear)
+
+	for slot in [0, 1]:
+		var ally := sim.slot_unit(slot)
+		for foe: BattleSim.Unit in [wave[0], wave[3]]:
+			var ally_profile: Dictionary = profiles[ally.kind]
+			var foe_profile: Dictionary = profiles[foe.kind]
+			var forward := float(ally_profile["weapon_reach"]) + float(foe_profile["body_radius"])
+			var reverse := float(foe_profile["weapon_reach"]) + float(ally_profile["body_radius"])
+			ally.pos = frame_origin
+			foe.pos = frame_origin + Vector2(forward, 0.0)
+			var boundary := sim.basic_attack_in_range(ally, foe)
+			foe.pos.x += 0.25
+			_check("%s 对 %s 使用标定边界，中心距恰等于上限可出手" % [ally.kind, foe.kind],
+				boundary and not sim.basic_attack_in_range(ally, foe) and sim.basic_attack_reach(ally, foe) == forward)
+			foe.pos = frame_origin + Vector2(reverse, 0.0)
+			var reverse_start := foe.pos
+			var in_range := sim._move_for_basic_attack(foe, ally, BattleSim.SKILL_FIXED_STEP, [])
+			_check("%s 对 %s 使用反向标定，射程内保持原脚点" % [foe.kind, ally.kind], in_range
+				and foe.pos == reverse_start and sim.basic_attack_reach(foe, ally) == reverse
+				and forward > ally.foot_radius + foe.foot_radius and reverse > ally.foot_radius + foe.foot_radius)
+
+	var warrior := sim.slot_unit(0)
+	var boss := BattleSim.Unit.new()
+	boss.kind = "boss"
+	boss.side = "enemy"
+	boss.attack_range = 100.0
+	boss.foot_radius = 38.0
+	boss.legacy_foot_radius = 16.0
+	_check("无资源标定的首领保留双方原射程，占位大小不扩大攻击",
+		sim.basic_attack_reach(warrior, boss) == warrior.attack_range + warrior.legacy_foot_radius + boss.legacy_foot_radius
+		and sim.basic_attack_reach(boss, warrior) == boss.attack_range)
+	var mage := sim.slot_unit(2)
+	var melee: BattleSim.Unit = wave[0]
+	_check("未标定法师沿用原脚下参考和射程，目标新占位不增加上限",
+		sim.basic_attack_reach(mage, melee) == mage.attack_range + mage.legacy_foot_radius + melee.legacy_foot_radius)
+
+
+## 检查怪物进标定射程同一步起手，无标定的首领贴身等冷却时保持脚点。
 func _enemy_melee_standoff_case() -> void:
 	var made := _make(["warrior"], 77)
 	var sim: BattleSim = made.sim
 	var ally := sim.slot_unit(0)
 	var enemy := sim.living("enemy")[0]
 	ally.pos = Vector2(800, 540)
-	enemy.pos = ally.pos + Vector2(enemy.attack_range + 0.25, 0)
+	var reach := sim.basic_attack_reach(enemy, ally)
+	enemy.pos = ally.pos + Vector2(reach + 0.25, 0)
 	var hp := ally.hp
 	sim._tick_enemy(enemy, BattleSim.SKILL_FIXED_STEP)
 	var stop := enemy.pos
 	var center := stop.distance_to(ally.pos)
-	_check("近战怪在首次进入原中心射程的固定步命中",
-		ally.hp < hp and center <= enemy.attack_range and center >= enemy.attack_range - 0.51)
+	_check("近战怪在首次进入标定射程的固定步命中",
+		ally.hp < hp and center <= reach and center >= reach - 0.51)
 	enemy.kind = "boss"
+	sim._set_unit_geometry(enemy, enemy.legacy_foot_radius)
 	enemy.pos = ally.pos + Vector2(21.0, 0)
 	stop = enemy.pos
 	hp = ally.hp
@@ -1289,10 +1350,11 @@ func _motion_scene_case(fps: int) -> void:
 	sim.player_controls = true
 	sim.set_controlled_actor(player.id)
 	player.pos = Vector2(650, 450)
-	ally.pos = Vector2(775, 560)
+	# 队友从可走区上沿向下预留足够路程，避免场景缩小后在逐帧采样结束前触边停步。
+	ally.pos = Vector2(775, sim._arena.position.y + 300.0)
 	enemy.pos = Vector2(1200, 550)
 	sim.order_move(player.id, Vector2(650, 800))
-	sim.order_move(ally.id, Vector2(775, 220))
+	sim.order_move(ally.id, Vector2(775, sim._arena.position.y + ally.foot_radius))
 	scene._refresh_view()
 	var previous := {}
 	var continuous := true
