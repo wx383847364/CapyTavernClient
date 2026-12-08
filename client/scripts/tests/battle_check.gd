@@ -1946,8 +1946,10 @@ func _projectile_lifecycle_cases() -> void:
 		var target := sim.living("enemy")[0]
 		sim.player_controls = true
 		sim.set_controlled_actor(mage.id)
-		mage.pos = Vector2(500, 330)
-		target.pos = Vector2(1100, 330)
+		mage.pos = Vector2(900, 330)
+		var direction := -1 if lose_target else 1
+		mage.facing = -direction
+		target.pos = mage.pos + Vector2(direction * 550.0, 0)
 		for foe in sim.living("enemy"):
 			foe.speed = 0.0
 			foe.next_attack_at = INF
@@ -1960,14 +1962,23 @@ func _projectile_lifecycle_cases() -> void:
 		var before := target.hp
 		var accepted := controller.submit_player_skill("w", Vector2.ZERO, false, target.id)
 		sim.step(0.05)
-		_check("正式飞弹：手动读条起手选中锁定目标", mage.cast.get("target_id") == target.id
-			and controller.target_for(mage) == target)
-		# 读条后改为观察其他敌人，发射仍使用起手锁定的目标。
+		_check("正式飞弹：首步朝锁定目标且只登记起手，方向 %d" % direction,
+			mage.facing == direction and mage.cast.get("target_id") == target.id
+			and controller.target_for(mage) == target
+			and sim._cast_visuals.get(mage.id) == {"cast": true, "cast_facing": direction}
+			and outcomes.is_empty() and mage.res == 100.0 and mage.skill_ready_at.is_empty())
+		sim._cast_visuals.clear()
+		# 同一个敌人可绕背，切观察目标也不会影响发射。
 		controller.select_target(other.id)
+		if lose_target:
+			target.pos = mage.pos + Vector2(550, 0)
 		for step in 24:
 			sim.step(0.05)
-		_check("正式飞弹：发射保留原锁定和后续观察目标", sim._player_projectiles.size() == 1
-			and sim._player_projectiles[0]["target_id"] == target.id and controller.target_for(mage) == other)
+		_check("正式飞弹：发射朝实际目标且不重播，是否绕背 %s" % lose_target,
+			mage.facing == 1 and sim._cast_visuals.get(mage.id) == {"cast_facing": 1}
+			and sim._player_projectiles.size() == 1 and sim._player_projectiles[0]["target_id"] == target.id
+			and mage.skill_ready_at.get("mage.fire.fireball", 0.0) > sim.time and controller.target_for(mage) == other)
+		sim._cast_visuals.clear()
 		_check("正式飞弹：发射只扣一次费用", accepted and outcomes.is_empty()
 			and sim._player_projectiles.size() == 1 and mage.res == 85.0 and target.hp == before)
 		sim.set_paused(true)
@@ -1985,6 +1996,7 @@ func _projectile_lifecycle_cases() -> void:
 		var result: Dictionary = outcomes[0] if outcomes.size() == 1 else {}
 		_check("正式飞弹：目标先倒下只报告落空" if lose_target else "正式飞弹：来源倒下仍命中，死亡来源不再进仇恨表",
 			sim._player_projectiles.is_empty() and not sim.finished and not target.threat.has(mage.id)
+			and not sim._cast_visuals.has(mage.id) and mage.facing == 1
 			and (result.get("reason") == "PROJECTILE_MISSED" if lose_target else
 				(result.get("accepted", false) and target.hp < before and not target.engaged_allies.has(mage.id))))
 

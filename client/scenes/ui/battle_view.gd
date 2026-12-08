@@ -414,7 +414,7 @@ func record_basic_attack(source_id: int, _target_id: int, kind: String, facing: 
 		_pending_attacks[source_id] = {"facing": facing, "seq": seq, "interval": interval}
 
 
-## 同帧保留每类通知的最新值，敌人读条的朝向与动作一起传入轨道。
+## 同帧各类通知保留最新值；真实施法的镜像与其他动作通知一起送到角色轨道。
 func record_spine_reaction(unit_id: int, action: String, value: Variant = true) -> void:
 	var pending: Dictionary = _pending_reactions.get_or_add(unit_id, {})
 	pending[action] = value

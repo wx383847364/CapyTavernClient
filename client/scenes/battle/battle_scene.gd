@@ -327,6 +327,12 @@ func _refresh_view(final_frame: bool = false, animation_delta: float = 0.0) -> v
 		var hit := _pointer_hit(_pointer)
 		var target_id := int(hit.get("id", -1)) if hit.get("kind") == "world_target" else -1
 		frame["basic_attack_aim"] = controller.basic_attack_view(target_id)
+	# 在同一显示帧一起提交镜像、动作和飞弹，避免事后由伤害结算触发施法。
+	for id: int in sim._cast_visuals:
+		var visual := sim._cast_visuals[id]
+		for action: String in visual:
+			_view.call("record_spine_reaction", id, action, visual[action])
+	sim._cast_visuals.clear()
 	_view.call("render", frame, controller.selected_slot, text, ProjectSettings.globalize_path(LOG_PATH), animation_delta)
 	_sync_role_debug()
 
@@ -507,10 +513,10 @@ func _on_spine_damage(_source_id: int, target_id: int, amount: float, _skill_id:
 		_view.call("record_spine_reaction", target_id, "hit")
 
 
-## 普通战斗和正式寒霜共用技能施放事件，瞄准与拒绝不触发。
+## 普通场沿用技能施放事件；正式场从模拟步接实际起手与发射镜像。
 func _on_spine_cast(unit_id: int, _skill_id: String, _target_id: int, _cost: int, _cd_until: float) -> void:
 	var unit: BattleSim.Unit = sim.units.get(unit_id)
-	if not _leaving and unit != null and unit.side == "ally" and unit.alive:
+	if not _leaving and not sim.formal_skill_sortie and unit != null and unit.side == "ally" and unit.alive:
 		_view.call("record_spine_reaction", unit_id, "cast")
 
 
@@ -1153,15 +1159,10 @@ func _on_validation_cast(resolved: Dictionary) -> void:
 	_refresh_view()
 
 
-## 正式火焰以成功事务为施法通知。寒霜已在实际施放时通知，结果只更新原反馈。
+## 正式结果只更新文字与错误反馈；飞弹命中不驱动施法动作。
 func _on_formal_cast(resolved: Dictionary) -> void:
 	if _leaving or resolved.get("battle_id") != sim.skill_battle_id:
 		return
-	# 正式寒霜已从施放事件接入，结算到达时不再次播放。
-	if resolved.get("accepted", false) and not String(resolved["skill_id"]).begins_with("mage.frost."):
-		var caster: BattleSim.Unit = sim.units.get(resolved["caster_id"])
-		if caster != null and caster.alive and caster.side == "ally":
-			_view.call("record_spine_reaction", caster.id, "cast")
 	if resolved.get("source") == "ai":
 		if sim.result == "error":
 			_view.call("set_notice", "战斗配置异常，本次未结算")

@@ -144,6 +144,8 @@ const AllyAI := preload("res://scripts/battle/ally_ai.gd")
 var ally_ai_enabled: bool = false
 var controlled_actor_id: int = -1
 var _player_projectiles: Array[Dictionary] = []
+# 正式场本地表现只消费当帧起手与放箭朝向；不进入战斗事件或快照。
+var _cast_visuals: Dictionary[int, Dictionary] = {}
 var _ai_open_target: int = -1
 var _ai_tank_wait: int = -1
 var _ai_aim_actor: int = -1
@@ -1318,6 +1320,19 @@ func _resolve_ally_target(unit: Unit) -> Unit:
 	return _lowest_ratio_ally(unit.pos, INF, false)
 
 
+## 在正式场的真实起手或发射点更新镜像；同列与自身保留现有方向。
+func _face_player_cast(caster: Unit, point: Vector2, starts: bool) -> void:
+	if not formal_skill_sortie:
+		return
+	var dx := point.x - caster.pos.x
+	if not is_zero_approx(dx):
+		caster.facing = 1 if dx > 0.0 else -1
+	var visual: Dictionary = _cast_visuals.get_or_add(caster.id, {})
+	visual["cast_facing"] = caster.facing
+	if starts:
+		visual["cast"] = true
+
+
 ## 原地读条接管走位，手动起手选中锁定单位；已开启的自动普攻等读条结束再继续。
 func _start_player_cast(caster: Unit, target: Unit, skill: Dictionary, command: Dictionary) -> void:
 	caster.order_kind = "none"
@@ -1328,16 +1343,18 @@ func _start_player_cast(caster: Unit, target: Unit, skill: Dictionary, command: 
 		"center": target.pos, "radius": 0.0, "interruptible": true, "command": command}
 	if not command["automatic"]:
 		_select_manual_skill_target(caster, target.id)
+	_face_player_cast(caster, target.pos, true)
 	if not formal_skill_sortie:
 		events.fire(&"command_issued", [caster.id, "skill", target.id, target.pos])
 
 
-## 取消未发射的读条，正式队列的原请求得到唯一拒绝，旧入口沿用普通拒绝提示。
+## 取消未发射的读条与尚未显示的起手；拒绝通知仍归原请求。
 func _cancel_player_cast(caster: Unit, code: String) -> void:
 	if caster.side != "ally" or caster.cast.is_empty():
 		return
 	var cast_data := caster.cast
 	caster.cast = {}
+	_cast_visuals.erase(caster.id)
 	_report_player_cast_failure(caster.id, cast_data["command"], code)
 
 
@@ -1394,7 +1411,7 @@ func _advance_player_casts() -> void:
 					_publish_cast_outcome(flight["request"], flight["automatic"], "", {"damage": before - target.hp})
 
 
-## 发射前复核射程和费用；寒霜立即允许下一次读条，飞弹独立飞行至命中。
+## 发射前复核射程和费用，并朝锁定目标的当前位置修正；飞弹独立飞行至命中。
 func _launch_player_projectile(caster: Unit, target: Unit) -> void:
 	var cast_data := caster.cast
 	var command: Dictionary = cast_data["command"]
@@ -1440,6 +1457,8 @@ func _launch_player_projectile(caster: Unit, target: Unit) -> void:
 	var speed := float(skill["projectile_speed_mps"]) * SCENE_UNITS_PER_METER
 	launch_data["ends_at"] = time + maxf(0.15, caster.pos.distance_to(target.pos) / speed)
 	_player_projectiles.append(launch_data)
+	# 目标可以在读条期间绕到身后；修正镜像即可，持续读条只播一次起手。
+	_face_player_cast(caster, target.pos, false)
 	if not formal_skill_sortie or frost:
 		# 先登记飞弹和冷却，再通知订阅者，回调中的重复输入也必须经过冷却。
 		var cost := float(skill["cost"])
@@ -1450,7 +1469,7 @@ func _launch_player_projectile(caster: Unit, target: Unit) -> void:
 			events.fire(&"ai_skill_cast", [caster.id, cast_data["skill_id"], target.id])
 
 
-## 混编技能可接近超距目标，手动瞬发选中通过校验的单位。
+## 混编技能可接近超距目标，手动瞬发选中通过校验的单位；寒霜瞬发同步朝向。
 func cast_skill(unit_id: int, key: String, aim: Dictionary = {}, automatic: bool = false, request: Dictionary = {}) -> bool:
 	var actor: Unit = units.get(unit_id)
 	var frost := actor != null and actor.spec_id == BattleConfig.MAGE_FROST
@@ -1503,6 +1522,8 @@ func cast_skill(unit_id: int, key: String, aim: Dictionary = {}, automatic: bool
 	unit.cd_until[key] = time + float(skill["cooldown"])
 	if not bool(skill.get("off_gcd", false)):
 		unit.gcd_until = time + float(config["gcd"])
+	# 冰环和冰箱以自身为中心，闪现以已确认的可达落点为准。
+	_face_player_cast(unit, unit.pos if skill["target"] == "self" else impact, true)
 	events.fire(&"skill_cast", [unit_id, String(skill["id"]), target_id, int(cost), float(unit.cd_until[key])])
 	if automatic:
 		events.fire(&"ai_skill_cast", [unit_id, String(skill["id"]), target_id])
@@ -2348,9 +2369,10 @@ func _snapshot_projectiles() -> Array[Dictionary]:
 	return views
 
 
-## 结算、离场或事务终止时清除友方自动普攻、接近、读条与飞弹。
+## 结算、离场或事务终止时清除友方自动普攻、接近、读条、飞弹及待播动作。
 func _clear_player_casts() -> void:
 	_player_projectiles.clear()
+	_cast_visuals.clear()
 	for unit: Unit in units.values():
 		if unit.side == "ally":
 			unit.basic_auto = BasicAuto.OFF
@@ -3504,6 +3526,9 @@ func _execute_skill_transaction(request: Dictionary, automatic: bool = false, fl
 			caster.skill_ready_at[request["expected_skill_id"]] = details["skill_ready_at"]
 			if not automatic and prepared["skill"]["target_kind"] != "SELF":
 				_select_manual_skill_target(caster, prepared["target_id"])
+			# 事务已通过准备，使用定下的友敌目标或地面点；飞弹命中不驱动施法者。
+			var cast_point: Vector2 = prepared.get("impact", caster.pos)
+			_face_player_cast(caster, cast_point, true)
 		_skill_transaction_pending["phase"] = "effects"
 		if prepared.has("commit_units"):
 			# 所有派生与最终值均已验证；只写标记过的单位，不暴露临时引用，也不在提交中通知。

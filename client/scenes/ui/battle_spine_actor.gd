@@ -107,12 +107,16 @@ func advance(unit: Dictionary, attack: Dictionary, reactions: Dictionary, delta:
 
 	sprite.position = unit["pos"]
 	sprite.scale = Vector2.ONE * CharacterSpine.display_scale(_role, float(unit["radius"]), spine)
-	# 普攻保留起手方向及点地预览，倒地固定在触发方向。
+	# 缺 cast 资源也在施法当帧翻面；保持续播的普攻轨道不会弹回旧朝向。
 	var display_facing := facing
-	if _animation == _attack_name:
-		display_facing = motion.get("preview_facing", _action_facing)
-	elif shows_death():
+	if shows_death():
 		display_facing = _action_facing
+	elif _animation == _attack_name:
+		if cast_pose or _reading_cast:
+			if not changed:
+				_action_facing = facing
+		else:
+			display_facing = motion.get("preview_facing", _action_facing)
 	sprite.call("get_skeleton").call("set_scale_x", float(display_facing))
 	if _rogue_track != null and not paused:
 		# 接触姿势与反馈同帧，低渲染帧率跳过多个模拟步时也先画出这一下。
