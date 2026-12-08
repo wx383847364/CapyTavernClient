@@ -2105,21 +2105,35 @@ func _frost_cases() -> void:
 		controller.select_target(boss.id)
 		controller.submit_player_skill("q", Vector2.ZERO, false)
 		sim.step(0.05)
-		controller.submit_player_skill("e", Vector2(1200, 500), true)
+		var far_pointer := Vector2(1450, 500)
+		var far_aim := controller.aim_view("e", far_pointer, true)
+		_check(label + "E 超距预览沿指针方向停在 6 米", far_aim["center"] == Vector2(1200, 500))
+		controller.submit_player_skill("e", far_pointer, true)
 		sim.step(0.05)
-		_check(label + "E 脱离震地，打断 Q 且只花闪现的 8 蓝", mage.pos.is_equal_approx(Vector2(1200, 500))
+		_check(label + "E 按射程上限脱离震地、打断 Q 且只花 8 蓝", mage.pos.is_equal_approx(Vector2(1200, 500))
 			and mage.res == 74.0 and mage.cast.is_empty() and mage.pos.distance_to(boss.cast["center"]) > float(boss.cast["radius"]))
 		var before_quake := mage.hp
 		sim._resolve_cast(boss)
 		_check(label + "震地按闪现后的落点判定", mage.hp == before_quake)
+
+		# 近距离斜向瞄准复用玩家入口，核对预览坐标与实际落点。
+		mage.cd_until["e"] = 0.0
+		var near_pointer := Vector2(1115.5, 646.25)
+		var near_aim := controller.aim_view("e", near_pointer, true)
+		_check(label + "E 射程内预览为指针原坐标", near_aim["center"] == near_pointer)
+		controller.submit_player_skill("e", near_pointer, true)
+		sim.step(0.05)
+		_check(label + "E 射程内准确闪到指针", mage.pos == near_pointer)
+
 		mage.pos = Vector2(1600, 500)
 		var edge := sim._arena.end.x - mage.foot_radius
+		var beyond_edge := Vector2(edge + 50.0, 500)
 		melee.pos = Vector2(edge, 500)
 		var clear_landing := Vector2(edge - mage.foot_radius - melee.foot_radius, 500)
 		_check(label + "E 终点脚下占地重叠则沿射线回退",
-			sim.blink_landing(mage, Vector2(1900, 500), 600.0).is_equal_approx(clear_landing))
+			sim.blink_landing(mage, beyond_edge, 600.0).is_equal_approx(clear_landing))
 		melee.pos = Vector2(1600, 820)
-		_check(label + "E 终点空闲时只留脚下半径", sim.blink_landing(mage, Vector2(1900, 500), 600.0).is_equal_approx(Vector2(edge, 500)))
+		_check(label + "E 终点空闲时只留脚下半径", sim.blink_landing(mage, beyond_edge, 600.0).is_equal_approx(Vector2(edge, 500)))
 
 		# 将冰箱与仍有仇恨的 Boss 放在同一交战，精确检查每一跳和解冻伤害。
 		mage.hp = 100.0

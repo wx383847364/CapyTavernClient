@@ -1259,14 +1259,16 @@ func _frost_nova_targets(caster: Unit, radius: float) -> Array[Unit]:
 	return targets
 
 
-## 按脚下占地裁剪闪现终点；终点重叠时沿射线退到可落脚位置。
+## 优先闪到指针，超出射程时沿同方向取最远合法落点，并考虑场边和脚下占地。
 func blink_landing(caster: Unit, pointer: Vector2, reach: float) -> Vector2:
 	var delta := pointer - caster.pos
 	if not delta.is_finite() or delta.length_squared() < 0.000001:
 		return Vector2.INF
-	var direction := delta.normalized()
+	var pointer_distance := delta.length()
+	var direction := delta / pointer_distance
 	var bounds := _foot_bounds(caster)
-	var distance := reach
+	# 射程内以指针为上限，碰撞回退也不能越过指针。
+	var distance := minf(pointer_distance, reach)
 	for axis in 2:
 		if absf(direction[axis]) > 0.000001:
 			var edge := bounds.end[axis] if direction[axis] > 0.0 else bounds.position[axis]
@@ -1291,9 +1293,9 @@ func blink_landing(caster: Unit, pointer: Vector2, reach: float) -> Vector2:
 				distance = interval.x
 		if before == distance:
 			break
-	var landing := caster.pos + direction * distance
 	if distance <= 0.000001:
 		return Vector2.INF
+	var landing := pointer if distance == pointer_distance else caster.pos + direction * distance
 	return Vector2(clampf(landing.x, bounds.position.x, bounds.end.x), clampf(landing.y, bounds.position.y, bounds.end.y))
 
 
@@ -1553,6 +1555,7 @@ func _apply_effect(caster: Unit, target: Unit, skill_id: String, effect: Diction
 					_apply_status(enemy, "frozen", caster.id, float(effect["duration"]), {"started_at": time})
 		"blink":
 			caster.pos = aim["point"]
+			caster.walk_goal = Vector2.INF
 			# 位移是真实断点，后续每个位置都携带新的段号。
 			caster.motion_revision += 1
 		"ice_block":
