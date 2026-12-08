@@ -16,6 +16,7 @@ const FIELDS := {
 
 var hit_feel: HitFeelPanel
 var _target_id := ""
+var _spine_scale_base := 1.0
 var _button: Button
 var _panel: PanelContainer
 var _target_label: Label
@@ -186,12 +187,13 @@ func _add_row(column: VBoxContainer, key: String) -> void:
 	row.add_child(field)
 
 
-## 目标变化时丢弃旧草稿，恢复后可强制重显。正常逐帧刷新保留当前编辑内容。
-func show_target(target_id: String, caption: String, values: Dictionary, force: bool = false) -> void:
+## 换目标时丢弃旧草稿，并以该职业已校准的配表缩放为 1.00；逐帧刷新保留草稿。
+func show_target(target_id: String, caption: String, values: Dictionary, force: bool = false, spine_scale_base: float = 1.0) -> void:
 	if target_id == _target_id and not force:
 		return
 	_cancel_draft()
 	_target_id = target_id
+	_spine_scale_base = spine_scale_base if is_finite(spine_scale_base) and spine_scale_base > 0.0 else 1.0
 	var available := not target_id.is_empty()
 	_target_label.text = caption if available else "当前无可调角色"
 	_restore.disabled = not available
@@ -202,7 +204,10 @@ func show_target(target_id: String, caption: String, values: Dictionary, force: 
 		slider.editable = available
 		_fields[key].editable = available
 		_fields[key].focus_mode = Control.FOCUS_CLICK if available else Control.FOCUS_NONE
-		slider.set_value_no_signal(float(values.get(key, slider.min_value)))
+		var value := float(values.get(key, slider.min_value))
+		if key == "scale":
+			value /= _spine_scale_base
+		slider.set_value_no_signal(value)
 		_render_value(key)
 
 
@@ -287,11 +292,11 @@ func _flush_edit() -> void:
 			return
 
 
-## 滑条拖动即时应用，显示以滑条规整后的值为准。
+## 缩放在面板上显示相对倍率，提交时乘回职业校准值，沿用本机保存和表格回填格式。
 func _on_slider_changed(value: float, key: String) -> void:
 	_render_value(key)
 	if not _target_id.is_empty():
-		value_changed.emit(_target_id, key, value)
+		value_changed.emit(_target_id, key, value * _spine_scale_base if key == "scale" else value)
 
 
 ## 进入数字编辑时清理游戏输入，避免把编辑键同时用于走位。

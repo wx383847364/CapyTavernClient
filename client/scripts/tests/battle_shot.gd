@@ -69,9 +69,9 @@ func _press(action: String) -> void:
 	await process_frame
 
 
-## pos 是战场坐标（1920×1080）；窗口是 1280×720，注入事件要给窗口坐标。
+## 按视口实际缩放把 1920×1080 战场坐标换成窗口坐标，确保不同分辨率点中同一落点。
 func _click(button: int, canvas_pos: Vector2) -> void:
-	var pos := canvas_pos / 1.5
+	var pos := root.get_final_transform() * canvas_pos
 	var motion := InputEventMouseMotion.new()
 	motion.position = pos
 	motion.global_position = pos

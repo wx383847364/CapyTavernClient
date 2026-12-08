@@ -84,7 +84,7 @@ func apply_preferences(preferences: Dictionary) -> void:
 		_update_limits(true)
 
 
-## 原生读取窗口所在显示器；Web 使用画布可用区域和独立于游戏帧率的浏览器帧回调。
+## 根据显示设备更新分辨率和帧率上限，原生窗口放大时仍留在当前屏幕可用区域。
 func _update_limits(force: bool = false) -> void:
 	var window := get_window()
 	var screen := window.current_screen
@@ -112,10 +112,15 @@ func _update_limits(force: bool = false) -> void:
 	if not resize or fitted <= 0:
 		return
 	var height := _resolution_preference if _resolution_preference > 0 and _resolution_preference <= fitted else fitted
+	var usable := Rect2i()
 	if not OS.has_feature("web"):
 		# 原生窗口需要给菜单栏和标题栏留出空间，画面长宽仍保持 16:9。
-		var usable := DisplayServer.screen_get_usable_rect(screen).size
-		height = mini(height, mini(maxi(1, usable.y - 32), maxi(1, floori(usable.x * 9.0 / 16.0))))
+		usable = DisplayServer.screen_get_usable_rect(screen)
+		height = mini(height, mini(maxi(1, usable.size.y - 32), maxi(1, floori(usable.size.x * 9.0 / 16.0))))
 	var size := Vector2i(floori(height * 16.0 / 9.0), height)
 	if size != window.size:
 		window.size = size
+		if usable.has_area() and window.mode == Window.MODE_WINDOWED:
+			# 放大时优先沿用窗口原位置，只把会越出可用区域的部分移回来。
+			var last_position := usable.end - size
+			window.position = window.position.clamp(usable.position + Vector2i(0, 32), last_position)

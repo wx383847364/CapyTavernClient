@@ -339,7 +339,7 @@ func _captain_spine() -> Dictionary:
 	return _debug_spines.get(class_id, _role_rows.get(class_id, {}).get("spine", {}))
 
 
-## 角色调参跟随队长，打击感可手选有 Spine 的职业，并读取和场景相同的本机覆盖。
+## 角色调参跟随队长，面板缩放以职业配表为基准，打击感预览读取与场景相同的实际值。
 func _sync_role_debug(spine: Dictionary, force: bool = false) -> void:
 	if _role_debug == null:
 		return
@@ -359,7 +359,7 @@ func _sync_role_debug(spine: Dictionary, force: bool = false) -> void:
 		"speed": sim.captain_speed(),
 		"run_speed": spine.get("run_speed", 1.0),
 		"scale": spine.get("scale", 1.0),
-	}, force)
+	}, force, float(role.get("spine", {}).get("scale", 1.0)))
 
 
 ## 只改仍为当前队长且为本场已确认的角色；先落本机，失败时界面不显示已保存。

@@ -393,7 +393,7 @@ func _spines_by_unit() -> Dictionary[int, Dictionary]:
 	return out
 
 
-## 角色调参跟随存活角色。打击感工具也能手选职业，使用和战场相同的本机覆盖。
+## 角色调参跟随存活角色，面板缩放以职业配表为基准，打击感预览读取与场景相同的实际值。
 func _sync_role_debug(force: bool = false) -> void:
 	if _role_debug == null:
 		return
@@ -408,11 +408,12 @@ func _sync_role_debug(force: bool = false) -> void:
 		_role_debug.show_target("", "", {})
 		return
 	var spine := _unit_spine(unit)
+	var default_spine: Dictionary = _config["classes"][unit.kind].get("spine", {})
 	_role_debug.show_target(str(unit.kind), "当前友方 · %s" % unit.display_name, {
 		"speed": unit.speed,
 		"run_speed": spine.get("run_speed", 1.0),
 		"scale": spine.get("scale", 1.0),
-	}, force)
+	}, force, float(default_spine.get("scale", 1.0)))
 
 
 ## 目标以职业为键：先落本机，写失败时界面不显示已保存，过期目标忽略。
