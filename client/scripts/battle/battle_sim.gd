@@ -1074,7 +1074,7 @@ func _move_for_basic_attack(actor: Unit, target: Unit, dt: float, circles: Array
 		# 直线被前排堵住时，只接受两段都可达的空位，避免窄道内左右反复。
 		slot = _basic_detour(actor, open_slots, circles)
 	if slot.is_finite():
-		_move_toward(actor, slot, dt, 0.0, false)
+		_move_toward(actor, slot, dt, 0.0, false, [], target.pos.x)
 	else:
 		var toward := actor.pos.direction_to(target.pos)
 		var travel := actor.speed * dt
@@ -1084,7 +1084,7 @@ func _move_for_basic_attack(actor: Unit, target: Unit, dt: float, circles: Array
 			if next.distance_squared_to(target.pos) >= actor.pos.distance_squared_to(target.pos):
 				continue
 			if _basic_path_clear(actor, actor.pos, next) and not AllyAI.path_enters(actor.pos, next, circles):
-				_apply_active_move(actor, next)
+				_apply_active_move(actor, next, false, target.pos.x)
 				break
 	return basic_attack_in_range(actor, target) if allied else actor.pos.distance_to(target.pos) <= reach
 
@@ -2106,9 +2106,10 @@ func _walk_waypoint(unit: Unit, dest: Vector2, goal: Vector2, next: Vector2, cir
 	return goal if unit.walk_waypoints.is_empty() else unit.walk_waypoints[0]
 
 
-## 只提交发起者能走到的位置。方向输入接触后可消耗剩余位移的切向分量。
-func _apply_active_move(unit: Unit, dest: Vector2, slide: bool = false) -> void:
+## 提交发起者确实走到的脚点；碰撞滑行和绕行的反向位移保留原朝向。
+func _apply_active_move(unit: Unit, dest: Vector2, slide: bool = false, facing_goal_x: float = INF) -> void:
 	var start := unit.pos
+	var intended_x := (facing_goal_x if is_finite(facing_goal_x) else dest.x) - start.x
 	var bounded := _clamp_feet(unit, dest)
 	if bounded == start:
 		return
@@ -2124,12 +2125,13 @@ func _apply_active_move(unit: Unit, dest: Vector2, slide: bool = false) -> void:
 	unit.rogue_swing.clear()
 	unit.pos = next
 	unit.moved_at_step = _motion_step
-	if absf(delta.x) > WALK_EPS:
+	# 横向输入或最终目标与实际位移同向时才翻面，挡住、侧滑和临时退让都不会让角色回头。
+	if absf(delta.x) > WALK_EPS and absf(intended_x) > WALK_EPS and signf(delta.x) == signf(intended_x):
 		unit.facing = 1 if delta.x > 0.0 else -1
 
 
-## 根据实际脚点判定到达。近战已有预选站位，普通接近在失去直行时才规划折点。
-func _move_toward(unit: Unit, dest: Vector2, dt: float, stop_dist: float, allow_detour: bool = true, circles: Array[Vector3] = []) -> bool:
+## 根据实际脚点判定到达，折点和围攻站位仍用最终目标来判断移动朝向。
+func _move_toward(unit: Unit, dest: Vector2, dt: float, stop_dist: float, allow_detour: bool = true, circles: Array[Vector3] = [], facing_goal_x: float = INF) -> bool:
 	var distance := unit.pos.distance_to(dest)
 	if distance <= stop_dist + WALK_EPS:
 		unit.walk_goal = Vector2.INF
@@ -2142,7 +2144,7 @@ func _move_toward(unit: Unit, dest: Vector2, dt: float, stop_dist: float, allow_
 		goal = _walk_waypoint(unit, dest, goal, unit.pos.move_toward(goal, travel), circles)
 	var next := unit.pos.move_toward(goal, travel)
 	if not AllyAI.path_enters(unit.pos, next, circles):
-		_apply_active_move(unit, next)
+		_apply_active_move(unit, next, false, facing_goal_x if is_finite(facing_goal_x) else dest.x)
 	return unit.pos.distance_to(dest) <= stop_dist + WALK_EPS
 
 

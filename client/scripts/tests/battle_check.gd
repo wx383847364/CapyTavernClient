@@ -974,7 +974,7 @@ func _attack_cursor_pursuit(sim: BattleSim, actor: BattleSim.Unit, enemy: Battle
 	return false
 
 
-## 怪群活动时静止角色保持脚点，方向走位验证整段拦截、滑行与已有重叠的出路。
+## 怪群活动时静止角色保持脚点；方向走位验证拦截、滑行、朝向与已有重叠的出路。
 func _unit_blocking_case() -> void:
 	var sim: BattleSim = _make(["warrior", "mage"], 77).sim
 	var actor := sim.slot_unit(0)
@@ -1037,8 +1037,32 @@ func _unit_blocking_case() -> void:
 	_check("旧重叠只允许主动走出，另一单位保持原位", stopped and actor.pos.x < overlap.x
 		and actor.moved_at_step == sim._motion_step and blocker.pos == still + Vector2(30, 0))
 
+	# 从怪物斜上方顶住占位，切向位移可能先向后，再沿边向前。
+	for foe: BattleSim.Unit in monsters:
+		foe.alive = foe == first_monster
+	first_monster.attack_range = 0.0
+	first_monster.pos = Vector2(790, 520)
+	blocker.pos = Vector2(650, 690)
+	var enemy_clearance := actor.foot_radius + first_monster.foot_radius
+	for side: float in [-1.0, 1.0]:
+		actor.pos = first_monster.pos - Vector2(side * 0.98, 0.2).normalized() * (enemy_clearance + 0.01)
+		var start := actor.pos
+		actor.facing = int(side)
+		sim.order_direction(actor.id, Vector2(side, 0.5))
+		sim.step(dt)
+		var slides_back := (actor.pos.x - start.x) * side < -0.01 and actor.pos.y > start.y
+		var faces_forward := actor.facing == int(side)
+		for step in 50:
+			sim.step(dt)
+			faces_forward = faces_forward and actor.facing == int(side)
+		_check("向 %s 斜顶怪物时允许沿边滑开，横向反分量不翻面" % side,
+			slides_back and faces_forward and actor.pos.distance_to(first_monster.pos) >= enemy_clearance - 0.002)
+		sim.order_direction(actor.id, Vector2(-side, 0.0))
+		sim.step(dt)
+		_check("主动反向走位时仍能转身 %s" % side, actor.facing == -int(side))
 
-## 右键目的地要以实走坐标判定，开阔地固定一侧绕过，窄道让开后继续原指令。
+
+## 右键绕路保持同一侧和指令朝向，窄道让开后继续原指令。
 func _point_detour_case(narrow: bool) -> void:
 	var fixture := _make(["warrior", "rogue"], 77)
 	var sim: BattleSim = fixture.sim
@@ -1088,6 +1112,21 @@ func _point_detour_case(narrow: bool) -> void:
 			sim.step(dt)
 		_check("点地被单位占用时脚点停在占地外且命令未完成", actor.order_kind == "move"
 			and actor.order_pos == blocker.pos and actor.pos.distance_to(blocker.pos) >= actor.foot_radius + blocker.foot_radius - 0.002)
+		# 点击略偏右的落点，左侧绕行先向左避开挡路者，之后再向右接近落点。
+		var space := actor.foot_radius + blocker.foot_radius
+		actor.pos = blocker.pos + Vector2(-0.60, -0.82) * space
+		actor.facing = 1
+		var detour_goal := blocker.pos + Vector2(-0.45, 1.60) * space
+		controller.player_right_click(detour_goal, -1)
+		var moved_left := false
+		var stayed_facing := true
+		for step in 150:
+			var previous := actor.pos
+			sim.step(dt)
+			moved_left = moved_left or actor.pos.x < previous.x - 0.01
+			stayed_facing = stayed_facing and actor.facing == 1
+		_check("右键走位先反向绕开占位也不回头，最后正常到点",
+			moved_left and stayed_facing and actor.order_kind == "none" and actor.pos.distance_to(detour_goal) <= 3.001)
 
 
 ## 开放地检查四名近战站稳十秒；贴墙和窄道检查满员时保留攻击意图并保持脚下间距。
