@@ -261,7 +261,7 @@ func _sample_positions(wall: float = Time.get_ticks_usec() / 1000000.0) -> void:
 			_display_positions[id] = _local_tracks[id].local_position(_accumulator)
 
 
-## 渲染战斗快照和技能反馈。只有主渲染帧推进动画，输入刷新只更新画面。
+## 渲染战斗快照和本地瞄准反馈。只有主渲染帧推进动画，输入刷新只更新画面。
 func _refresh_view(final_frame: bool = false, animation_delta: float = 0.0) -> void:
 	if _stepping:
 		return
@@ -314,7 +314,11 @@ func _refresh_view(final_frame: bool = false, animation_delta: float = 0.0) -> v
 				_skill_result_notice = ""
 			text = "正在接近 · %s" % actor.cast_approach["name"]
 		var target := controller.target_for(actor)
-		var aim := controller.aim_view(_aim_key, _pointer, _pointer_is_ground()) if not _aim_key.is_empty() and _aim_key != BASIC_AIM else {}
+		var aim := {}
+		if not _aim_key.is_empty() and _aim_key != BASIC_AIM:
+			# 预览复用施法时的可见单位命中，移动鼠标本身不会改选中目标。
+			var hit := _pointer_hit(_pointer)
+			aim = controller.aim_view(_aim_key, _pointer, _skill_point_is_ground(hit), int(hit.get("id", -1)))
 		frame["player_hud"] = {"target": target.id if target != null else -1,
 			"heal_preview": sim.player_heal_preview(actor, target),
 			"prefs": controller.preferences, "settings": _settings_open, "aim": aim,
@@ -830,9 +834,8 @@ func _player_input(event: InputEvent) -> void:
 	_refresh_view()
 
 
-## 瞄准可落在场上单位脚下，调试工具、原 HUD 和留白截断落点。
-func _pointer_is_ground() -> bool:
-	var hit := _pointer_hit(_pointer)
+## 场上单位脚下可作为地面落点，HUD 上的单位只能作为点单位技能的目标。
+func _skill_point_is_ground(hit: Dictionary) -> bool:
 	return hit.is_empty() or hit.get("kind") == "world_target"
 
 
@@ -874,7 +877,7 @@ func _cancel_aim() -> void:
 		sim.set_ally_aim_actor(-1)
 
 
-## 按命中处理选择、技能及点地；两种点地指令共用显示脚点的第一步预览。
+## 按命中处理选择、技能确认及点地；技能栏等待瞄准时只接受合法对象或落点。
 func _player_click(hit: Dictionary, pos: Vector2, secondary: bool, attack_aim: bool = false) -> void:
 	_pointer = pos
 	var kind := String(hit.get("kind", ""))
@@ -901,10 +904,14 @@ func _player_click(hit: Dictionary, pos: Vector2, secondary: bool, attack_aim: b
 	if _aim_from_button:
 		if secondary:
 			_cancel_aim()
-		elif kind in ["", "world_target"]:
-			var key := _aim_key
-			_cancel_aim()
-			_player_cast(key)
+		elif kind in ["", "world_target", "target"]:
+			var pointed_id := int(hit.get("id", -1))
+			var aim := controller.aim_view(_aim_key, pos, _skill_point_is_ground(hit), pointed_id)
+			# 等待点单位时必须确实点中本次目标，点空地不会提交上一次选择。
+			if aim.get("valid", false) and (not aim.get("unit", false) or aim["target"] == pointed_id):
+				var key := _aim_key
+				_cancel_aim()
+				_player_cast(key)
 		return
 	if secondary:
 		if kind in ["", "world_target"]:
@@ -929,24 +936,26 @@ func _player_click(hit: Dictionary, pos: Vector2, secondary: bool, attack_aim: b
 		"skill":
 			_cancel_aim()
 			var key: String = hit["key"]
-			if not sim.paused and controller.aim_view(key, pos, false).get("ground", false):
+			var aim := controller.aim_view(key, pos, false)
+			if not sim.paused and (aim.get("ground", false) or (aim.get("unit", false) and not aim["valid"])):
 				_begin_aim(key, true)
 			else:
-				_cancel_aim()
 				_player_cast(key)
 
 
-## 正式结果由事件确认；旧版爆破依据实际命中提示，方向技能独立处理。
+## 热键和确认点击沿用鼠标命中的合法单位；正式结果由执行事件确认。
 func _player_cast(key: String) -> void:
 	var actor := controller.selected_unit()
 	if sim.paused:
 		if actor != null:
 			_on_rejected(actor.id, "skill", "paused")
 		return
-	var on_ground := _pointer_is_ground()
-	var aim := controller.aim_view(key, _pointer, on_ground)
+	var hit := _pointer_hit(_pointer)
+	var on_ground := _skill_point_is_ground(hit)
+	var pointed_id := int(hit.get("id", -1))
+	var aim := controller.aim_view(key, _pointer, on_ground, pointed_id)
 	var before := actor.damage_done if actor != null else 0.0
-	var queued := controller.submit_player_skill(key, _pointer, on_ground)
+	var queued := controller.submit_player_skill(key, _pointer, on_ground, pointed_id)
 	if sim.formal_skill_sortie:
 		_toast = ""
 		_skill_result_notice = "技能已入队" if queued else "输入拒绝：" + String(_view.call("reason_text", controller.last_input.get("reason", "无角色")))

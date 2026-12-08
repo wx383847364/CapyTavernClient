@@ -91,6 +91,7 @@ func _run_all() -> void:
 	_frost_cases()
 	_approach_cases()
 	_ground_cast_cases()
+	_manual_skill_selection_case()
 	_teammate_health_case()
 	_basic_attack_boundary_case()
 	_basic_attack_aim_case()
@@ -113,7 +114,7 @@ func _run_all() -> void:
 	_player_whirlwind_case(0, true)
 
 
-## 盗贼对一只近战怪走真实右键，分步验证普通与暴击飘字都等到接触才登记。
+## 盗贼对一只近战怪走真实右键，验证前摇、接触时的选中目标及普通和暴击飘字。
 func _rogue_swing_case() -> void:
 	var fixture := _make(["rogue"], 77, {"crit_chance": 0.0})
 	var scene := BattleSceneScript.new()
@@ -167,8 +168,12 @@ func _rogue_swing_case() -> void:
 		sim.step(dt)
 	_check("盗贼到接触前一步只显示自身受击，目标仍未掉血", enemy.hp == hp and not view._damage_flashes.has(enemy.id)
 		and view._combat_numbers.size() == 1 and view._combat_numbers[0]["target_id"] == actor.id)
+	scene.controller.select_target(actor.id)
+	var viewed_self := scene.controller.target_for(actor) == actor
 	sim.step(dt)
 	scene._refresh_view()
+	_check("盗贼接触时重新选中命中的敌人", viewed_self and enemy.hp < hp
+		and scene.controller.target_for(actor) == enemy and view._hud.get("target") == enemy.id)
 	_check("盗贼第 11 步接触并同步进入收势和闪白", enemy.hp < hp
 		and is_equal_approx(sim.time - began, BattleSim.ROGUE_WINDUP)
 		and is_equal_approx(actor.next_attack_at, began + actor.attack_interval)
@@ -767,7 +772,7 @@ func _attack_cursor_confirm(scene: BattleSceneScript, pos: Vector2, expected: in
 	return submitted.get("kind") == "attack" and submitted.get("target_id") == expected and actor.manual_target_id == expected
 
 
-## 两种点地均使用场景输入和固定步，核对途中追击、击杀后续走、到点警戒及命令接管。
+## 两种点地均使用场景输入和固定步，核对追击、换敌时的 HUD 选中目标及命令接管。
 func _attack_auto_move_cases(scene: BattleSceneScript, enemy: BattleSim.Unit, later: BattleSim.Unit, excluded: BattleSim.Unit) -> void:
 	var sim := scene.sim
 	var label := "自动普攻（正式） " if sim.formal_skill_sortie else "自动普攻（普通） "
@@ -787,6 +792,8 @@ func _attack_auto_move_cases(scene: BattleSceneScript, enemy: BattleSim.Unit, la
 	later.pos = far - Vector2(0, 100)
 	excluded.pos = origin + Vector2(-35, 0)
 	sim._skill_pending.clear()
+	# 先选中另一只仍存活的敌人，验证 A 点地接敌时 HUD 切换目标。
+	scene.controller.select_target(later.id)
 	scene._refresh_view()
 	var first_move := _attack_cursor_confirm(scene, goal, -1)
 	sim.step(dt)
@@ -797,9 +804,12 @@ func _attack_auto_move_cases(scene: BattleSceneScript, enemy: BattleSim.Unit, la
 	actor.next_attack_at = sim.time
 	var before_sight_on_route := actor.pos
 	sim.step(dt)
+	scene._refresh_view()
 	_check(label + " A 向右移动途中发现左侧视野内目标，转身接近且未超距出手",
 		actor.pos.x < before_sight_on_route.x and actor.target_id == enemy.id and enemy.hp == 1.0
 		and actor.order_kind == "move" and actor.order_pos == goal)
+	_check(label + " A 接近新敌人时同步 HUD 选中目标",
+		scene.controller.target_for(actor) == enemy and scene._view._hud.get("target") == enemy.id)
 	for step in 240:
 		if not enemy.alive:
 			break
@@ -820,8 +830,15 @@ func _attack_auto_move_cases(scene: BattleSceneScript, enemy: BattleSim.Unit, la
 		first_move and first_step and actor.pos == before_hit and enemy.hp < hp_before
 		and actor.target_id == enemy.id and actor.order_kind == "move" and actor.order_pos == goal)
 	var recent_hp := enemy.hp
+	scene.controller.select_target(later.id)
 	sim.step(dt)
-	_check(label + " 普攻冷却仍停步", actor.pos == before_hit and enemy.hp == recent_hp)
+	_check(label + " 普攻冷却仍停步，玩家可以查看另一个目标",
+		actor.pos == before_hit and enemy.hp == recent_hp and scene.controller.target_for(actor) == later)
+	actor.next_attack_at = sim.time
+	sim.step(dt)
+	scene._refresh_view()
+	_check(label + " 下一次出手重新选中实际普攻目标", enemy.hp < recent_hp
+		and scene.controller.target_for(actor) == enemy and scene._view._hud.get("target") == enemy.id)
 	enemy.pos = far
 	sim.step(dt)
 	_check(label + " 敌人离开视野后继续原路线", actor.pos.x > before_hit.x
@@ -946,8 +963,10 @@ func _attack_auto_move_cases(scene: BattleSceneScript, enemy: BattleSim.Unit, la
 	var replacement_hp := later.hp
 	actor.next_attack_at = sim.time
 	sim.step(dt)
-	_check(label + " A 锁敌失效后就地普攻，无需再下令",
-		locked and actor.manual_target_id == -1 and actor.target_id == later.id and later.hp < replacement_hp, str([locked, actor.manual_target_id, actor.target_id, later.alive, replacement_hp, later.hp, actor.basic_auto]))
+	scene._refresh_view()
+	_check(label + " A 锁敌失效后选中并普攻新敌人，无需再下令",
+		locked and actor.manual_target_id == -1 and actor.target_id == later.id and later.hp < replacement_hp
+		and scene.controller.target_for(actor) == later and scene._view._hud.get("target") == later.id)
 
 	# 保留已成功开启的普攻；读条或接近优先，取消读条后才能恢复就地普攻。
 	actor.next_attack_at = sim.time
@@ -1658,7 +1677,7 @@ func _direction_cases() -> void:
 		controller.update_direction(true)
 
 
-## 同一模拟器验证显式普攻、治疗支援、选目标循环与战士仇恨。
+## 同一模拟器验证显式普攻、地面选敌、选目标循环与战士仇恨。
 func _player_control_cases() -> void:
 	var made := _make(["warrior", "rogue", "mage", "priest"], 121, {"crit_chance": 0.0})
 	var sim: BattleSim = made["sim"]
@@ -1721,12 +1740,15 @@ func _player_control_cases() -> void:
 	mage.pos = Vector2(500, 400)
 	mage.res = 100.0
 	_check("战士与法师各自保留观察目标", controller.target_for(mage) == null and warrior.selected_target_id == first.id)
-	_check("无敌方选择的爆破接受战场落点", controller.submit_player_skill("q", second.pos, true) and mage.auto_target_id == second.id and mage.damage_done > 0)
+	_check("从无敌方选择的地面爆破命中后选中受击敌人", controller.submit_player_skill("q", second.pos, true)
+		and mage.auto_target_id == second.id and mage.damage_done > 0 and controller.target_for(mage) == second)
 	mage.cd_until.clear()
 	mage.gcd_until = 0.0
+	controller.select_target(priest.id)
 	var mana := mage.res
 	var damage := mage.damage_done
-	_check("旧路径有效空放消耗且不重选普攻对象", controller.submit_player_skill("q", Vector2(490, 550), true) and mage.res < mana and mage.damage_done == damage and mage.auto_target_id == second.id)
+	_check("有效空放消耗资源并保留选择和普攻对象", controller.submit_player_skill("q", Vector2(490, 550), true)
+		and mage.res < mana and mage.damage_done == damage and mage.auto_target_id == second.id and controller.target_for(mage) == priest)
 	controller.preferences["tab_health"] = true
 	first.hp = 1
 	second.hp = 2
@@ -1841,7 +1863,7 @@ func _player_threat_cases() -> void:
 	_check("真人战斗结束清除交战仇恨", first.engaged_allies.is_empty() and first.threat.is_empty())
 
 
-## 正式法师分别验证飞行中的目标死亡、来源死亡和暂停，已支付的法力不重复扣缴。
+## 正式火球核对起手选中、飞弹锁定及倒地，观察其他目标不会改写已发射的飞弹。
 func _projectile_lifecycle_cases() -> void:
 	for lose_target: bool in [true, false]:
 		var sim := BattleSim.new()
@@ -1871,11 +1893,19 @@ func _projectile_lifecycle_cases() -> void:
 		var outcomes: Array[Dictionary] = []
 		# 记录同一请求唯一最终结果，发射本身只提交费用。
 		bus.cast_resolved.connect(func(result: Dictionary) -> void: outcomes.append(result))
-		controller.select_target(target.id)
+		var other := sim.living("enemy")[1]
+		controller.select_target(other.id)
 		var before := target.hp
-		var accepted := controller.submit_player_skill("w", Vector2.ZERO, false)
-		for step in 25:
+		var accepted := controller.submit_player_skill("w", Vector2.ZERO, false, target.id)
+		sim.step(0.05)
+		_check("正式飞弹：手动读条起手选中锁定目标", mage.cast.get("target_id") == target.id
+			and controller.target_for(mage) == target)
+		# 读条后改为观察其他敌人，发射仍使用起手锁定的目标。
+		controller.select_target(other.id)
+		for step in 24:
 			sim.step(0.05)
+		_check("正式飞弹：发射保留原锁定和后续观察目标", sim._player_projectiles.size() == 1
+			and sim._player_projectiles[0]["target_id"] == target.id and controller.target_for(mage) == other)
 		_check("正式飞弹：发射只扣一次费用", accepted and outcomes.is_empty()
 			and sim._player_projectiles.size() == 1 and mage.res == 85.0 and target.hp == before)
 		sim.set_paused(true)
@@ -2065,7 +2095,7 @@ func _frost_cases() -> void:
 
 
 
-## 用真实玩家控制器覆盖两条出征路径。其他单位静止，固定步只推进被测的手动命令。
+## 用真实控制器覆盖两条出征路径，核对有效接近同步目标、无效接近保留选择。
 func _approach_cases() -> void:
 	for formal: bool in [false, true]:
 		var slots := ["mage", "priest", "", ""] if formal else ["mage", "priest", "warrior", "rogue"]
@@ -2107,19 +2137,20 @@ func _approach_cases() -> void:
 		priest.pos = Vector2(300, 230)
 		target.pos = Vector2(1500, 500)
 		mage.res = 5.0
-		controller.select_target(target.id)
-		controller.submit_player_skill("q", Vector2.ZERO, false)
+		controller.select_target(other.id)
+		controller.submit_player_skill("q", Vector2.ZERO, false, target.id)
 		sim.step(0.05)
-		_check(tag + "仅超距可接近，缺蓝留在原处", mage.pos == Vector2(420, 500) and mage.cast_approach.is_empty() and mage.res == 5.0)
+		_check(tag + "缺蓝留在原处并保留原选中目标", mage.pos == Vector2(420, 500)
+			and mage.cast_approach.is_empty() and mage.res == 5.0 and controller.target_for(mage) == other)
 		mage.res = 50.0
-		var submitted := controller.submit_player_skill("q", Vector2.ZERO, false)
+		var submitted := controller.submit_player_skill("q", Vector2.ZERO, false, target.id)
 		# 同一帧下令后立即暂停，恢复时也必须消费正式队列中的该请求。
 		sim.set_paused(true)
 		sim.step(0.05)
 		sim.set_paused(false)
 		sim.step(0.05)
-		_check(tag + "有效输入锁定目标，接近阶段零扣蓝和零冷却", submitted and mage.cast_approach.get("target_id") == target.id
-			and mage.pos.x > 420.0 and mage.res == 50.0 and mage.cd_until.is_empty())
+		_check(tag + "接近时选中锁定目标，零扣蓝和零冷却", submitted and mage.cast_approach.get("target_id") == target.id
+			and mage.pos.x > 420.0 and mage.res == 50.0 and mage.cd_until.is_empty() and controller.target_for(mage) == target)
 		# 观察另一个目标与切换控制者都不改变之前锁定的单位。
 		controller.select_target(other.id)
 		target.pos.x += 130.0
@@ -2224,7 +2255,7 @@ func _approach_cases() -> void:
 			_check(tag + "猛击到射程自动命中一次", other.hp < before and warrior.cast_approach.is_empty())
 
 
-## 两条真人入口都把超距地面落点裁回边缘，预览、命中与原地施放一致。
+## 两条真人入口都裁剪超距地面落点，命中后选中靠近落点的存活敌人。
 func _ground_cast_cases() -> void:
 	for formal: bool in [false, true]:
 		var cfg := BattleConfig.load_config({"modifiers": false})
@@ -2257,7 +2288,74 @@ func _ground_cast_cases() -> void:
 		sim.step(0.05)
 		_check("地面爆破 %s 预览与结算在射程边缘，法师原地命中" % ("正式" if formal else "混编"),
 			preview["valid"] and absf(center.distance_to(mage.pos) - reach) < 0.01 and mage.pos == Vector2(500, 500)
-			and target.hp < before and mage.cast_approach.is_empty())
+			and target.hp < before and mage.cast_approach.is_empty() and controller.target_for(mage) == target)
+
+
+## 走场景热键和技能栏点击，核对敌友选中目标及队列拒绝。
+func _manual_skill_selection_case() -> void:
+	for formal: bool in [false, true]:
+		var slots := ["mage", "priest", "", ""]
+		var cfg := BattleConfig.load_config()
+		var sim := BattleSim.new()
+		var bus := BattleEvents.new()
+		var tag := "正式技能选人 " if formal else "混编技能选人 "
+		if formal:
+			var problems := sim.prepare_formal_sortie(cfg, {"slots": slots, "specs": BattleConfig.formal_specs(slots), "sets": []}, 131, bus, BattleConfig.load_skill_catalog())
+			_check(tag + "初始化", problems.is_empty(), str(problems))
+			if not problems.is_empty():
+				continue
+		else:
+			sim.setup(cfg, slots, 131, bus)
+		var scene: BattleSceneScript = preload("res://scenes/battle/battle.tscn").instantiate()
+		var view := scene.get_node("View") as BattleViewScript
+		scene._view = view
+		scene.sim = sim
+		scene.controller = BattleController.new()
+		scene.controller.setup(sim, bus, 0)
+		sim.player_controls = true
+		var mage := sim.slot_unit(0)
+		var priest := sim.slot_unit(1)
+		sim.set_controlled_actor(mage.id)
+		var enemies := sim.living("enemy")
+		for enemy in enemies:
+			enemy.speed = 0.0
+			enemy.next_attack_at = INF
+			enemy.cast_cd_until = INF
+		mage.pos = Vector2(600, 580)
+		priest.pos = Vector2(380, 650)
+		var old := enemies[0]
+		var target := enemies[1]
+		old.pos = Vector2(810, 370)
+		target.pos = Vector2(880, 620)
+		scene.controller.select_target(old.id)
+		scene._refresh_view()
+		scene._pointer = view._world_health_rect(view._by_id[target.id]).get_center()
+		var key := InputEventKey.new()
+		key.physical_keycode = KEY_Q
+		key.pressed = true
+		var before := target.hp
+		mage.gcd_until = sim.time + 1.0
+		scene._unhandled_input(key)
+		sim.step(0.05)
+		_check(tag + "指向新目标但冷却拒绝时保留旧选择", scene.controller.target_for(mage) == old and target.hp == before)
+		mage.gcd_until = sim.time
+		scene._unhandled_input(key)
+		sim.step(0.05)
+		scene._refresh_view()
+		_check(tag + "Q 命中鼠标所指敌人并切换 HUD 目标",
+			target.hp < before and scene.controller.target_for(mage) == target and view._hud.get("target") == target.id)
+
+		scene.controller.select_slot(priest.slot)
+		mage.hp = 80.0
+		scene._refresh_view()
+		scene._on_click(view._skill_rect(0).get_center(), false)
+		_check(tag + "没有治疗目标时点击技能栏可等待选人", scene._aim_from_button and scene._aim_key == "q")
+		scene._on_click(view._portrait_rect(mage.slot).get_center(), false)
+		sim.step(0.05)
+		scene._refresh_view()
+		_check(tag + "点击队友头像接受治疗后选中该队友", mage.hp > 80.0
+			and scene.controller.selected_slot == priest.slot and view._hud.get("target") == mage.id and scene._aim_key.is_empty())
+		scene.free()
 
 
 ## 用四人配表等待每轮 W 的飞弹实际命中，再核对一次旋风斩是否拉稳。

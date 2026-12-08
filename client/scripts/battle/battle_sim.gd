@@ -671,12 +671,19 @@ func has_arena_point(point: Vector2) -> bool:
 	return point.is_finite() and _arena.has_point(point)
 
 
-## 过滤失效的观察目标，供技能预检和输入投影使用。
+## 过滤失效的选中目标，供技能预检和输入投影使用。
 func player_selected_target(actor: Unit) -> Unit:
 	if actor == null:
 		return null
 	var target: Unit = units.get(actor.selected_target_id)
 	return target if target != null and target.alive and target.selectable else null
+
+
+## 手动技能通过校验后选中锁定单位；即使切人，选择也只记给下令角色。
+func _select_manual_skill_target(caster: Unit, target_id: int) -> void:
+	var target: Unit = units.get(target_id)
+	if player_controls and caster.alive and target != null and target.alive and target.selectable:
+		caster.selected_target_id = target_id
 
 
 ## 技能栏只做可用性预检；闪现预检使用朝场内的方向，实际指令取玩家鼠标。
@@ -742,25 +749,25 @@ func issue_player_target(actor: Unit, target: Unit, basic_auto: BasicAuto = Basi
 	return true
 
 
-## 实战的手动技能可带队开怪，只有明确右键才写入玩家普攻目标。
-func _finish_player_attack(actor: Unit, primary_id: int, center: Vector2, hits: Array[int]) -> void:
+## 手动伤害可带队开怪；地面爆破从实际命中的存活敌人中选择最靠近落点的一只。
+func _finish_player_attack(actor: Unit, primary_id: int, center: Vector2, hits: Array[int], ground: bool = false) -> void:
 	if not actor.alive or actor.attack_kind != "damage" or hits.is_empty():
 		return
 	if ally_ai_enabled:
 		# 首击即使已击倒目标也算开怪；后续选敌会跳过尸体。
 		var opener := primary_id if primary_id in hits else hits[0]
 		_open_ally_combat(actor, opener)
-	if controlled_actor_id >= 0:
-		return
-	if ally_ai_enabled:
+	var update_legacy_attack := controlled_actor_id < 0
+	if update_legacy_attack and ally_ai_enabled:
 		actor.ai_personal_order = true
-		if AllyAI.enemy_target(self, actor.auto_target_id) != null:
-			return
+		update_legacy_attack = AllyAI.enemy_target(self, actor.auto_target_id) == null
+	if not ground and not update_legacy_attack:
+		return
 	var best: Unit
 	var distance := INF
 	for id in hits:
 		var target: Unit = units.get(id)
-		if target == null or not target.alive or target.side != "enemy":
+		if target == null or not target.alive or target.side != "enemy" or (ground and not target.selectable):
 			continue
 		var next := target.pos.distance_squared_to(center)
 		if id == primary_id:
@@ -769,7 +776,11 @@ func _finish_player_attack(actor: Unit, primary_id: int, center: Vector2, hits: 
 		if next < distance or (next == distance and best != null and id < best.id):
 			distance = next
 			best = target
-	if best != null:
+	if best == null:
+		return
+	if ground:
+		_select_manual_skill_target(actor, best.id)
+	if update_legacy_attack:
 		actor.auto_target_id = best.id
 		actor.ai_joined = ally_ai_enabled
 
@@ -804,17 +815,19 @@ func set_controlled_actor(actor_id: int) -> void:
 		actor.target_id = -1
 
 
-## 当前角色按个人命令推进，手动移动优先；自动近战站稳后才结算普攻。
+## 当前角色按个人命令推进，手动移动优先；保留上一帧接敌结果以识别自动换敌。
 func _tick_player_ally(actor: Unit, dt: float) -> void:
 	if not actor.cast.is_empty():
 		return
 	if actor.id == controlled_actor_id or actor.basic_auto != BasicAuto.OFF:
 		_set_ai_evading(actor, false)
-		actor.target_id = -1
 		if actor.order_kind == "direction":
+			actor.target_id = -1
 			_move_in_direction(actor, dt)
 			return
 		if actor.order_kind == "move":
+			if actor.basic_auto != BasicAuto.ENABLED:
+				actor.target_id = -1
 			_tick_order_move(actor, dt)
 			return
 		var commanded: Unit = units.get(actor.manual_target_id)
@@ -823,6 +836,8 @@ func _tick_player_ally(actor: Unit, dt: float) -> void:
 			actor.auto_target_id = -1
 			if actor.basic_auto in [BasicAuto.ENABLED, BasicAuto.IN_RANGE]:
 				_try_auto_basic(actor, dt, actor.basic_auto == BasicAuto.ENABLED)
+			else:
+				actor.target_id = -1
 			return
 		actor.target_id = commanded.id
 		if actor.attack_kind == "heal" and commanded.hp >= commanded.max_hp:
@@ -1287,7 +1302,7 @@ func _resolve_ally_target(unit: Unit) -> Unit:
 	return _lowest_ratio_ally(unit.pos, INF, false)
 
 
-## 原地读条接管走位；已开启的自动普攻等读条结束，尚未抵达的右键不提前开启。
+## 原地读条接管走位，手动起手选中锁定单位；已开启的自动普攻等读条结束再继续。
 func _start_player_cast(caster: Unit, target: Unit, skill: Dictionary, command: Dictionary) -> void:
 	caster.order_kind = "none"
 	if caster.basic_auto == BasicAuto.AFTER_ARRIVAL:
@@ -1295,6 +1310,8 @@ func _start_player_cast(caster: Unit, target: Unit, skill: Dictionary, command: 
 	caster.cast = {"name": skill["name"], "skill_id": skill.get("skill_id", skill.get("id")),
 		"started": time, "ends_at": time + float(skill["cast_time_s"]), "target_id": target.id,
 		"center": target.pos, "radius": 0.0, "interruptible": true, "command": command}
+	if not command["automatic"]:
+		_select_manual_skill_target(caster, target.id)
 	if not formal_skill_sortie:
 		events.fire(&"command_issued", [caster.id, "skill", target.id, target.pos])
 
@@ -1417,7 +1434,7 @@ func _launch_player_projectile(caster: Unit, target: Unit) -> void:
 			events.fire(&"ai_skill_cast", [caster.id, cast_data["skill_id"], target.id])
 
 
-## 混编真人技能可在超距时接近；已进范围的旧技能和寒霜仍走原结算。
+## 混编技能可接近超距目标，手动瞬发选中通过校验的单位。
 func cast_skill(unit_id: int, key: String, aim: Dictionary = {}, automatic: bool = false, request: Dictionary = {}) -> bool:
 	var actor: Unit = units.get(unit_id)
 	var frost := actor != null and actor.spec_id == BattleConfig.MAGE_FROST
@@ -1460,6 +1477,8 @@ func cast_skill(unit_id: int, key: String, aim: Dictionary = {}, automatic: bool
 	var cost := float(skill["cost"])
 	if aim.is_empty() and String(skill["target"]) != "self" and target != null:
 		unit.target_id = target_id
+	if manual:
+		_select_manual_skill_target(unit, target_id)
 
 	var impact: Vector2 = check["landing"] if frost and key == "e" else aim.get("point", target.pos if target != null else unit.pos)
 	events.fire(&"command_issued", [unit_id, "skill", target_id, impact])
@@ -1477,7 +1496,7 @@ func cast_skill(unit_id: int, key: String, aim: Dictionary = {}, automatic: bool
 		var effect_aim := {"point": impact} if frost and key == "e" else aim
 		_apply_effect(unit, target, String(skill["id"]), effect, effect_aim, hit_ids)
 	if not aim.is_empty() and not automatic:
-		_finish_player_attack(unit, target_id, impact, hit_ids)
+		_finish_player_attack(unit, target_id, impact, hit_ids, player_controls and aim.has("point") and skill["id"] == "fire_burst")
 		# 有害控制由状态语义识别，破法突刺等伤害附带打断仍开启普攻。
 		if controlled_actor_id < 0 and hit_ids.is_empty() and target != null and target.id == unit.auto_target_id:
 			for effect: Dictionary in skill["effects"]:
@@ -1928,9 +1947,12 @@ func _tick_order_move(unit: Unit, dt: float) -> void:
 		_try_auto_basic(unit)
 
 
-## 攻击移动和警戒会自动找位；原地普攻只在射程内出手，尊重已经完成的走位。
+## 攻击移动和警戒自动接敌，当前操控角色取得新目标时同步选中。
 func _try_auto_basic(unit: Unit, dt: float = 0.0, allow_chase: bool = false) -> bool:
 	var target := _nearest_basic_enemy(unit, allow_chase)
+	if target != null and target.id != unit.target_id and unit.id == controlled_actor_id:
+		# 只在取得新目标时更新，冷却和追击期间仍可手动查看其他单位。
+		unit.selected_target_id = target.id
 	unit.target_id = target.id if target != null else -1
 	if target == null:
 		return false
@@ -1964,7 +1986,7 @@ func _try_attack(unit: Unit, target: Unit) -> void:
 		_resolve_basic_damage(unit, target)
 
 
-## 前摇期间镇定站位并复核射程，接触只结算一次。确认后保留收势姿势并交还行动。
+## 前摇期间保持站位并复核射程，接触时选中实际命中的敌人，再结算一次伤害。
 func _advance_rogue_swing(unit: Unit) -> bool:
 	var swing := unit.rogue_swing
 	if unit.statuses.has("stun") or unit.statuses.has("frozen") or unit.statuses.has("ice_block") or not unit.controllable:
@@ -1982,6 +2004,8 @@ func _advance_rogue_swing(unit: Unit) -> bool:
 		# 先登记接触时刻再扣血，表现可以在实际扣血通知中识别这一刀。
 		swing["resolved_at"] = time
 		unit.next_attack_at = float(swing["started_at"]) + float(swing["interval"])
+		if unit.id == controlled_actor_id:
+			unit.selected_target_id = target.id
 		_resolve_basic_damage(unit, target)
 	return true
 
@@ -1993,8 +2017,10 @@ func _resolve_basic_damage(unit: Unit, target: Unit) -> void:
 		_change_resource(unit, unit.res_on_attack)
 
 
-## 冻结起手方向并把有效普攻间隔交给表现。目标同列时沿用原方向。
+## 起手时同步当前角色的伤害普攻目标，并把朝向和有效间隔交给表现。
 func _emit_basic_attack(unit: Unit, target: Unit, interval: float) -> void:
+	if unit.id == controlled_actor_id and unit.attack_kind == "damage":
+		unit.selected_target_id = target.id
 	var dx := target.pos.x - unit.pos.x
 	if not is_zero_approx(dx):
 		unit.facing = 1 if dx > 0.0 else -1
@@ -2879,7 +2905,7 @@ func _prepare_manual_approach(caster: Unit, command: Dictionary) -> Dictionary:
 	return record
 
 
-## 手动技能接管原落点并锁定技能目标。只有已启用的普攻能在接近结束后恢复。
+## 手动技能接管原落点并选中锁定单位。只有已启用的普攻能在接近结束后恢复。
 func _start_cast_approach(caster: Unit, skill: Dictionary, target_id: int, key: String, command: Dictionary = {}) -> void:
 	_cancel_cast_approach(caster)
 	caster.rogue_swing.clear()
@@ -2891,6 +2917,7 @@ func _start_cast_approach(caster: Unit, skill: Dictionary, target_id: int, key: 
 	caster.auto_target_id = -1
 	caster.cast_approach = {"slot": key, "name": skill["name"], "reach": ai_skill_range(skill), "target_id": target_id,
 		"command": command, "stalled": 0.0, "previous_pos": Vector2.INF}
+	_select_manual_skill_target(caster, target_id)
 
 
 ## 逐步接近锁定目标，从脚点计算场内避让；进射程后执行原结算。
@@ -3423,7 +3450,7 @@ func _prepare_single_skill_transaction(prepared: Dictionary, flight: Dictionary 
 	return prepared.duplicate(true)
 
 
-## 提交瞬发效果或已经付费的飞弹命中，发布结果后才派发死亡和胜负。
+## 提交瞬发效果或已付费的飞弹命中；手动瞬发同步主目标，飞弹保留后续手动选择。
 func _execute_skill_transaction(request: Dictionary, automatic: bool = false, flight: Dictionary = {}) -> Dictionary:
 	if not _skill_transaction_pending.is_empty():
 		return {"ignored": true, "reason": "TRANSACTION_REENTRY"}
@@ -3459,6 +3486,8 @@ func _execute_skill_transaction(request: Dictionary, automatic: bool = false, fl
 			caster.res = float(details["mana_before"]) - float(details["mana_cost"])
 			caster.gcd_until = details["gcd_ready_at"]
 			caster.skill_ready_at[request["expected_skill_id"]] = details["skill_ready_at"]
+			if not automatic and prepared["skill"]["target_kind"] != "SELF":
+				_select_manual_skill_target(caster, prepared["target_id"])
 		_skill_transaction_pending["phase"] = "effects"
 		if prepared.has("commit_units"):
 			# 所有派生与最终值均已验证；只写标记过的单位，不暴露临时引用，也不在提交中通知。
@@ -3493,7 +3522,7 @@ func _execute_skill_transaction(request: Dictionary, automatic: bool = false, fl
 			effect["cast_id"] = cast_id
 			effect["skill_id"] = request["expected_skill_id"]
 		if player_controls and not automatic:
-			_finish_player_attack(caster, prepared["target_id"], prepared["impact"], hit_ids)
+			_finish_player_attack(caster, prepared["target_id"], prepared["impact"], hit_ids, prepared["target_id"] < 0)
 		# 仅新建/替换盾登记已成功的真实施法身份；复用去重项，不新增事件或取证集合。
 		if prepared.get("shield_issued", false):
 			var issued: Dictionary = details["effects"][0]["shield_after"]

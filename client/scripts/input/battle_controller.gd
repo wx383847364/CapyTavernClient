@@ -276,8 +276,8 @@ func interrupt_direction() -> void:
 	movement.interrupt()
 
 
-## 投影合法目标及实际地面落点，单位超距时仍允许提交接近命令。
-func aim_view(key: String, pointer: Vector2, on_ground: bool) -> Dictionary:
+## 优先预览鼠标指向的合法单位，再用当前选中目标；超距可提交接近。
+func aim_view(key: String, pointer: Vector2, on_ground: bool, pointed_id: int = -1) -> Dictionary:
 	var actor := selected_unit()
 	if actor == null or not actor.alive:
 		return {}
@@ -285,7 +285,6 @@ func aim_view(key: String, pointer: Vector2, on_ground: bool) -> Dictionary:
 	var skill: Dictionary = actor.resolved_slots.get(key, {}) if from_resource else actor.skills.get(key, {})
 	if skill.is_empty():
 		return {}
-	var target := target_for(actor)
 	var target_kind := String(skill.get("target_kind", skill.get("target", ""))).to_upper()
 	var burst: bool = skill.get("skill_id", skill.get("id")) in ["mage.fire.flame_burst", "fire_burst"]
 	var scale := BattleSim.SCENE_UNITS_PER_METER if from_resource else 1.0
@@ -299,15 +298,25 @@ func aim_view(key: String, pointer: Vector2, on_ground: bool) -> Dictionary:
 	var radius := 0.0
 	for effect: Dictionary in skill["effects"]:
 		radius = maxf(radius, float(effect.get("radius_m", effect.get("radius", 0.0))) * scale)
+	var unit_target := target_kind in ["ALLY", "ENEMY"]
+	var side := "ally" if target_kind == "ALLY" else "enemy"
+	var target: BattleSim.Unit
+	if unit_target:
+		var pointed: BattleSim.Unit = sim.units.get(pointed_id)
+		if pointed != null and pointed.alive and pointed.selectable and pointed.side == side:
+			target = pointed
+		else:
+			target = target_for(actor)
+			if target != null and target.side != side:
+				target = null
 	var target_id := target.id if target != null else -1
-	var is_ground := burst and (target == null or target.side != "enemy")
-	var matches := target != null and (target.side == ("ally" if target_kind == "ALLY" else "enemy"))
+	var is_ground := burst and target == null
 	var center := actor.pos
 	if is_ground:
 		center = pointer
-	elif matches and target_kind != "SELF":
+	elif target != null:
 		center = target.pos
-	var location_ok := on_ground and sim.has_arena_point(center) if is_ground else (target_kind == "SELF" or matches)
+	var location_ok := on_ground and sim.has_arena_point(center) if is_ground else (target_kind == "SELF" or target != null)
 	var in_range := target_kind == "SELF" or actor.pos.distance_to(center) <= reach
 	var approach := sim.player_controls and location_ok and not is_ground and not in_range
 	var aim: Dictionary = {"point": center} if is_ground else {"target": target_id}
@@ -315,10 +324,10 @@ func aim_view(key: String, pointer: Vector2, on_ground: bool) -> Dictionary:
 		center = sim.ground_cast_center(actor.pos, pointer, reach)
 		if not from_resource:
 			aim["point"] = center
-	return {"aim": aim, "ground": is_ground, "center": center, "radius": radius, "reach": reach,
+	return {"aim": aim, "ground": is_ground, "unit": unit_target and not is_ground, "center": center, "radius": radius, "reach": reach,
 		"origin": actor.pos, "valid": location_ok and (in_range or approach or (is_ground and sim.player_controls)), "approach": approach,
 		"reason": "out_of_range" if location_ok else "no_target",
-		"show": is_ground or matches or target_kind == "SELF", "target": -1 if is_ground or target_kind == "SELF" else target_id}
+		"show": is_ground or target != null or target_kind == "SELF", "target": target_id}
 
 
 ## A 键普攻提示只读悬停目标；提示颜色根据模拟层的边缘射程判定。
@@ -335,12 +344,12 @@ func basic_attack_view(hovered_id: int = -1) -> Dictionary:
 		"approach": target != null and not in_range}
 
 
-## 真人入口先确认瞄准位置，再把身份和落点随请求传到统一技能入口。
-func submit_player_skill(key: String, pointer: Vector2, on_ground: bool) -> bool:
+## 真人入口确认瞄准单位或落点后提交；选中目标由模拟在接受命令时更新。
+func submit_player_skill(key: String, pointer: Vector2, on_ground: bool, pointed_id: int = -1) -> bool:
 	var actor := selected_unit()
 	if actor != null:
 		sim.reserve_manual_cast(actor.id)
-	var view := aim_view(key, pointer, on_ground)
+	var view := aim_view(key, pointer, on_ground, pointed_id)
 	if view.is_empty() or not view["valid"]:
 		last_input = {"queued": false, "reason": view.get("reason", "EMPTY_SLOT")}
 		return false
