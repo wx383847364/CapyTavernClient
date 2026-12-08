@@ -70,7 +70,7 @@ python3 tools/export_tables.py --project-root /Users/bruce/work/CapyTavernClient
 
 现有移速默认值以整数录入。播放速率和显示尺寸分别用各自的基准乘对应倍率，倍率以小数配置，运行时相乘后不额外取整。
 
-调试本地值按职业保存在 `user://role_debug.json`，大厅和战斗移速分开，移动动画速率与显示缩放共用。点击「回填到数据表」才更新当前友方 `role_id` 本场景已调整的移速列及已调整的倍率列。Mac 回填 `/Users/bruce/work/CapyTable/Common/role.csv`，Web 由用户选择并保存角色 CSV。回填后用终端工具预检，审阅并应用后成为正式默认值。
+调试本地值按职业保存在 `user://role_debug.json`，大厅和战斗移速分开，移动动画速率与显示缩放共用。调试面板的 Spine 缩放 `1.00` 对应当前职业的配表尺寸，1080p 站姿本体约 100 像素。保存时将面板倍率乘以配表倍率，既有本地覆盖按相同的源单位继续读取。点击「回填到数据表」才更新当前友方 `role_id` 本场景已调整的移速列及已调整的倍率列。Mac 回填 `/Users/bruce/work/CapyTable/Common/role.csv`，Web 由用户选择并保存角色 CSV。回填后用终端工具预检，审阅并应用后成为正式默认值。
 
 ## 计算口径
 
