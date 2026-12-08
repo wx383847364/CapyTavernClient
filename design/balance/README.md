@@ -30,8 +30,8 @@
 
 | 表 | 文本列 | 整数列 | 数值列 | 其余列 |
 |---|---|---|---|---|
-| 角色共用 | `role_type`、`name`、`color`（无 `#` 的十六进制色码） | `max_hp`（生命点）、`armor`、`magic_resist`（防护点）、`attack.range`（场景单位）、`attack.damage`（伤害或治疗点） | `speed`（场景单位/秒）、`attack.interval`（秒） | — |
-| 角色友方专用 | `spine.asset_path`、`spine.skin`、`spine.attack_animation`、`attack.kind`、`resource.kind`、`skills.{q,w,e,r}`、`frost.skills.{q,w,e,r}` | `frost.attack_damage`（伤害点）、`frost.power`（法术强度点）、`resource.max`、`resource.start`、`resource.on_attack`（资源点）、`resource.regen`（资源点/秒） | `tavern_speed`（场景单位/秒）、`spine.run_speed`、`spine.scale`、`threat_coef`（倍率） | — |
+| 角色共用 | `role_type`、`name`、`color`（无 `#` 的十六进制色码） | `max_hp`（生命点）、`armor`、`magic_resist`（防护点）、`attack.range`（场景单位）、`attack.damage`（伤害或治疗点） | `speed`（场景单位/秒）、`attack.interval`（秒）、`spine.scale`（显示倍率，敌方可选） | — |
+| 角色友方专用 | `spine.asset_path`、`spine.skin`、`spine.attack_animation`、`attack.kind`、`resource.kind`、`skills.{q,w,e,r}`、`frost.skills.{q,w,e,r}` | `frost.attack_damage`（伤害点）、`frost.power`（法术强度点）、`resource.max`、`resource.start`、`resource.on_attack`（资源点）、`resource.regen`（资源点/秒） | `tavern_speed`（场景单位/秒）、`spine.run_speed`、`threat_coef`（倍率） | — |
 | 角色敌方专用 | `attack.school`、`spell.id`、`spell.name`、`spell.school` | `radius`、`spell.range`、`spell.radius`（场景单位）、`spell.damage`（伤害点） | `spell.cast_time`、`spell.cooldown`、`spell.first_at`（秒） | `spell.interruptible` 为布尔值 |
 | 技能 | `name`、`target`、`school`、`auto_use.condition`、`auto_use.status` | `cost`（资源点）、`auto_use.priority`、`auto_use.crowd_priority`（排序值）、`auto_use.minimum`（人数） | `cooldown`、`cast_time_s`（秒）、`range`（场景单位）、`projectile_speed_mps`（米/秒）、`auto_use.threshold`（比例，`0.25` 表示 25%） | `off_gcd` 为布尔值，`effects` 为 JSON 数组 |
 | 全局 | — | — | — | `value` 为 JSON 值，类型按下文的配置键确定 |
@@ -66,7 +66,7 @@ python3 tools/export_tables.py --project-root /Users/bruce/work/CapyTavernClient
 | `spine.skin` | Spine 皮肤名 | 依次为 `warrior`、`rogue`、`mage`、`priest`，与各自行键一致 |
 | `spine.attack_animation` | 普攻时向本职业 Spine 请求的动作名 | 四职业均请求 `attack`。当前战士具备此动作，盗贼、法师、牧师缺少时跳过播放，日志记录职业、动作和资源。伤害与治疗照常结算 |
 | `spine.run_speed` | 移动动画播放倍率，大厅用于 `walk`，战斗用于 `run` | 四职业均为 1.00× |
-| `spine.scale` | 大厅和战斗共用的角色视觉倍率，各场景保留自己的显示基准。每套资源入场时按源单位固定校准，切动作沿用同一标尺 | 以 1920×1080 场景的站姿脚底至头顶为准，大厅和战斗默认均为 100 像素。战士 3.7878787879×、盗贼 2.4350649351×、法师 2.5568181818×、牧师 2.7394480519× |
+| `spine.scale` | 角色显示倍率，各场景保留自己的显示基准。敌方可填正数，资源仍按角色 ID 加载，留空时沿用原显示基准 | 以 1920×1080 场景的站姿脚底至头顶为准。四职业默认约 100 像素，战士 3.7878787879×、盗贼 2.4350649351×、法师 2.5568181818×、牧师 2.7394480519×。矿洞精英 `elite` 填 4.0×，约 228 像素 |
 
 现有移速默认值以整数录入。播放速率和显示尺寸分别用各自的基准乘对应倍率，倍率以小数配置，运行时相乘后不额外取整。
 
