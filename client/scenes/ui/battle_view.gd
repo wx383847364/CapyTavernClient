@@ -43,6 +43,7 @@ const SETTINGS_CLOSE := Rect2(1101, 799, 125, 40)
 const DisplayPreferences := preload("res://scripts/input/battle_controller.gd")
 const SETTINGS_OPTIONS := ["names", "release_cast", "tab_health", "teammate_health"]
 const HIT_FLASH_MS := 100
+const TARGET_RING_FLASH_MS := 160
 const CRITICAL_RING_MS := 150
 const COMBAT_NUMBER_MS := 720
 const DAMAGE_NUMBER_MS := 640
@@ -112,6 +113,8 @@ var _combat_numbers: Array[Dictionary] = []
 var _projectile_impacts: Array[Dictionary] = []
 var _move_marker := MoveMarker.new()
 var _selected_slot: int = -1
+var _target_ring_id: int = -1
+var _target_ring_at: int = 0
 var _back_text: String = "返回（Enter）"
 var _notice: String = ""
 var _toast: String = ""
@@ -136,6 +139,7 @@ func _ready() -> void:
 func render(snapshot: Dictionary, selected_slot: int, toast: String, _log_path: String, animation_delta: float = 0.0) -> void:
 	_snap = snapshot.duplicate(true)
 	_hud = _snap.get("player_hud", {})
+	var slot_changed := _selected_slot != selected_slot
 	_selected_slot = selected_slot
 	_by_id.clear()
 	_live_units.clear()
@@ -146,6 +150,14 @@ func render(snapshot: Dictionary, selected_slot: int, toast: String, _log_path: 
 			_controlled = unit
 		if unit["alive"]:
 			_live_units.append(unit)
+	# 目标框可以选友方；红圈只跟随仍存活且可选的敌人。
+	var selected_target_id := int(_hud.get("target", -1))
+	var target: Dictionary = _by_id.get(selected_target_id, {})
+	if _snap["finished"] or target.get("side", "") != "enemy" or not target.get("alive", false) or not target.get("selectable", true):
+		selected_target_id = -1
+	if selected_target_id != _target_ring_id or (slot_changed and selected_target_id >= 0):
+		_target_ring_id = selected_target_id
+		_target_ring_at = Time.get_ticks_msec()
 	# 以同一帧显示脚点排序，同 Y 按单位 ID 固定前后，点击和本体共用。
 	_live_units.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		var ay: float = a["pos"].y
@@ -499,31 +511,49 @@ func _drop_spine(id: int) -> void:
 	_pending_reactions.erase(id)
 
 
-## 下层绘制地图、预警和地面反馈，所有角色显示在它们上方。
+## 地面阴影先于预警和标记绘制，操控圈与敌方选中圈各跟脚点。
 func _draw_ground() -> void:
 	if _snap.is_empty():
 		return
 	_ground.draw_texture(MINE_FLOOR, FLOOR_ORIGIN)
 	_ground.draw_texture(MINE_BACKDROP, Vector2.ZERO)
+	if not _hud.is_empty():
+		_draw_contact_shadows()
 	_draw_telegraphs(_ground, _snap["units"], false)
 	_draw_aim()
-	_move_marker.draw(_ground, Time.get_ticks_msec())
+	var now := Time.get_ticks_msec()
+	_move_marker.draw(_ground, now)
 	if not _controlled.is_empty() and _controlled["alive"]:
 		_draw_legacy_target(_controlled, _by_id)
 		if not _snap["finished"]:
-			_draw_selection_ring(_controlled)
+			_draw_selection_ring(_controlled, 12.0, Color(0.04, 0.19, 0.13, 0.75), Color("83ffd0"))
+	if _target_ring_id >= 0:
+		var flash := clampf(1.0 - float(now - _target_ring_at) / TARGET_RING_FLASH_MS, 0.0, 1.0)
+		var red := Color("f15d54").lerp(Color("ffb38f"), flash)
+		_draw_selection_ring(_by_id[_target_ring_id], 12.0, Color(0.25, 0.04, 0.05, 0.8), red, 2.5 + flash)
 
 
-## 在本体下层用显示脚点绘制透视椭圆。暗边和青绿线让标记在明暗地面上都可见。
-func _draw_selection_ring(unit: Dictionary) -> void:
+## 存活单位以本体的显示脚点落影，按体型缩放；重叠的低透明度椭圆让边缘渐淡。
+func _draw_contact_shadows() -> void:
+	for unit in _live_units:
+		var radius := float(unit["radius"]) * 1.15
+		_ground.draw_set_transform(unit["pos"], 0.0, Vector2(1.0, 0.38))
+		for layer in range(5):
+			_ground.draw_circle(Vector2.ZERO, radius * (1.0 - 0.13 * layer), Color(0.03, 0.02, 0.02, 0.09), true, -1.0, true)
+	# 恢复地面坐标，后续预警、走位和选中反馈仍使用场景坐标。
+	_ground.draw_set_transform(Vector2.ZERO)
+
+
+## 共用脚点透视和暗边，让操控圈与目标圈在明暗地面上都可见。
+func _draw_selection_ring(unit: Dictionary, padding: float, edge: Color, color: Color, width: float = 2.5) -> void:
 	var feet: Vector2 = unit["pos"]
-	var radius := float(unit["radius"]) + 12.0
+	var radius := float(unit["radius"]) + padding
 	var ellipse := PackedVector2Array()
 	for step in range(49):
 		var angle := TAU * float(step) / 48.0
 		ellipse.append(feet + Vector2(cos(angle), sin(angle) * 0.38) * radius)
-	_ground.draw_polyline(ellipse, Color(0.04, 0.19, 0.13, 0.75), 5.0, true)
-	_ground.draw_polyline(ellipse, Color("83ffd0"), 2.5, true)
+	_ground.draw_polyline(ellipse, edge, 5.0, true)
+	_ground.draw_polyline(ellipse, color, width, true)
 
 
 ## 单位自己的画布负责原本体和原单位反馈，槽位和命中数据仍取同一快照。
@@ -1037,7 +1067,7 @@ func _draw_identity(rect: Rect2, unit: Dictionary) -> void:
 		draw_colored_polygon(path, ink)
 
 
-## 血量与下方资源条按队友偏好一起显示，目标标记使用固定锚点，身份独立避让。
+## 血量与资源条沿用队友显示偏好，选中箭头与操控箭头分开绘制。
 func _draw_world_label(unit: Dictionary, controlled: bool) -> void:
 	var health := _world_health_rect(unit)
 	if _shows_world_health(unit):
@@ -1049,14 +1079,16 @@ func _draw_world_label(unit: Dictionary, controlled: bool) -> void:
 		var cast_pos := health.position + Vector2(0, -9)
 		draw_rect(Rect2(cast_pos, Vector2(health.size.x, 4)), Color("26303c"))
 		draw_rect(Rect2(cast_pos, Vector2(health.size.x * float(cast["progress"]), 4)), Color("ffcf5a"))
-	var targeted: bool = unit["id"] == _hud["target"]
+	var targeted: bool = unit["id"] == _hud["target"] and unit.get("selectable", true) and not _snap["finished"]
 	var center := Vector2(health.get_center().x, health.position.y - 13.0)
 	if controlled:
 		var base := center + Vector2(-10 if targeted else 0, 0)
 		draw_colored_polygon(PackedVector2Array([base + Vector2(-8, -12), base + Vector2(8, -12), base + Vector2(0, 0)]), Color("73f6ac"))
 	if targeted:
 		var base := center + Vector2(10 if controlled else 0, 0)
-		draw_polyline(PackedVector2Array([base + Vector2(-8, -12), base + Vector2(8, -12), base + Vector2(0, 0), base + Vector2(-8, -12)]), Color("ff777d"), 2.4, true)
+		# 沿用原空心箭头，友方仅用身份标签已有的浅色反馈选中。
+		var ink := Color("ff777d") if unit["id"] == _target_ring_id else Color("eef3ff")
+		draw_polyline(PackedVector2Array([base + Vector2(-8, -12), base + Vector2(8, -12), base + Vector2(0, 0), base + Vector2(-8, -12)]), ink, 2.4, true)
 
 
 ## 血条下方显示当前职业资源，怒气和能量同高，法师的法力条加厚便于观察消耗。
