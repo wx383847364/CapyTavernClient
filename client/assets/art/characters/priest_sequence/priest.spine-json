@@ -419,6 +419,9 @@
       }
     }
   ],
+  "events": {
+    "release": {}
+  },
   "animations": {
     "idle": {
       "slots": {
@@ -514,7 +517,13 @@
             }
           ]
         }
-      }
+      },
+      "events": [
+        {
+          "time": 0.27,
+          "name": "release"
+        }
+      ]
     },
     "die": {
       "slots": {
@@ -845,7 +854,13 @@
             }
           ]
         }
-      }
+      },
+      "events": [
+        {
+          "time": 0.27,
+          "name": "release"
+        }
+      ]
     }
   }
 }

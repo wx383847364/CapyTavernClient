@@ -425,6 +425,9 @@
       }
     }
   ],
+  "events": {
+    "contact": {}
+  },
   "animations": {
     "idle": {
       "slots": {
@@ -512,7 +515,13 @@
             }
           ]
         }
-      }
+      },
+      "events": [
+        {
+          "time": 0.1675,
+          "name": "contact"
+        }
+      ]
     },
     "die": {
       "slots": {
