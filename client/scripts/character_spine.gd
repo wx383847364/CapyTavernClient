@@ -74,7 +74,7 @@ static func frame_times_ms(sprite: Node2D, action: String) -> PackedInt32Array:
 	var animation: Object = data.call("find_animation", action)
 	if animation != null:
 		for timeline: Object in animation.call("get_timelines"):
-			if timeline == null:
+			if timeline == null or timeline.call("get_type") == "EventTimeline":
 				continue
 			# 每条附件或序列记录的首项是起始秒数。取第一个到达关键帧的毫秒，
 			# 并容许 Spine 浮点换算在整数毫秒处的极小误差。
@@ -137,7 +137,7 @@ static func _is_sequence_path(role: String, path: String) -> bool:
 	return role in REGISTERED_ROLES and path == SEQUENCE_PATH % [role, role]
 
 
-## 在缓存或创建角色前核对骨骼结构和动作轨道，防止旧资源改名替换。
+## 校验整帧骨架和动作轨道。事件轨只提供表现时点，每个动作仍须含画面轨道。
 static func _is_sequence_data(data: Resource) -> bool:
 	if data.call("get_bones").size() != 1 or data.call("get_slots").size() != 1 or data.call("find_slot", "frame") == null:
 		return false
@@ -145,14 +145,18 @@ static func _is_sequence_data(data: Resource) -> bool:
 	if animations.is_empty():
 		return false
 	for animation: Object in animations:
-		var timelines: Array = animation.call("get_timelines")
-		if timelines.is_empty():
+		var has_frame_timeline := false
+		for timeline: Object in animation.call("get_timelines"):
+			match String(timeline.call("get_type")):
+				"AttachmentTimeline", "SequenceTimeline":
+					has_frame_timeline = true
+				"EventTimeline":
+					pass
+				_:
+					# 单根单槽仍可能含旋转、平移和形变轨道，继续拦截这些资源。
+					return false
+		if not has_frame_timeline:
 			return false
-		for timeline: Object in timelines:
-			# 单根单槽也可能被加上旋转、平移或形变轨道，只允许整帧附件轨道。
-			var type := String(timeline.call("get_type"))
-			if type != "AttachmentTimeline" and type != "SequenceTimeline":
-				return false
 	return true
 
 

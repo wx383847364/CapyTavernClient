@@ -61,10 +61,15 @@ static func _melee_geometry_problems(config: Dictionary) -> PackedStringArray:
 		if not (config["classes"].has(role) or config["enemies"].has(role)) or not row is Dictionary:
 			problems.append("%s: 近战标定角色或数据无效" % role)
 			continue
-		for field: String in ["foot_radius", "body_radius", "weapon_reach"]:
+		var fields := ["foot_radius", "body_radius", "weapon_reach"]
+		if row.has("body_depth_radius"):
+			fields.append("body_depth_radius")
+		for field: String in fields:
 			var value: Variant = row.get(field)
 			if not _nonnegative_number(value) or value <= 0 or float(value) != floorf(float(value)):
 				problems.append("%s.%s: 近战标定尺寸需要正整数" % [role, field])
+		if problems.is_empty() and row.get("body_depth_radius", row["body_radius"]) > row["body_radius"]:
+			problems.append("%s.body_depth_radius: 场地纵向半轴不可大于横向半轴" % role)
 	if not problems.is_empty():
 		return problems
 	for ally_role: String in config["classes"]:
@@ -76,8 +81,10 @@ static func _melee_geometry_problems(config: Dictionary) -> PackedStringArray:
 				continue
 			var enemy: Dictionary = geometry[enemy_role]
 			var feet: float = ally["foot_radius"] + enemy["foot_radius"]
-			# 整数上限至少多一单位，给接敌停位与碰撞裁剪保留余量。
-			if ally["weapon_reach"] + enemy["body_radius"] <= feet or enemy["weapon_reach"] + ally["body_radius"] <= feet:
+			# 最短方向也至少多一单位，给接敌停位和脚下碰撞裁剪保留余量。
+			var ally_depth: float = ally.get("body_depth_radius", ally["body_radius"])
+			var enemy_depth: float = enemy.get("body_depth_radius", enemy["body_radius"])
+			if ally["weapon_reach"] + enemy_depth <= feet or enemy["weapon_reach"] + ally_depth <= feet:
 				problems.append("%s 与 %s 的近战射程不足以停在两者占地外" % [ally_role, enemy_role])
 	return problems
 

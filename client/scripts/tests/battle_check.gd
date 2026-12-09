@@ -80,6 +80,7 @@ func _run_all() -> void:
 	_direction_cases()
 	_p5_spine_events()
 	_rogue_swing_case()
+	_rogue_swing_case(true)
 	_damage_feedback_case()
 	_damage_number_retirement_case()
 	_interrupt_and_status()
@@ -120,13 +121,13 @@ func _run_all() -> void:
 
 
 ## 盗贼对一只近战怪走真实右键，验证前摇、接触时的选中目标及普通和暴击飘字。
-func _rogue_swing_case() -> void:
+func _rogue_swing_case(against_elite: bool = false) -> void:
 	var fixture := _make(["rogue"], 77, {"crit_chance": 0.0})
 	var scene := BattleSceneScript.new()
 	var view := BattleViewScript.new()
 	var sim: BattleSim = fixture.sim
 	var actor := sim.slot_unit(0)
-	var enemy := sim.living("enemy")[0]
+	var enemy := sim.living("enemy")[3 if against_elite else 0]
 	var dt := BattleSim.SKILL_FIXED_STEP
 	sim.player_controls = true
 	sim.set_controlled_actor(actor.id)
@@ -143,9 +144,10 @@ func _rogue_swing_case() -> void:
 		other.alive = other == enemy
 	enemy.speed = 0.0
 	enemy.next_attack_at = INF
+	enemy.spell = {}
 	var origin := Vector2(790, 530)
 	actor.pos = origin
-	enemy.pos = origin + Vector2(55, 0)
+	enemy.pos = origin + Vector2(150.0 if against_elite else 55.0, 0)
 	var hp := enemy.hp
 	scene.controller.player_right_click(enemy.pos, enemy.id)
 	sim.step(dt)
@@ -1260,9 +1262,9 @@ func _melee_standoff_case(role: String, foe: String, attack_move: bool) -> void:
 	bus.basic_attack_started.disconnect(on_start)
 
 
-## 从两侧及斜向实走到放大精英的普攻边界，并检查主动走位仍受到脚下占位约束。
+## 从两侧及斜向实走到精英的椭圆边缘，复核首步起手、第十一帧命中和独立脚下占位。
 func _elite_approach_case() -> void:
-	for offset: Vector2 in [Vector2(-1, 0), Vector2(1, 0), Vector2(-0.6, 0.8)]:
+	for offset: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2(-0.8, 0.6), Vector2(0.8, -0.6)]:
 		var fixture := _make(["rogue"], 77)
 		var sim: BattleSim = fixture.sim
 		var actor := sim.slot_unit(0)
@@ -1276,29 +1278,72 @@ func _elite_approach_case() -> void:
 		actor.pos = elite.pos + offset * 265.0
 		sim.player_controls = true
 		sim.set_controlled_actor(actor.id)
-		var reach := sim.basic_attack_reach(actor, elite)
+		var axes := Vector2(124.0, 70.0)
+		var dt := BattleSim.SKILL_FIXED_STEP
 		var hp := elite.hp
 		fixture.controller.player_right_click(elite.pos, elite.id)
 		var exact_step := false
 		for step in 100:
 			var previously_in_range := sim.basic_attack_in_range(actor, elite)
-			sim.step(BattleSim.SKILL_FIXED_STEP)
-			if elite.hp < hp:
-				var gap := actor.pos.distance_to(elite.pos)
-				exact_step = not previously_in_range and gap <= reach and gap >= reach - 0.501
+			sim.step(dt)
+			if not actor.rogue_swing.is_empty():
+				exact_step = not previously_in_range and sim.basic_attack_in_range(actor, elite) and elite.hp == hp
 				break
 		var stopped := actor.pos
+		var gap := stopped - elite.pos
+		var reach := gap.distance_to(sim._closest_melee_body_point(gap, axes))
+		var timely := true
+		for step in roundi(BattleSim.ROGUE_WINDUP / dt):
+			timely = timely and elite.hp == hp and actor.pos == stopped
+			sim.step(dt)
+		_check("精英 %s：进实际射程原地起手，匕首接触步才扣血" % offset,
+			exact_step and timely and elite.hp < hp and actor.pos == stopped and reach >= 65.499 and reach <= 66.001
+			and (is_zero_approx(offset.y) or gap.length() < 180.0))
 		for step in 50:
-			sim.step(BattleSim.SKILL_FIXED_STEP)
-		_check("228 像素精英 %s：进新射程的同一步命中，后续原地攻击" % offset,
-			elite.foot_radius == 100.0 and reach == 190.0 and exact_step and actor.pos == stopped)
-		sim.order_direction(actor.id, -offset)
+			sim.step(dt)
+		_check("精英 %s：后续在射程内保持原脚点" % offset, actor.pos == stopped)
+		sim.order_direction(actor.id, stopped.direction_to(elite.pos))
 		for step in 60:
-			sim.step(BattleSim.SKILL_FIXED_STEP)
+			sim.step(dt)
 		var clearance := actor.foot_radius + elite.foot_radius
 		var feet_gap := actor.pos.distance_to(elite.pos)
 		_check("228 像素精英 %s：持续向内走也到不了身体中央" % offset,
-			feet_gap >= clearance - 0.002 and feet_gap <= clearance + 0.005)
+			elite.foot_radius == 100.0 and feet_gap >= clearance - 0.002 and feet_gap <= clearance + 0.005)
+
+	var fixture := _make(["rogue"], 77)
+	var sim: BattleSim = fixture.sim
+	var actor := sim.slot_unit(0)
+	var elite := sim.living("enemy")[3]
+	elite.pos = Vector2(970, 560)
+	var axes := Vector2(124.0, 70.0)
+	var arc := Vector2(0.8, 0.6)
+	var normal := (arc / axes).normalized()
+	var edge := arc * axes + normal * 66.0
+	actor.pos = elite.pos + edge
+	var on_edge := sim.basic_attack_in_range(actor, elite)
+	actor.pos += normal * 0.25
+	var beyond := not sim.basic_attack_in_range(actor, elite)
+	actor.pos = elite.pos + Vector2(0.0, 136.0)
+	_check("精英斜向按椭圆法线测触及，纵向盗贼上限为 136",
+		on_edge and beyond and sim.basic_attack_in_range(actor, elite))
+	actor.pos.y += 0.25
+	_check("实际射程纵向越界，即使仍落在旧圆内也不可出手", not sim.basic_attack_in_range(actor, elite))
+
+	# 两端都在射程外的高速折线路段，仍然裁到第一次触及的位置。
+	var crossed := sim._clip_melee_body_approach(Vector2(-260.0, 80.0), Vector2(260.0, 80.0), axes, 65.5)
+	_check("斜侧高速穿越用第一次接触裁停", crossed.x < 0.0
+		and absf(crossed.distance_to(sim._closest_melee_body_point(crossed, axes)) - 65.5) < 0.005)
+
+	# AI 与玩家都复核前摇期间的实际射程，目标撤出椭圆仍在旧圆内也可以躲刀。
+	sim.player_controls = true
+	actor.pos = elite.pos + Vector2(0.0, 135.0)
+	var hp := elite.hp
+	sim._try_attack(actor, elite)
+	var started := not actor.rogue_swing.is_empty()
+	elite.pos.y -= 10.0
+	sim.time = BattleSim.ROGUE_WINDUP
+	sim._advance_rogue_swing(actor)
+	_check("自动盗贼前摇期间精英撤出新射程，取消命中", started and elite.hp == hp and actor.rogue_swing.is_empty())
 
 
 ## 确认短程技能不会被精英脚下圆挡住，且瞄准、施放与面积伤害使用同一躯干。

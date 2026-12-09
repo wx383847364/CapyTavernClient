@@ -11,7 +11,7 @@ const BASIC_DETOUR_DIRECTIONS := 12
 # 给接触点留浮点余量，低于该距离的移动不触发跑步或翻面。
 const WALK_EPS := 0.001
 const WALK_RETRY_DELAY := 0.1
-# 盗贼对近战小怪的试点时序。命中在第十一个 60 Hz 步，整套姿势沿用现有 670 ms 素材。
+# 盗贼试点普攻在第十一个 60 Hz 步接触，整套姿势沿用现有 670 ms 素材。
 const ROGUE_WINDUP := 11.0 * SKILL_FIXED_STEP
 const ROGUE_RECOVERY := 0.67 - ROGUE_WINDUP
 # 精英挥斧的八张整帧总时长，出手后在同一脚点播完整套动作。
@@ -44,6 +44,7 @@ class Unit:
 	var foot_radius: float = 8.0
 	var legacy_foot_radius: float = 8.0
 	var melee_body_radius: float = 0.0
+	var melee_body_depth_radius: float = 0.0
 	var melee_weapon_reach: float = 0.0
 	var max_hp: float = 1.0
 	var hp: float = 1.0
@@ -388,6 +389,7 @@ func _set_unit_geometry(unit: Unit, legacy_radius: float) -> void:
 	unit.legacy_foot_radius = legacy_radius
 	unit.foot_radius = float(geometry.get("foot_radius", legacy_radius))
 	unit.melee_body_radius = float(geometry.get("body_radius", 0.0))
+	unit.melee_body_depth_radius = float(geometry.get("body_depth_radius", 0.0))
 	unit.melee_weapon_reach = float(geometry.get("weapon_reach", 0.0))
 
 
@@ -398,7 +400,7 @@ func basic_attack_distance(actor: Unit, target: Unit) -> float:
 	return maxf(0.0, actor.pos.distance_to(target.pos) - actor.legacy_foot_radius - target.legacy_foot_radius)
 
 
-## 双方有标定时按武器和躯干算中心距；放大的精英对未标定职业用对方的基础半径。
+## 给出普攻中心距上限；椭圆躯干的实际距离由普攻射程检查按来向缩短。
 func basic_attack_reach(actor: Unit, target: Unit = null) -> float:
 	if actor == null:
 		return 0.0
@@ -421,7 +423,67 @@ func basic_attack_in_range(actor: Unit, target: Unit) -> bool:
 	if actor.side == "ally" and not target.selectable:
 		return false
 	var reach := basic_attack_reach(actor, target)
-	return actor.pos.distance_squared_to(target.pos) <= reach * reach
+	var offset := actor.pos - target.pos
+	if offset.length_squared() > reach * reach:
+		return false
+	if actor.melee_weapon_reach <= 0.0 or target.melee_body_depth_radius <= 0.0:
+		return true
+	var axes := Vector2(target.melee_body_radius, target.melee_body_depth_radius)
+	return offset.distance_to(_closest_melee_body_point(offset, axes)) <= actor.melee_weapon_reach + WALK_EPS
+
+
+## 求椭圆实心轮廓上离脚点最近的位置。椭圆以内的脚点到轮廓区域的距离为零。
+func _closest_melee_body_point(offset: Vector2, axes: Vector2) -> Vector2:
+	if (offset / axes).length_squared() <= 1.0:
+		return offset
+	# 最近点的射线位于轮廓法线方向；沿拉格朗日乘子的单调区间二分求投影。
+	var squared := axes * axes
+	var lower := 0.0
+	var upper := axes.x * offset.length()
+	for step in 24:
+		var parameter := (lower + upper) * 0.5
+		var scaled := (axes * offset) / (squared + Vector2.ONE * parameter)
+		if scaled.length_squared() > 1.0:
+			lower = parameter
+		else:
+			upper = parameter
+	return (squared * offset) / (squared + Vector2.ONE * upper)
+
+
+## 裁到线段首次进入椭圆近战距离处，保证斜向折点和高速移动同样停在触及边缘。
+func _clip_melee_body_approach(start: Vector2, end: Vector2, axes: Vector2, reach: float) -> Vector2:
+	var outer := axes.x + reach
+	if Geometry2D.get_closest_point_to_segment(Vector2.ZERO, start, end).length_squared() > outer * outer:
+		return end
+	var motion := end - start
+	var inside_at := 1.0
+	var edge := end - _closest_melee_body_point(end, axes)
+	if edge.length_squared() > reach * reach:
+		# 两端都在外面时仍可能穿过近战范围；先沿凸距离函数寻找线段上的最近处。
+		if motion.dot(edge) <= 0.0 or motion.dot(start - _closest_melee_body_point(start, axes)) >= 0.0:
+			return end
+		var lower := 0.0
+		var upper := 1.0
+		for step in 16:
+			var fraction := (lower + upper) * 0.5
+			var point := start.lerp(end, fraction)
+			if motion.dot(point - _closest_melee_body_point(point, axes)) < 0.0:
+				lower = fraction
+			else:
+				upper = fraction
+		inside_at = upper
+		var closest := start.lerp(end, inside_at)
+		if closest.distance_squared_to(_closest_melee_body_point(closest, axes)) > reach * reach:
+			return end
+	var outside_at := 0.0
+	for step in 18:
+		var fraction := (outside_at + inside_at) * 0.5
+		var point := start.lerp(end, fraction)
+		if point.distance_squared_to(_closest_melee_body_point(point, axes)) > reach * reach:
+			outside_at = fraction
+		else:
+			inside_at = fraction
+	return start.lerp(end, inside_at)
 
 
 ## 自动选敌按脚下边缘距离排序。攻击移动和警戒按视野筛选，原地普攻按射程筛选。
@@ -1081,10 +1143,10 @@ func _basic_slot_clear(actor: Unit, target: Unit, point: Vector2, circles: Array
 ## 射程内保持脚点，射程外才通过占位和避让接近。返回本步是否可以在射程内出手。
 func _move_for_basic_attack(actor: Unit, target: Unit, dt: float, circles: Array[Vector3]) -> bool:
 	var allied := actor.side == "ally"
-	if (allied and not target.selectable) or actor.statuses.has("frozen"):
+	if (allied and not target.selectable) or actor.statuses.has("frozen") or actor.statuses.has("ice_block"):
 		_basic_slots.erase(actor.id)
 		return false
-	# 双方接近和停步都使用同一中心距上限。
+	# 落进实际射程后保持当前脚点，冷却期间也无需再找围攻位置。
 	var reach := basic_attack_reach(actor, target)
 	if basic_attack_in_range(actor, target):
 		_basic_slots.erase(actor.id)
@@ -1093,23 +1155,37 @@ func _move_for_basic_attack(actor: Unit, target: Unit, dt: float, circles: Array
 		_move_ally_safely(actor, target, reach, dt, circles)
 		return basic_attack_in_range(actor, target)
 	var ring := maxf(0.0, reach - MELEE_STOP_MARGIN)
+	var axes := Vector2.ZERO
+	if actor.melee_weapon_reach > 0.0 and target.melee_body_depth_radius > 0.0:
+		axes = Vector2(target.melee_body_radius, target.melee_body_depth_radius)
+	var weapon_stop := maxf(0.0, actor.melee_weapon_reach - MELEE_STOP_MARGIN)
 	var previous: Dictionary = _basic_slots.get(actor.id, {})
 	var slot := Vector2.INF
 	var open_slots: Array[Vector2] = []
 	if previous.get("target") == target.id:
-		var reserved: Vector2 = target.pos + (previous["offset"] as Vector2)
-		if is_equal_approx((previous["offset"] as Vector2).length(), ring) and _basic_slot_clear(actor, target, reserved, circles) and _basic_path_clear(actor, actor.pos, reserved) and not AllyAI.path_enters(actor.pos, reserved, circles):
+		var offset: Vector2 = previous["offset"]
+		var reserved := target.pos + offset
+		var stop_gap := offset.length() if axes == Vector2.ZERO else offset.distance_to(_closest_melee_body_point(offset, axes))
+		var expected := ring if axes == Vector2.ZERO else weapon_stop
+		if absf(stop_gap - expected) <= WALK_EPS and _basic_slot_clear(actor, target, reserved, circles) and _basic_path_clear(actor, actor.pos, reserved) and not AllyAI.path_enters(actor.pos, reserved, circles):
 			slot = reserved
 	if not slot.is_finite():
 		_basic_slots.erase(actor.id)
 		var nearest := INF
 		# 从当前来向开始，交替比较两边。等距时保持固定方向和出生顺序。
 		var direction := target.pos.direction_to(actor.pos)
+		if axes != Vector2.ZERO:
+			direction = (_closest_melee_body_point(actor.pos - target.pos, axes) / axes).normalized()
 		if direction == Vector2.ZERO:
 			direction = Vector2.RIGHT
 		for index in BASIC_DIRECTIONS:
 			var turn := float((index + 1) >> 1) * (1.0 if index % 2 else -1.0)
-			var candidate := target.pos + direction.rotated(turn * TAU / BASIC_DIRECTIONS) * ring
+			var rotated := direction.rotated(turn * TAU / BASIC_DIRECTIONS)
+			var offset := rotated * ring
+			if axes != Vector2.ZERO:
+				# 沿椭圆法线伸出武器距离，候选点到轮廓的实际最近距离一致。
+				offset = rotated * axes + (rotated / axes).normalized() * weapon_stop
+			var candidate := target.pos + offset
 			var distance_sq := actor.pos.distance_squared_to(candidate)
 			if not _basic_slot_clear(actor, target, candidate, circles):
 				continue
@@ -1123,7 +1199,13 @@ func _move_for_basic_attack(actor: Unit, target: Unit, dt: float, circles: Array
 		# 直线被前排堵住时，只接受两段都可达的空位，避免窄道内左右反复。
 		slot = _basic_detour(actor, open_slots, circles)
 	if slot.is_finite():
-		_move_toward(actor, slot, dt, 0.0, false, [], target.pos.x)
+		if axes == Vector2.ZERO:
+			_move_toward(actor, slot, dt, 0.0, false, [], target.pos.x)
+		else:
+			var next := actor.pos.move_toward(slot, actor.speed * dt)
+			next = target.pos + _clip_melee_body_approach(actor.pos - target.pos, next - target.pos, axes, weapon_stop)
+			if not AllyAI.path_enters(actor.pos, next, circles):
+				_apply_active_move(actor, next, false, target.pos.x)
 	else:
 		var toward := actor.pos.direction_to(target.pos)
 		var travel := actor.speed * dt
@@ -1131,9 +1213,12 @@ func _move_for_basic_attack(actor: Unit, target: Unit, dt: float, circles: Array
 		for turn: float in [0.0, PI / 4.0, -PI / 4.0, PI / 3.0, -PI / 3.0]:
 			var next := _clamp_feet(actor, actor.pos + toward.rotated(turn) * travel)
 			# 无预留站位的斜走也在首次进入射程时裁停，避免高速一步深入目标。
-			var contact := Geometry2D.segment_intersects_circle(actor.pos, next, target.pos, ring)
-			if contact >= 0.0:
-				next = actor.pos.lerp(next, contact)
+			if axes == Vector2.ZERO:
+				var contact := Geometry2D.segment_intersects_circle(actor.pos, next, target.pos, ring)
+				if contact >= 0.0:
+					next = actor.pos.lerp(next, contact)
+			else:
+				next = target.pos + _clip_melee_body_approach(actor.pos - target.pos, next - target.pos, axes, weapon_stop)
 			if next.distance_squared_to(target.pos) >= actor.pos.distance_squared_to(target.pos):
 				continue
 			if _basic_path_clear(actor, actor.pos, next) and not AllyAI.path_enters(actor.pos, next, circles):
@@ -1933,10 +2018,15 @@ func _regen(unit: Unit, dt: float) -> void:
 		events.fire(&"resource_changed", [unit.id, unit.res_kind, value, int(unit.res_max)])
 
 
-## 先推进已起手的试点普攻，锁敌单位只在超距时找位。
+## 先推进已起手的试点普攻；自动队友进入预警时优先走位，锁敌单位只在超距时找位。
 func _tick_ally(unit: Unit, dt: float) -> void:
-	if not unit.rogue_swing.is_empty() and _advance_rogue_swing(unit):
-		return
+	if not unit.rogue_swing.is_empty():
+		if ally_ai_enabled and unit.id != controlled_actor_id and unit.basic_auto == BasicAuto.OFF:
+			var circles := AllyAI.hazards_for(unit, living("enemy"))
+			if AllyAI.path_enters(unit.pos, unit.pos, circles):
+				unit.rogue_swing.clear()
+		if not unit.rogue_swing.is_empty() and _advance_rogue_swing(unit):
+			return
 	if unit.statuses.has("ice_block"):
 		return
 	if player_controls and not unit.cast_approach.is_empty():
@@ -2027,13 +2117,14 @@ func _try_auto_basic(unit: Unit, dt: float = 0.0, allow_chase: bool = false) -> 
 	return true
 
 
-## 盗贼对近战小怪的真人普攻先登记前摇，其他普攻和普疗仍即时结算。
+## 盗贼对椭圆精英先登记前摇；旧近战小怪试点保留真人限定，其他普攻照常结算。
 func _try_attack(unit: Unit, target: Unit) -> void:
 	var winding_up := not unit.rogue_swing.is_empty() and not unit.rogue_swing.has("resolved_at")
 	if not _ally_basic_in_range(unit, target) or time + CLOCK_EPS < unit.next_attack_at or winding_up:
 		return
 	var interval := unit.attack_interval * interval_mult(unit)
-	if player_controls and unit.id == controlled_actor_id and unit.kind == "rogue" and target.kind == "melee":
+	var staged := target.kind == "elite" and target.melee_body_depth_radius > 0.0
+	if player_controls and unit.kind == "rogue" and (staged or (unit.id == controlled_actor_id and target.kind == "melee")):
 		if unit.statuses.has("stun") or unit.statuses.has("frozen") or not unit.controllable:
 			return
 		unit.rogue_swing = {"target_id": target.id, "started_at": time, "interval": interval}
