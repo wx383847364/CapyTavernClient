@@ -1,0 +1,24 @@
+{
+  "version": "1.1",
+  "status": "DRAFT",
+  "base_configuration": "四职业总配置-v1.0.json",
+  "character_growth": {
+    "starting_level": 1,
+    "max_level": 20,
+    "stat_growth_multiplier": {
+      "numerator": 59,
+      "denominator": 19
+    },
+    "story_first_clear_levels": [2, 4, 6, 8, 10, 12, 14, 17, 20]
+  },
+  "talent_rules": {
+    "first_point_level": 2,
+    "points_every_levels": 1,
+    "bonus_points_at_max_level": 1,
+    "max_points": 20,
+    "max_rank_per_tier": 5,
+    "points_per_rank": 1,
+    "exclusive_per_tier": true,
+    "unlock_levels_by_tier": [2, 5, 8, 11, 14, 17]
+  }
+}
