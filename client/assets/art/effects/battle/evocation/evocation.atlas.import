@@ -1,0 +1,16 @@
+[remap]
+
+importer="spine.atlas"
+type="SpineAtlasResource"
+uid="uid://b4dc3iqb3talv"
+path="res://.godot/imported/evocation.atlas-f0d339356e807ffcebd59e2907089bb5.spatlas"
+
+[deps]
+
+source_file="res://assets/art/effects/battle/evocation/evocation.atlas"
+dest_files=["res://.godot/imported/evocation.atlas-f0d339356e807ffcebd59e2907089bb5.spatlas"]
+
+[params]
+
+normal_map_prefix="n"
+specular_map_prefix="s"

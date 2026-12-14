@@ -1,0 +1,16 @@
+[remap]
+
+importer="spine.atlas"
+type="SpineAtlasResource"
+uid="uid://dhk5rm30ar0s"
+path="res://.godot/imported/rogue_slash.atlas-d125eb35a435b1974cd4461f5aa481c0.spatlas"
+
+[deps]
+
+source_file="res://assets/art/effects/battle/rogue_slash/rogue_slash.atlas"
+dest_files=["res://.godot/imported/rogue_slash.atlas-d125eb35a435b1974cd4461f5aa481c0.spatlas"]
+
+[params]
+
+normal_map_prefix="n"
+specular_map_prefix="s"

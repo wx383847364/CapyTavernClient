@@ -1,0 +1,13 @@
+[remap]
+
+importer="spine.json"
+type="SpineSkeletonFileResource"
+uid="uid://bgav3hk4ramqr"
+path="res://.godot/imported/evocation.spine-json-257e2fbf7e23c67d07df3683fd0b8971.spjson"
+
+[deps]
+
+source_file="res://assets/art/effects/battle/evocation/evocation.spine-json"
+dest_files=["res://.godot/imported/evocation.spine-json-257e2fbf7e23c67d07df3683fd0b8971.spjson"]
+
+[params]

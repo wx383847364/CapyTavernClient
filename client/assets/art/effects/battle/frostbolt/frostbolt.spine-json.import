@@ -1,0 +1,13 @@
+[remap]
+
+importer="spine.json"
+type="SpineSkeletonFileResource"
+uid="uid://dxue1lfj3eyrk"
+path="res://.godot/imported/frostbolt.spine-json-6a26d0838e3e8e9c85c86f2aebb107ba.spjson"
+
+[deps]
+
+source_file="res://assets/art/effects/battle/frostbolt/frostbolt.spine-json"
+dest_files=["res://.godot/imported/frostbolt.spine-json-6a26d0838e3e8e9c85c86f2aebb107ba.spjson"]
+
+[params]

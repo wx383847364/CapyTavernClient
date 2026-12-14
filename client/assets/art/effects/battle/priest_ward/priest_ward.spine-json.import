@@ -1,0 +1,13 @@
+[remap]
+
+importer="spine.json"
+type="SpineSkeletonFileResource"
+uid="uid://cbh4oduockn5w"
+path="res://.godot/imported/priest_ward.spine-json-89ee26eb8b74534f64c3633cae31ac69.spjson"
+
+[deps]
+
+source_file="res://assets/art/effects/battle/priest_ward/priest_ward.spine-json"
+dest_files=["res://.godot/imported/priest_ward.spine-json-89ee26eb8b74534f64c3633cae31ac69.spjson"]
+
+[params]

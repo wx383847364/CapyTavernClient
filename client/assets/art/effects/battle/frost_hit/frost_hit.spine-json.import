@@ -1,0 +1,13 @@
+[remap]
+
+importer="spine.json"
+type="SpineSkeletonFileResource"
+uid="uid://bwcfb00hhxag"
+path="res://.godot/imported/frost_hit.spine-json-ad318e95a975df67908b5dc150f17d88.spjson"
+
+[deps]
+
+source_file="res://assets/art/effects/battle/frost_hit/frost_hit.spine-json"
+dest_files=["res://.godot/imported/frost_hit.spine-json-ad318e95a975df67908b5dc150f17d88.spjson"]
+
+[params]

@@ -1,0 +1,16 @@
+[remap]
+
+importer="spine.atlas"
+type="SpineAtlasResource"
+uid="uid://cri03701b7nqw"
+path="res://.godot/imported/whirlwind.atlas-165f46e99d1469ccacb11ec4955ffb0b.spatlas"
+
+[deps]
+
+source_file="res://assets/art/effects/battle/whirlwind/whirlwind.atlas"
+dest_files=["res://.godot/imported/whirlwind.atlas-165f46e99d1469ccacb11ec4955ffb0b.spatlas"]
+
+[params]
+
+normal_map_prefix="n"
+specular_map_prefix="s"

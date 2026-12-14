@@ -1,0 +1,16 @@
+[remap]
+
+importer="spine.atlas"
+type="SpineAtlasResource"
+uid="uid://1n28rs18syvm"
+path="res://.godot/imported/priest_cast.atlas-28576712a43a72229fd3435cda5926c4.spatlas"
+
+[deps]
+
+source_file="res://assets/art/effects/battle/priest_cast/priest_cast.atlas"
+dest_files=["res://.godot/imported/priest_cast.atlas-28576712a43a72229fd3435cda5926c4.spatlas"]
+
+[params]
+
+normal_map_prefix="n"
+specular_map_prefix="s"

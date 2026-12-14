@@ -1,0 +1,13 @@
+[remap]
+
+importer="spine.json"
+type="SpineSkeletonFileResource"
+uid="uid://cep4xo311rml1"
+path="res://.godot/imported/rogue_slash.spine-json-4eeb6ac6d1561fcc514c9f5da305aab0.spjson"
+
+[deps]
+
+source_file="res://assets/art/effects/battle/rogue_slash/rogue_slash.spine-json"
+dest_files=["res://.godot/imported/rogue_slash.spine-json-4eeb6ac6d1561fcc514c9f5da305aab0.spjson"]
+
+[params]
