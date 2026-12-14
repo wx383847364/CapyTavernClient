@@ -149,11 +149,12 @@ func _ready() -> void:
 	_view.set("debug_spines", _spines_by_unit())
 	if not (BattleLaunch.autoplay and BattleLaunch.fast):
 		events.health_effect_applied.connect(_on_health_effect_applied)
-		# 双方共用现有短命中音，同一步内多单位受击只启动一次音轨。
-		_damage_impact_audio = AudioStreamPlayer.new()
-		_damage_impact_audio.stream = HitFeelPreviewStage.create_impact_sound(HitFeelPreviewStage.SOUND_PITCH["木击"])
-		_damage_impact_audio.volume_db = linear_to_db(0.42)
-		add_child(_damage_impact_audio)
+		# 无窗口加速回归快于音频混音线程，跳过命中音，避免退出时仍持有播放实例。
+		if DisplayServer.get_name() != "headless":
+			_damage_impact_audio = AudioStreamPlayer.new()
+			_damage_impact_audio.stream = HitFeelPreviewStage.create_impact_sound(HitFeelPreviewStage.SOUND_PITCH["木击"])
+			_damage_impact_audio.volume_db = linear_to_db(0.42)
+			add_child(_damage_impact_audio)
 		events.selection_changed.connect(_on_feedback_selection)
 		events.command_issued.connect(_on_move_order)
 	events.command_rejected.connect(_on_rejected)
