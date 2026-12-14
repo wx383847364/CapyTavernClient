@@ -91,6 +91,30 @@ const RESULT_REASON := {
 const MoveMarker := preload("res://scenes/ui/move_marker.gd")
 const BattleSpineActor := preload("res://scenes/ui/battle_spine_actor.gd")
 const BalanceLoader := preload("res://scripts/data/balance_loader.gd")
+const EFFECT_PATH := "res://assets/art/effects/battle/%s/%s"
+# 顺序为素材动作名、场景缩放和脚点偏移。按原画可见边界定尺。
+const BATTLE_EFFECTS := {
+	"whirlwind": ["skill_4", 0.095, -12.0],
+	"warrior_hit": ["skill_bianshen_hit", 0.24, -62.0],
+	"rogue_slash": ["action1", 0.17, -30.0],
+	"rogue_hit": ["action", 0.42, -60.0],
+	"frost_hit": ["action1", 0.08, -65.0],
+	"fireball": ["action", 0.17, 0.0],
+	"frostbolt": ["action", 0.17, 0.0],
+	"flame_burst": ["action", 0.18, 0.0],
+	"evocation": ["action", 0.22, -5.0],
+	"priest_cast": ["action", 0.06, -6.0],
+	"priest_ward": ["action", 0.25, -60.0],
+}
+const SKILL_EFFECTS := {
+	"whirlwind": "whirlwind",
+	"kick_stab": "rogue_slash", "lethal_strike": "rogue_slash",
+	"fire_burst": "flame_burst", "mage.fire.flame_burst": "flame_burst",
+	"evocation": "evocation", "mage.fire.evocation": "evocation",
+	"greater_heal": "priest_cast", "priest.holy.greater_heal": "priest_cast", "prayer": "priest_cast",
+	"ward": "priest_ward",
+}
+const PROJECTILE_EFFECTS := {"mage.fire.fireball": "fireball", "mage.frost.frostbolt": "frostbolt"}
 
 var _ground: Node2D
 var _body_layers: Dictionary = {}
@@ -111,6 +135,10 @@ var _controlled: Dictionary = {}
 var _damage_flashes: Dictionary = {}
 var _combat_numbers: Array[Dictionary] = []
 var _projectile_impacts: Array[Dictionary] = []
+var _effect_data: Dictionary[String, Resource] = {}
+var _played_effects: Array[Dictionary] = []
+var _flying_effects: Dictionary = {}
+var _release_origins: Dictionary[int, Vector2] = {}
 var _move_marker := MoveMarker.new()
 var _selected_slot: int = -1
 var _target_ring_id: int = -1
@@ -181,7 +209,10 @@ func render(snapshot: Dictionary, selected_slot: int, toast: String, _log_path: 
 				_damage_flashes.erase(target_id)
 	_toast = toast
 	if _ground != null:
+		# 先步进旧特效，再允许本帧的角色关键帧创建新特效。
+		_update_played_effects(animation_delta if not _snap["paused"] or _snap["finished"] else 0.0)
 		_update_bodies(animation_delta)
+		_update_projectile_effects(animation_delta if not _snap["paused"] else 0.0)
 		_ground.queue_redraw()
 	_update_world_labels()
 	queue_redraw()
@@ -419,17 +450,47 @@ func _text(pos: Vector2, text: String, size: int, color: Color, width: float = -
 
 
 ## 同帧只消费各单位最新的普攻起手，牧师的普攻治疗也使用同一序号规则。
-func record_basic_attack(source_id: int, _target_id: int, kind: String, facing: int, seq: int, _at: float, interval: float) -> void:
+func record_basic_attack(source_id: int, target_id: int, kind: String, facing: int, seq: int, _at: float, interval: float) -> void:
 	if (kind != "damage" and kind != "heal") or not is_finite(interval) or interval <= 0.0:
 		return
 	if seq > int(_pending_attacks.get(source_id, {}).get("seq", 0)):
-		_pending_attacks[source_id] = {"facing": facing, "seq": seq, "interval": interval}
+		var attack := {"facing": facing, "seq": seq, "interval": interval}
+		var source: Dictionary = _by_id.get(source_id, {})
+		if source.get("side") == "ally":
+			match String(source.get("kind", "")):
+				"rogue":
+					attack["effect"] = {"asset": "rogue_slash", "event": "contact", "facing": facing}
+				"priest":
+					attack["effect"] = {"asset": "priest_cast", "event": "release"}
+			attack["target_id"] = target_id
+		_pending_attacks[source_id] = attack
+
+
+## 命中特效只接受已结算的目标。盗贼的模拟接触优先显示，普通近战在当前挥砍帧展示。
+func record_battle_hit(source_id: int, target_id: int, asset: String, pos: Vector2, on_contact: bool) -> void:
+	var attack: Dictionary = _pending_attacks.get(source_id, {})
+	if on_contact and attack.get("target_id") == target_id:
+		var effect: Dictionary = attack.get_or_add("effect", {"event": "contact"})
+		effect["impact"] = {"asset": asset, "point": pos, "target_id": target_id}
+	else:
+		_play_world_effect(target_id, {"asset": asset, "point": pos, "target_id": target_id})
 
 
 ## 同帧各类通知保留最新值；真实施法的镜像与其他动作通知一起送到角色轨道。
 func record_spine_reaction(unit_id: int, action: String, value: Variant = true) -> void:
 	var pending: Dictionary = _pending_reactions.get_or_add(unit_id, {})
-	pending[action] = value
+	if action == "skill_effect":
+		var asset: String = SKILL_EFFECTS.get(value["skill_id"], "")
+		if not asset.is_empty():
+			var event := "contact" if asset in ["whirlwind", "rogue_slash"] else "release"
+			var effect := {"asset": asset, "event": event}
+			if asset == "flame_burst" or asset == "priest_ward":
+				effect["point"] = value["point"]
+			if asset == "priest_ward":
+				effect["target_id"] = value["target_id"]
+			pending["cast_effect"] = effect
+	else:
+		pending[action] = value
 
 
 ## 本体按同一组脚点排序。接触击杀时给受击闪白和刺中姿势留出同一显示帧。
@@ -472,6 +533,8 @@ func _update_bodies(delta: float) -> void:
 			if not _spine_actors.has(id) and ((unit["alive"] and not finished) or reactions.has("death")):
 				var candidate := BattleSpineActor.new()
 				_spine_actors[id] = candidate if candidate.attach(body, String(unit["kind"]), spine) else null
+				if _spine_actors[id] != null:
+					candidate.effect_frame.connect(_on_actor_effect.bind(id))
 			var actor: BattleSpineActor = _spine_actors.get(id)
 			if not unit["alive"] and actor != null:
 				# 结算页可以显示倒地收势和末帧；暂停保留尚未消费的通知。
@@ -607,9 +670,127 @@ func _draw() -> void:
 		_draw_settings()
 
 
-## 飞弹用战斗快照定位，瞬时冲击用显示时间，二者都画在标签下方。
+## 使用当前角色的脚点承接已到达的动画帧事件；出手位置只服务本帧新发射的飞弹。
+func _on_actor_effect(effect: Dictionary, id: int) -> void:
+	if effect.get("asset") == "projectile_release":
+		_release_origins[id] = effect["origin"]
+		return
+	if effect.has("asset"):
+		_play_world_effect(id, effect)
+	if effect.has("impact"):
+		_play_world_effect(id, effect["impact"])
+
+
+## 多个实例共用同一份导入资源，场内特效和角色都由视图统一步进。
+func _new_effect(asset: String) -> Node2D:
+	if not ClassDB.class_exists(&"SpineSprite"):
+		return null
+	if not _effect_data.has(asset):
+		var path := EFFECT_PATH % [asset, asset]
+		var atlas := ResourceLoader.load(path + ".atlas")
+		var skeleton := ResourceLoader.load(path + ".spine-json")
+		if atlas == null or skeleton == null:
+			_effect_data[asset] = null
+			return null
+		var data := ClassDB.instantiate(&"SpineSkeletonDataResource") as Resource
+		data.call("set_atlas_res", atlas)
+		data.call("set_skeleton_file_res", skeleton)
+		_effect_data[asset] = data if data.call("is_skeleton_data_loaded") else null
+	var loaded: Resource = _effect_data[asset]
+	if loaded == null:
+		return null
+	var sprite := ClassDB.instantiate(&"SpineSprite") as Node2D
+	sprite.call("set_update_mode", ClassDB.class_get_integer_constant(&"SpineConstant", &"UpdateMode_Manual"))
+	sprite.call("set_skeleton_data_res", loaded)
+	sprite.show_behind_parent = true
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	sprite.scale = Vector2.ONE * float(BATTLE_EFFECTS[asset][1])
+	add_child(sprite)
+	return sprite
+
+
+## 在目标落点或角色脚点播放一次完整特效，护佑、唤醒随角色移动。
+func _play_world_effect(source_id: int, effect: Dictionary) -> void:
+	var asset := String(effect["asset"])
+	var anchor := int(effect.get("target_id", source_id))
+	var unit: Dictionary = _by_id.get(anchor, {})
+	var offset := Vector2(0.0, float(BATTLE_EFFECTS[asset][2]))
+	var pos: Vector2 = effect.get("point", unit.get("pos", Vector2.ZERO))
+	if not unit.is_empty() and asset != "flame_burst":
+		pos = unit["pos"]
+	var sprite := _new_effect(asset)
+	if sprite == null:
+		return
+	sprite.position = pos + offset
+	if asset == "rogue_slash":
+		var motion: Dictionary = unit.get("motion", {})
+		sprite.call("get_skeleton").call("set_scale_x", float(effect.get("facing", motion.get("facing", 1))))
+	var track := BattleSpineActor.CharacterSpine.play(sprite, BATTLE_EFFECTS[asset][0], false)
+	if track == null:
+		sprite.queue_free()
+		return
+	BattleSpineActor.CharacterSpine.advance(sprite, 0.0)
+	_played_effects.append({"sprite": sprite, "track": track,
+		"follow": anchor if asset in ["priest_ward", "evocation"] else -1, "offset": offset})
+
+
+## 已触发的一次性效果按独立轨道完成；暂停时只保留当前画面。
+func _update_played_effects(delta: float) -> void:
+	for index in range(_played_effects.size() - 1, -1, -1):
+		var effect := _played_effects[index]
+		var sprite: Node2D = effect["sprite"]
+		var unit: Dictionary = _by_id.get(effect["follow"], {})
+		if not unit.is_empty():
+			sprite.position = (unit["pos"] as Vector2) + (effect["offset"] as Vector2)
+		BattleSpineActor.CharacterSpine.advance(sprite, delta)
+		if bool(effect["track"].call("is_complete")):
+			sprite.hide()
+			sprite.queue_free()
+			_played_effects.remove_at(index)
+
+
+## 飞行寿命、进度和落点全部取自战斗快照，施法者中断或倒地后仍可独立飞行。
+func _update_projectile_effects(delta: float) -> void:
+	var active := {}
+	for flight: Dictionary in _snap.get("projectiles", []):
+		var asset: String = PROJECTILE_EFFECTS.get(flight["skill_id"], "")
+		if asset.is_empty():
+			continue
+		var id := int(flight["source_id"])
+		var key := [id, flight["started"]]
+		var effect: Dictionary = _flying_effects.get(key, {})
+		var target: Vector2 = (flight["target"] as Vector2) + Vector2(0.0, -60.0)
+		if effect.is_empty():
+			var sprite := _new_effect(asset)
+			if sprite == null:
+				continue
+			var foot: Vector2 = flight["origin"]
+			var facing := 1.0 if target.x >= foot.x else -1.0
+			var origin: Vector2 = _release_origins.get(id, foot + Vector2(24.0 * facing, -65.0))
+			effect = {"sprite": sprite, "origin": origin}
+			_flying_effects[key] = effect
+			BattleSpineActor.CharacterSpine.play(sprite, BATTLE_EFFECTS[asset][0], true)
+			BattleSpineActor.CharacterSpine.advance(sprite, 0.0)
+		var node: Node2D = effect["sprite"]
+		var origin: Vector2 = effect["origin"]
+		node.position = origin.lerp(target, float(flight["progress"]))
+		node.rotation = origin.direction_to(target).angle()
+		BattleSpineActor.CharacterSpine.advance(node, delta)
+		active[key] = true
+	_release_origins.clear()
+	for key: Array in _flying_effects.keys():
+		if not active.has(key):
+			var old: Node2D = _flying_effects[key]["sprite"]
+			old.hide()
+			old.queue_free()
+			_flying_effects.erase(key)
+
+
+## 无专用素材的飞弹沿用通用画法，瞬时冲击按实际命中的显示时刻消退。
 func _draw_projectile_feedback(now: int) -> void:
 	for flight: Dictionary in _snap.get("projectiles", []):
+		if _flying_effects.has([flight["source_id"], flight["started"]]):
+			continue
 		var origin: Vector2 = flight["origin"]
 		var target: Vector2 = flight["target"]
 		var head := origin.lerp(target, float(flight["progress"]))

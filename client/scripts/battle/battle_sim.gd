@@ -1452,6 +1452,9 @@ func _start_player_cast(caster: Unit, target: Unit, skill: Dictionary, command: 
 		_select_manual_skill_target(caster, target.id)
 	_face_player_cast(caster, target.pos, true)
 	if not formal_skill_sortie:
+		# 旧战斗也在实际读条起手提交施法动作，避免直到发射才播前摇。
+		var facing := caster.facing if is_equal_approx(target.pos.x, caster.pos.x) else (1 if target.pos.x > caster.pos.x else -1)
+		_cast_visuals[caster.id] = {"cast": true, "cast_facing": facing}
 		events.fire(&"command_issued", [caster.id, "skill", target.id, target.pos])
 
 
@@ -1566,6 +1569,10 @@ func _launch_player_projectile(caster: Unit, target: Unit) -> void:
 	_player_projectiles.append(launch_data)
 	# 目标可以在读条期间绕到身后；修正镜像即可，持续读条只播一次起手。
 	_face_player_cast(caster, target.pos, false)
+	if not formal_skill_sortie:
+		var facing := caster.facing if is_equal_approx(target.pos.x, caster.pos.x) else (1 if target.pos.x > caster.pos.x else -1)
+		var visual: Dictionary = _cast_visuals.get_or_add(caster.id, {})
+		visual["cast_facing"] = facing
 	if not formal_skill_sortie or frost:
 		# 先登记飞弹和冷却，再通知订阅者，回调中的重复输入也必须经过冷却。
 		var cost := float(skill["cost"])
@@ -1631,6 +1638,9 @@ func cast_skill(unit_id: int, key: String, aim: Dictionary = {}, automatic: bool
 		unit.gcd_until = time + float(config["gcd"])
 	# 冰环和冰箱以自身为中心，闪现以已确认的可达落点为准。
 	_face_player_cast(unit, unit.pos if skill["target"] == "self" else impact, true)
+	# 同时传递已接受的技能和落点；地面技不依赖选中目标的当前位置。
+	var visual: Dictionary = _cast_visuals.get_or_add(unit.id, {})
+	visual["skill_effect"] = {"skill_id": skill["id"], "point": impact, "target_id": target_id}
 	events.fire(&"skill_cast", [unit_id, String(skill["id"]), target_id, int(cost), float(unit.cd_until[key])])
 	if automatic:
 		events.fire(&"ai_skill_cast", [unit_id, String(skill["id"]), target_id])
@@ -2485,7 +2495,8 @@ func _snapshot_projectiles() -> Array[Dictionary]:
 		var target: Unit = units.get(flight["target_id"])
 		if target != null and target.alive:
 			var progress := clampf((time - float(flight["started"])) / (float(flight["ends_at"]) - float(flight["started"])), 0.0, 1.0)
-			views.append({"skill_id": flight["skill_id"], "origin": flight["origin"], "target": target.pos, "progress": progress})
+			views.append({"skill_id": flight["skill_id"], "origin": flight["origin"], "target": target.pos,
+				"source_id": flight["source_id"], "started": flight["started"], "progress": progress})
 	return views
 
 
@@ -3650,6 +3661,9 @@ func _execute_skill_transaction(request: Dictionary, automatic: bool = false, fl
 			# 事务已通过准备，使用定下的友敌目标或地面点；飞弹命中不驱动施法者。
 			var cast_point: Vector2 = prepared.get("impact", caster.pos)
 			_face_player_cast(caster, cast_point, true)
+			if formal_skill_sortie:
+				_cast_visuals[caster.id]["skill_effect"] = {"skill_id": request["expected_skill_id"],
+					"point": cast_point, "target_id": prepared["target_id"]}
 		_skill_transaction_pending["phase"] = "effects"
 		if prepared.has("commit_units"):
 			# 所有派生与最终值均已验证；只写标记过的单位，不暴露临时引用，也不在提交中通知。
