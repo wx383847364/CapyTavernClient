@@ -1,0 +1,16 @@
+[remap]
+
+importer="spine.atlas"
+type="SpineAtlasResource"
+uid="uid://6fb7acogec3m"
+path="res://.godot/imported/flame_burst.atlas-608b6a405400b3056292f17e269abd93.spatlas"
+
+[deps]
+
+source_file="res://assets/art/effects/battle/flame_burst/flame_burst.atlas"
+dest_files=["res://.godot/imported/flame_burst.atlas-608b6a405400b3056292f17e269abd93.spatlas"]
+
+[params]
+
+normal_map_prefix="n"
+specular_map_prefix="s"

@@ -149,11 +149,12 @@ func _ready() -> void:
 	_view.set("debug_spines", _spines_by_unit())
 	if not (BattleLaunch.autoplay and BattleLaunch.fast):
 		events.health_effect_applied.connect(_on_health_effect_applied)
-		# 双方共用现有短命中音，同一步内多单位受击只启动一次音轨。
-		_damage_impact_audio = AudioStreamPlayer.new()
-		_damage_impact_audio.stream = HitFeelPreviewStage.create_impact_sound(HitFeelPreviewStage.SOUND_PITCH["木击"])
-		_damage_impact_audio.volume_db = linear_to_db(0.42)
-		add_child(_damage_impact_audio)
+		# 无窗口加速回归快于音频混音线程，跳过命中音，避免退出时仍持有播放实例。
+		if DisplayServer.get_name() != "headless":
+			_damage_impact_audio = AudioStreamPlayer.new()
+			_damage_impact_audio.stream = HitFeelPreviewStage.create_impact_sound(HitFeelPreviewStage.SOUND_PITCH["木击"])
+			_damage_impact_audio.volume_db = linear_to_db(0.42)
+			add_child(_damage_impact_audio)
 		events.selection_changed.connect(_on_feedback_selection)
 		events.command_issued.connect(_on_move_order)
 	events.command_rejected.connect(_on_rejected)
@@ -507,16 +508,29 @@ func _on_debug_input_boundary() -> void:
 	_cancel_aim()
 
 
-## 实际扣血才通知双方受击，表现层按角色资源决定是否播放。
-func _on_spine_damage(_source_id: int, target_id: int, amount: float, _skill_id: String, _critical: bool, _hp_after: float) -> void:
+## 只为实际扣血生成命中素材；远程冰弹在抵达时播放，不能在施法帧提前播。
+func _on_spine_damage(source_id: int, target_id: int, amount: float, skill_id: String, _critical: bool, _hp_after: float) -> void:
 	var target: BattleSim.Unit = sim.units.get(target_id)
-	if not _leaving and amount > 0.0 and target != null:
-		_view.call("record_spine_reaction", target_id, "hit")
+	if _leaving or amount <= 0.0 or target == null:
+		return
+	_view.call("record_spine_reaction", target_id, "hit")
+	var source: BattleSim.Unit = sim.units.get(source_id)
+	if source == null or source.side != "ally":
+		return
+	var sprite_key := ""
+	if skill_id == "mage.frost.frostbolt":
+		sprite_key = "frost_hit"
+	elif source.kind in ["warrior", "rogue"]:
+		sprite_key = source.kind + "_hit"
+	if not sprite_key.is_empty():
+		_view.call("record_battle_hit", source_id, target_id, sprite_key, target.pos, skill_id.is_empty())
 
 
-## 普通场沿用技能施放事件；正式场从模拟步接实际起手与发射镜像。
-func _on_spine_cast(unit_id: int, _skill_id: String, _target_id: int, _cost: int, _cd_until: float) -> void:
+## 普通场的瞬发技能保留施法事件；读条技能的动作已在起手时播过。
+func _on_spine_cast(unit_id: int, skill_id: String, _target_id: int, _cost: int, _cd_until: float) -> void:
 	var unit: BattleSim.Unit = sim.units.get(unit_id)
+	if skill_id in ["arcane_bolt", "mage.frost.frostbolt", "mage.fire.fireball"]:
+		return
 	if not _leaving and not sim.formal_skill_sortie and unit != null and unit.side == "ally" and unit.alive:
 		_view.call("record_spine_reaction", unit_id, "cast")
 

@@ -1,0 +1,174 @@
+
+priest_ward.png
+size: 1888,409
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+atk03/dun_buff_s01/dun_buff_s01_020
+  rotate: false
+  xy: 1404, 4
+  size: 278, 200
+  orig: 800, 800
+  offset: 263, 317
+  index: -1
+atk03/dun_buff_s01/dun_buff_s01_022
+  rotate: false
+  xy: 845, 206
+  size: 278, 201
+  orig: 800, 800
+  offset: 263, 316
+  index: -1
+atk03/dun_buff_s01/dun_buff_s01_042
+  rotate: false
+  xy: 845, 206
+  size: 278, 201
+  orig: 800, 800
+  offset: 263, 316
+  index: -1
+atk03/dun_buff_s01/dun_buff_s01_023
+  rotate: false
+  xy: 1125, 206
+  size: 278, 201
+  orig: 800, 800
+  offset: 263, 316
+  index: -1
+atk03/dun_buff_s01/dun_buff_s01_041
+  rotate: false
+  xy: 1125, 206
+  size: 278, 201
+  orig: 800, 800
+  offset: 263, 316
+  index: -1
+atk03/dun_buff_s01/dun_buff_s01_024
+  rotate: false
+  xy: 1405, 206
+  size: 278, 201
+  orig: 800, 800
+  offset: 263, 316
+  index: -1
+atk03/dun_buff_s01/dun_buff_s01_040
+  rotate: false
+  xy: 1405, 206
+  size: 278, 201
+  orig: 800, 800
+  offset: 263, 316
+  index: -1
+atk03/dun_buff_s01/dun_buff_s01_025
+  rotate: true
+  xy: 1685, 129
+  size: 278, 201
+  orig: 800, 800
+  offset: 263, 316
+  index: -1
+atk03/dun_buff_s01/dun_buff_s01_039
+  rotate: true
+  xy: 1685, 129
+  size: 278, 201
+  orig: 800, 800
+  offset: 263, 316
+  index: -1
+atk03/dun_buff_s01/dun_buff_s01_026
+  rotate: false
+  xy: 564, 3
+  size: 278, 201
+  orig: 800, 800
+  offset: 263, 316
+  index: -1
+atk03/dun_buff_s01/dun_buff_s01_038
+  rotate: false
+  xy: 564, 3
+  size: 278, 201
+  orig: 800, 800
+  offset: 263, 316
+  index: -1
+atk03/dun_buff_s01/dun_buff_s01_027
+  rotate: false
+  xy: 2, 2
+  size: 278, 201
+  orig: 800, 800
+  offset: 263, 316
+  index: -1
+atk03/dun_buff_s01/dun_buff_s01_037
+  rotate: false
+  xy: 2, 2
+  size: 278, 201
+  orig: 800, 800
+  offset: 263, 316
+  index: -1
+atk03/dun_buff_s01/dun_buff_s01_028
+  rotate: false
+  xy: 282, 2
+  size: 278, 201
+  orig: 800, 800
+  offset: 263, 316
+  index: -1
+atk03/dun_buff_s01/dun_buff_s01_036
+  rotate: false
+  xy: 282, 2
+  size: 278, 201
+  orig: 800, 800
+  offset: 263, 316
+  index: -1
+atk03/dun_buff_s01/dun_buff_s01_029
+  rotate: false
+  xy: 844, 3
+  size: 278, 201
+  orig: 800, 800
+  offset: 263, 316
+  index: -1
+atk03/dun_buff_s01/dun_buff_s01_035
+  rotate: false
+  xy: 844, 3
+  size: 278, 201
+  orig: 800, 800
+  offset: 263, 316
+  index: -1
+atk03/dun_buff_s01/dun_buff_s01_030
+  rotate: false
+  xy: 564, 206
+  size: 279, 201
+  orig: 800, 800
+  offset: 262, 316
+  index: -1
+atk03/dun_buff_s01/dun_buff_s01_034
+  rotate: false
+  xy: 564, 206
+  size: 279, 201
+  orig: 800, 800
+  offset: 262, 316
+  index: -1
+atk03/dun_buff_s01/dun_buff_s01_031
+  rotate: false
+  xy: 2, 205
+  size: 279, 202
+  orig: 800, 800
+  offset: 262, 315
+  index: -1
+atk03/dun_buff_s01/dun_buff_s01_033
+  rotate: false
+  xy: 2, 205
+  size: 279, 202
+  orig: 800, 800
+  offset: 262, 315
+  index: -1
+atk03/dun_buff_s01/dun_buff_s01_032
+  rotate: false
+  xy: 283, 205
+  size: 279, 202
+  orig: 800, 800
+  offset: 262, 315
+  index: -1
+atk03/dun_buff_s01/dun_buff_s01_043
+  rotate: false
+  xy: 1124, 4
+  size: 278, 200
+  orig: 800, 800
+  offset: 263, 317
+  index: -1
+atk03/dun_buff_s01/dun_buff_s01_021
+  rotate: false
+  xy: 1124, 4
+  size: 278, 200
+  orig: 800, 800
+  offset: 263, 317
+  index: -1

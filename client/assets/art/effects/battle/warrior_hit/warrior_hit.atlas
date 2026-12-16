@@ -1,0 +1,48 @@
+
+warrior_hit.png
+size: 889,175
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+bianshen/bd/1_00013
+  rotate: false
+  xy: 179, 2
+  size: 171, 171
+  orig: 179, 182
+  offset: 4, 7
+  index: -1
+bianshen/bd/1_00014
+  rotate: false
+  xy: 2, 3
+  size: 175, 170
+  orig: 179, 182
+  offset: 4, 7
+  index: -1
+bianshen/bd/1_00015
+  rotate: false
+  xy: 352, 3
+  size: 170, 170
+  orig: 179, 182
+  offset: 4, 7
+  index: -1
+bianshen/bd/1_00017
+  rotate: false
+  xy: 524, 4
+  size: 169, 169
+  orig: 179, 182
+  offset: 5, 8
+  index: -1
+bianshen/bd/1_00019
+  rotate: false
+  xy: 695, 46
+  size: 126, 127
+  orig: 179, 182
+  offset: 26, 30
+  index: -1
+bianshen/bd/1_00023
+  rotate: true
+  xy: 823, 85
+  size: 88, 64
+  orig: 179, 182
+  offset: 70, 81
+  index: -1

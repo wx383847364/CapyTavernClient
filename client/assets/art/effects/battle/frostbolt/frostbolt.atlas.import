@@ -1,0 +1,16 @@
+[remap]
+
+importer="spine.atlas"
+type="SpineAtlasResource"
+uid="uid://uim1v0ekfup1"
+path="res://.godot/imported/frostbolt.atlas-31e79c9e40c1f53c8cacb3b561c29ddc.spatlas"
+
+[deps]
+
+source_file="res://assets/art/effects/battle/frostbolt/frostbolt.atlas"
+dest_files=["res://.godot/imported/frostbolt.atlas-31e79c9e40c1f53c8cacb3b561c29ddc.spatlas"]
+
+[params]
+
+normal_map_prefix="n"
+specular_map_prefix="s"

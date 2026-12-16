@@ -1,6 +1,8 @@
 extends SceneTree
 ## P1 战斗机制自检，默认无窗口；显式 --s1b6-window 为真实窗口取证，不能自动判视觉通过。运行：
-##   godot --headless --path client --script res://scripts/tests/battle_check.gd
+## 全新隔离副本先执行两次 godot --headless --path client --import。
+## 首次扫描注册 Spine 扩展，第二次导入图集和骨架，挥刀轨道断言依赖这些资源。
+##   godot --headless --path client --script res://scripts/tests/battle_check.gd -- --s1a-qa-root=<QA根> --s1a-fixture-dir=<QA根>/effect-fixtures-r3-<唯一后缀>
 ## 每条用例打印 PASS / FAIL；有失败时退出码 1。不改任何工程文件。
 ## 隔离副本参数：-- --s1a-only --s1a-qa-root=<QA根> --s1a-fixture-dir=<QA根>/effect-fixtures-r3-<唯一后缀>。
 ## 完整回归去掉 --s1a-only；两项目录参数必填，未通过目录检查时不写夹具。

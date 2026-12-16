@@ -1,0 +1,391 @@
+
+rogue_slash.png
+size: 2046,1926
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+texiaosucai/大招/tb_shifa_01_s/tb_shifa_01_s_000
+  rotate: true
+  xy: 63, 1898
+  size: 26, 43
+  orig: 1000, 1000
+  offset: 551, 362
+  index: -1
+texiaosucai/大招/tb_shifa_01_s/tb_shifa_01_s_001
+  rotate: false
+  xy: 108, 1885
+  size: 51, 39
+  orig: 1000, 1000
+  offset: 504, 397
+  index: -1
+texiaosucai/大招/tb_shifa_01_s/tb_shifa_01_s_002
+  rotate: false
+  xy: 841, 1863
+  size: 105, 61
+  orig: 1000, 1000
+  offset: 454, 391
+  index: -1
+texiaosucai/大招/tb_shifa_01_s/tb_shifa_01_s_003
+  rotate: false
+  xy: 298, 1880
+  size: 215, 44
+  orig: 1000, 1000
+  offset: 414, 412
+  index: -1
+texiaosucai/大招/tb_shifa_01_s/tb_shifa_01_s_004
+  rotate: false
+  xy: 2, 1748
+  size: 269, 132
+  orig: 1000, 1000
+  offset: 369, 376
+  index: -1
+texiaosucai/大招/tb_shifa_01_s/tb_shifa_01_s_005
+  rotate: false
+  xy: 1436, 1631
+  size: 278, 175
+  orig: 1000, 1000
+  offset: 370, 338
+  index: -1
+texiaosucai/大招/tb_shifa_01_s/tb_shifa_01_s_006
+  rotate: false
+  xy: 1734, 1169
+  size: 278, 253
+  orig: 1000, 1000
+  offset: 370, 290
+  index: -1
+texiaosucai/大招/tb_shifa_01_s/tb_shifa_01_s_007
+  rotate: true
+  xy: 1707, 898
+  size: 269, 295
+  orig: 1000, 1000
+  offset: 379, 291
+  index: -1
+texiaosucai/大招/tb_shifa_01_s/tb_shifa_01_s_008
+  rotate: true
+  xy: 1398, 924
+  size: 264, 307
+  orig: 1000, 1000
+  offset: 379, 294
+  index: -1
+texiaosucai/大招/tb_shifa_01_s/tb_shifa_01_s_009
+  rotate: true
+  xy: 830, 1001
+  size: 260, 298
+  orig: 1000, 1000
+  offset: 371, 303
+  index: -1
+texiaosucai/大招/tb_shifa_01_s/tb_shifa_01_s_010
+  rotate: false
+  xy: 1130, 959
+  size: 266, 261
+  orig: 1000, 1000
+  offset: 372, 333
+  index: -1
+texiaosucai/大招/tb_shifa_01_s/tb_shifa_01_s_011
+  rotate: false
+  xy: 1450, 1190
+  size: 282, 232
+  orig: 1000, 1000
+  offset: 371, 346
+  index: -1
+texiaosucai/大招/tb_shifa_01_s/tb_shifa_01_s_012
+  rotate: false
+  xy: 1161, 1222
+  size: 287, 208
+  orig: 1000, 1000
+  offset: 371, 346
+  index: -1
+texiaosucai/大招/tb_shifa_01_s/tb_shifa_01_s_013
+  rotate: false
+  xy: 1424, 1432
+  size: 281, 197
+  orig: 1000, 1000
+  offset: 378, 346
+  index: -1
+texiaosucai/大招/tb_shifa_01_s/tb_shifa_01_s_014
+  rotate: false
+  xy: 244, 1320
+  size: 276, 215
+  orig: 1000, 1000
+  offset: 383, 346
+  index: -1
+texiaosucai/大招/tb_shifa_01_s/tb_shifa_01_s_015
+  rotate: false
+  xy: 898, 1689
+  size: 233, 167
+  orig: 1000, 1000
+  offset: 425, 408
+  index: -1
+texiaosucai/大招/tb_shifa_01_s/tb_shifa_01_s_016
+  rotate: false
+  xy: 486, 1725
+  size: 226, 150
+  orig: 1000, 1000
+  offset: 427, 439
+  index: -1
+texiaosucai/大招/tb_shifa_01_s/tb_shifa_01_s_017
+  rotate: false
+  xy: 273, 1730
+  size: 211, 148
+  orig: 1000, 1000
+  offset: 429, 451
+  index: -1
+texiaosucai/大招/tb_shifa_01_s/tb_shifa_01_s_018
+  rotate: true
+  xy: 1249, 1825
+  size: 99, 140
+  orig: 1000, 1000
+  offset: 528, 465
+  index: -1
+texiaosucai/大招/tb_shifa_01_s/tb_shifa_01_s_019
+  rotate: true
+  xy: 1598, 1808
+  size: 116, 132
+  orig: 1000, 1000
+  offset: 511, 479
+  index: -1
+texiaosucai/大招/tb_shifa_01_s/tb_shifa_01_s_020
+  rotate: true
+  xy: 161, 1883
+  size: 41, 62
+  orig: 1000, 1000
+  offset: 585, 488
+  index: -1
+texiaosucai/大招/tb_shifa_01_s/tb_shifa_01_s_021
+  rotate: true
+  xy: 726, 1875
+  size: 49, 56
+  orig: 1000, 1000
+  offset: 570, 503
+  index: -1
+texiaosucai/大招/tb_shifa_01_s/tb_shifa_01_s_022
+  rotate: false
+  xy: 784, 1873
+  size: 55, 51
+  orig: 1000, 1000
+  offset: 553, 515
+  index: -1
+texiaosucai/大招/tb_shifa_01_s/tb_shifa_01_s_023
+  rotate: false
+  xy: 659, 1877
+  size: 65, 47
+  orig: 1000, 1000
+  offset: 531, 525
+  index: -1
+texiaosucai/大招/tb_shifa_01_s/tb_shifa_01_s_024
+  rotate: false
+  xy: 225, 1882
+  size: 71, 42
+  orig: 1000, 1000
+  offset: 510, 535
+  index: -1
+texiaosucai/大招/tb_shifa_02_s/tb_shifa_02_s_016
+  rotate: false
+  xy: 475, 105
+  size: 536, 475
+  orig: 1000, 1000
+  offset: 218, 384
+  index: -1
+texiaosucai/大招/tb_shifa_02_s/tb_shifa_02_s_018
+  rotate: false
+  xy: 1013, 2
+  size: 569, 483
+  orig: 1000, 1000
+  offset: 221, 371
+  index: -1
+texiaosucai/大招/tb_shifa_02_s/tb_shifa_02_s_021
+  rotate: false
+  xy: 2, 190
+  size: 471, 464
+  orig: 1000, 1000
+  offset: 300, 401
+  index: -1
+texiaosucai/大招/tb_shifa_02_s/tb_shifa_02_s_022
+  rotate: true
+  xy: 856, 582
+  size: 375, 413
+  orig: 1000, 1000
+  offset: 329, 441
+  index: -1
+texiaosucai/大招/tb_shifa_02_s/tb_shifa_02_s_023
+  rotate: true
+  xy: 1271, 487
+  size: 435, 421
+  orig: 1000, 1000
+  offset: 311, 417
+  index: -1
+texiaosucai/大招/tb_shifa_02_s/tb_shifa_02_s_024
+  rotate: false
+  xy: 438, 656
+  size: 416, 343
+  orig: 1000, 1000
+  offset: 309, 453
+  index: -1
+texiaosucai/大招/tb_shifa_02_s/tb_shifa_02_s_025
+  rotate: false
+  xy: 2, 786
+  size: 434, 265
+  orig: 1000, 1000
+  offset: 312, 506
+  index: -1
+texiaosucai/大招/tb_shifa_02_s/tb_shifa_02_s_026
+  rotate: false
+  xy: 383, 1053
+  size: 445, 248
+  orig: 1000, 1000
+  offset: 307, 504
+  index: -1
+texiaosucai/大招/tb_shifa_02_s/tb_shifa_02_s_027
+  rotate: false
+  xy: 2, 1072
+  size: 379, 246
+  orig: 1000, 1000
+  offset: 347, 504
+  index: -1
+texiaosucai/大招/tb_shifa_03_s/tb_shifa_03_s_032
+  rotate: false
+  xy: 1893, 1798
+  size: 144, 126
+  orig: 1000, 1000
+  offset: 370, 462
+  index: -1
+texiaosucai/大招/tb_shifa_03_s/tb_shifa_03_s_033
+  rotate: false
+  xy: 1133, 1651
+  size: 301, 166
+  orig: 1000, 1000
+  offset: 373, 430
+  index: -1
+texiaosucai/大招/tb_shifa_03_s/tb_shifa_03_s_034
+  rotate: false
+  xy: 1095, 1459
+  size: 327, 190
+  orig: 1000, 1000
+  offset: 373, 403
+  index: -1
+texiaosucai/大招/tb_shifa_03_s/tb_shifa_03_s_035
+  rotate: false
+  xy: 522, 1303
+  size: 338, 192
+  orig: 1000, 1000
+  offset: 373, 398
+  index: -1
+texiaosucai/大招/tb_shifa_03_s/tb_shifa_03_s_036
+  rotate: false
+  xy: 1707, 1424
+  size: 337, 191
+  orig: 1000, 1000
+  offset: 385, 396
+  index: -1
+texiaosucai/大招/tb_shifa_03_s/tb_shifa_03_s_037
+  rotate: false
+  xy: 862, 1263
+  size: 297, 194
+  orig: 1000, 1000
+  offset: 436, 399
+  index: -1
+texiaosucai/大招/tb_shifa_03_s/tb_shifa_03_s_038
+  rotate: false
+  xy: 815, 1497
+  size: 278, 190
+  orig: 1000, 1000
+  offset: 461, 405
+  index: -1
+texiaosucai/大招/tb_shifa_03_s/tb_shifa_03_s_039
+  rotate: false
+  xy: 532, 1512
+  size: 281, 188
+  orig: 1000, 1000
+  offset: 464, 409
+  index: -1
+texiaosucai/大招/tb_shifa_03_s/tb_shifa_03_s_040
+  rotate: false
+  xy: 248, 1537
+  size: 282, 186
+  orig: 1000, 1000
+  offset: 469, 407
+  index: -1
+texiaosucai/大招/tb_shifa_03_s/tb_shifa_03_s_041
+  rotate: false
+  xy: 1716, 1617
+  size: 275, 179
+  orig: 1000, 1000
+  offset: 477, 411
+  index: -1
+texiaosucai/大招/tb_shifa_03_s/tb_shifa_03_s_042
+  rotate: true
+  xy: 1136, 1850
+  size: 74, 111
+  orig: 1000, 1000
+  offset: 482, 413
+  index: -1
+texiaosucai/大招/tb_shifa_03_s/tb_shifa_03_s_043
+  rotate: true
+  xy: 1046, 1858
+  size: 66, 88
+  orig: 1000, 1000
+  offset: 483, 417
+  index: -1
+texiaosucai/大招/tb_shifa_03_s/tb_shifa_03_s_044
+  rotate: false
+  xy: 2, 1923
+  size: 1, 1
+  orig: 1, 1
+  offset: 0, 0
+  index: -1
+texiaosucai/普攻/tb_shifa_p/tb_shifa_p_008
+  rotate: false
+  xy: 515, 1878
+  size: 142, 46
+  orig: 816, 1440
+  offset: 71, 638
+  index: -1
+texiaosucai/普攻/tb_shifa_p/tb_shifa_p_009
+  rotate: false
+  xy: 1391, 1819
+  size: 205, 105
+  orig: 816, 1440
+  offset: 72, 618
+  index: -1
+texiaosucai/普攻/tb_shifa_p/tb_shifa_p_010
+  rotate: false
+  xy: 2, 1564
+  size: 244, 182
+  orig: 816, 1440
+  offset: 72, 619
+  index: -1
+texiaosucai/普攻/tb_shifa_p/tb_shifa_p_011
+  rotate: false
+  xy: 2, 1364
+  size: 240, 198
+  orig: 816, 1440
+  offset: 81, 622
+  index: -1
+texiaosucai/普攻/tb_shifa_p/tb_shifa_p_012
+  rotate: true
+  xy: 714, 1702
+  size: 159, 182
+  orig: 816, 1440
+  offset: 162, 641
+  index: -1
+texiaosucai/普攻/tb_shifa_p/tb_shifa_p_013
+  rotate: true
+  xy: 1732, 1800
+  size: 124, 159
+  orig: 816, 1440
+  offset: 195, 664
+  index: -1
+texiaosucai/普攻/tb_shifa_p/tb_shifa_p_014
+  rotate: false
+  xy: 948, 1863
+  size: 96, 61
+  orig: 816, 1440
+  offset: 204, 758
+  index: -1
+texiaosucai/普攻/tb_shifa_p/tb_shifa_p_015
+  rotate: false
+  xy: 5, 1906
+  size: 56, 18
+  orig: 816, 1440
+  offset: 204, 795
+  index: -1

@@ -1,0 +1,16 @@
+[remap]
+
+importer="spine.atlas"
+type="SpineAtlasResource"
+uid="uid://bg2uioopusplm"
+path="res://.godot/imported/fireball.atlas-da813041ee5ff882762db701bc9c4d87.spatlas"
+
+[deps]
+
+source_file="res://assets/art/effects/battle/fireball/fireball.atlas"
+dest_files=["res://.godot/imported/fireball.atlas-da813041ee5ff882762db701bc9c4d87.spatlas"]
+
+[params]
+
+normal_map_prefix="n"
+specular_map_prefix="s"

@@ -1,0 +1,16 @@
+[remap]
+
+importer="spine.atlas"
+type="SpineAtlasResource"
+uid="uid://bs3s4173mvfrl"
+path="res://.godot/imported/priest_ward.atlas-eccbe72d51cd44f70bcd99f3f22e0fe9.spatlas"
+
+[deps]
+
+source_file="res://assets/art/effects/battle/priest_ward/priest_ward.atlas"
+dest_files=["res://.godot/imported/priest_ward.atlas-eccbe72d51cd44f70bcd99f3f22e0fe9.spatlas"]
+
+[params]
+
+normal_map_prefix="n"
+specular_map_prefix="s"

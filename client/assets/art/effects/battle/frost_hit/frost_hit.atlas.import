@@ -1,0 +1,16 @@
+[remap]
+
+importer="spine.atlas"
+type="SpineAtlasResource"
+uid="uid://ljb10hwt1hm4"
+path="res://.godot/imported/frost_hit.atlas-980ac11b657fc82741b1442a4b542eb1.spatlas"
+
+[deps]
+
+source_file="res://assets/art/effects/battle/frost_hit/frost_hit.atlas"
+dest_files=["res://.godot/imported/frost_hit.atlas-980ac11b657fc82741b1442a4b542eb1.spatlas"]
+
+[params]
+
+normal_map_prefix="n"
+specular_map_prefix="s"
