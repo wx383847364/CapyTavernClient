@@ -1,0 +1,74 @@
+﻿类别,键,内容
+formulas,level_base,base + delta * (level - 1) * numerator / denominator
+formulas,stat,"max(0, (base + flat) * max(0, 1 + percent))"
+formulas,power,"max(0, 20 + flat + 2 * primary + 0.5 * secondary)"
+formulas,hp,"max(1, (base_hp + 10 * stamina + flat) * max(0, 1 + percent))"
+formulas,item_rating,"k * min(q, split) + max(0, q - split)"
+formulas,curve,"max(0,r) / (1000 + max(0,r))"
+formulas,accuracy,1 + 0.25 * (precision - evasion) / (precision + evasion + 1000)
+formulas,crit,"1 + (0.05 + 0.45 * curve) * min(1.5,max(0,0.5 + bonus))"
+formulas,haste,0.30 * curve
+formulas,mastery,1 + mastery_factor * curve
+formulas,penetration,0.35 * curve
+formulas,regen,"max(0, ((base_per_s + min(spirit,spirit_break) * spirit_first + max(0,spirit-spirit_break) * spirit_excess) * regen_factor * (1+0.5*haste) + flat) * (1+percent))"
+formulas,auto_interval,"interval_s / max(0.25, 1 + haste + bonus)"
+formulas,gcd,"max(0.75, 1 / (1+haste))"
+formulas,cooldown,"max(base * 0.60, base * (1 + percent) + flat)"
+formulas,cost,"max(base * 0.50, base * (1 + percent) + flat)"
+formulas,multi_cost,"base + extra * min(secondary_count, cap)"
+formulas,defense,"max(0, defense - shred) * (1 - penetration)"
+formulas,mitigation,1000 / (1000 + effective_defense)
+formulas,active,"1 - min(0.60,max(0,strongest))"
+formulas,conditional,"1 - min(0.30,max(0,strongest))"
+formulas,base_amount,flat + coefficient * power
+formulas,source,"base_amount * (1+max(-0.60,G)) * (1+K) * mastery * (1+T) * crit * accuracy"
+formulas,pre_equipment,source * (1+V) * mitigation * active
+formulas,first_part,"min(pre_equipment,(shield + max(0,hp - threshold)) / before)"
+formulas,pre_shield,first_part * before + (pre_equipment - first_part) * after
+formulas,absorbed,"min(shield,pre_shield)"
+formulas,health_damage,"min(hp,max(0,pre_shield-absorbed))"
+formulas,healing,"base_amount * max(0,1+bonus) * mastery * crit"
+formulas,effective_heal,"min(healing,max(0,hp_cap-hp))"
+formulas,shield_amount,"base_amount * max(0,1+bonus) * mastery"
+formulas,wound,"min(0.40 * initial_hp, wound + health_damage * 0.02)"
+formulas,damage_threat,health_damage * damage_threat_factor * skill_factor
+formulas,heal_threat,effective_heal * 0.20 / enemy_count
+rules,precision,float64
+rules,slot_order,"[""Q"", ""W"", ""E"", ""R""]"
+rules,zero_cost_stays_zero,true
+rules,zero_enemy_heal_threat,0
+rules,dead_target_heal,0
+rules,first_auto_after_full_interval,true
+rules,haste_affects_independent_cd,false
+rules,disabled_multiplier,1
+rules,damage_groups,"[""G"", ""K"", ""T"", ""V""]"
+rules,within_group,sum_after_dedup
+rules,same_team_buff_or_vulnerability,strongest
+rules,snapshot,source_on_apply_target_on_tick
+rules,shield_order,"[""special"", ""regular""]"
+rules,regular_shield_replace,strictly_stronger
+rules,same_conditional_reduction,strongest
+rules,min_move_speed_factor,0.25
+rules,boss_slow_factor,0.5
+talent_contract,version,1
+talent_contract,scope,owner
+talent_contract,window_interval,"[start,end)"
+talent_contract,refresh,replace_not_stack
+talent_contract,consume,successful_eligible_event_only
+talent_contract,grouping,add_per_skill_effect_stat
+talent_contract,snapshot,source_on_apply_except_tick_conditions
+talent_contract,derived_events_trigger,false
+talent_contract,resource_refund_cap,missing_resource
+talent_contract,same_tier,exclusive
+talent_contract,validate_before_apply,true
+talent_rules,first_point_level,2
+talent_rules,points_every_levels,1
+talent_rules,bonus_points_at_max_level,1
+talent_rules,max_points,20
+talent_rules,max_rank_per_tier,5
+talent_rules,points_per_rank,1
+talent_rules,exclusive_per_tier,true
+talent_rules,unlock_levels_by_tier,"[2, 5, 8, 11, 14, 17]"
+talent_rules,tier_prerequisite,false
+talent_rules,allow_unspent,true
+talent_rules,rank_zero_disables_all,true

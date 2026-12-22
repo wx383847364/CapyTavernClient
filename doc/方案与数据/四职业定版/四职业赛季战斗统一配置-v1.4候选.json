@@ -1,0 +1,4905 @@
+{
+  "version": "1.4",
+  "status": "CANDIDATE_TALENT_ROUND_1",
+  "character_growth": {
+    "starting_level": 1,
+    "max_level": 20,
+    "stat_growth_multiplier": {
+      "numerator": 59,
+      "denominator": 19
+    },
+    "story_first_clear_levels": [
+      2,
+      4,
+      6,
+      8,
+      10,
+      12,
+      14,
+      17,
+      20
+    ]
+  },
+  "talent_rules": {
+    "first_point_level": 2,
+    "points_every_levels": 1,
+    "bonus_points_at_max_level": 1,
+    "max_points": 20,
+    "max_rank_per_tier": 5,
+    "points_per_rank": 1,
+    "exclusive_per_tier": true,
+    "unlock_levels_by_tier": [
+      2,
+      5,
+      8,
+      11,
+      14,
+      17
+    ],
+    "tier_prerequisite": false,
+    "allow_unspent": true,
+    "rank_zero_disables_all": true
+  },
+  "classes": {
+    "warrior": {
+      "name": "战士",
+      "primary": "strength",
+      "secondary": "agility",
+      "level_one": {
+        "strength": 20,
+        "agility": 8,
+        "stamina": 24,
+        "intellect": 4,
+        "spirit": 6,
+        "base_hp": 120,
+        "armor": 30,
+        "resistance": 10
+      },
+      "growth_before_scaling": {
+        "strength": 3,
+        "agility": 0.6,
+        "stamina": 3.4,
+        "intellect": 0.2,
+        "spirit": 0.3,
+        "base_hp": 8,
+        "armor": 4,
+        "resistance": 1
+      },
+      "resource": "RAGE"
+    },
+    "rogue": {
+      "name": "盗贼",
+      "primary": "agility",
+      "secondary": "strength",
+      "level_one": {
+        "strength": 8,
+        "agility": 22,
+        "stamina": 18,
+        "intellect": 6,
+        "spirit": 6,
+        "base_hp": 100,
+        "armor": 18,
+        "resistance": 10
+      },
+      "growth_before_scaling": {
+        "strength": 0.6,
+        "agility": 3.2,
+        "stamina": 2.6,
+        "intellect": 0.3,
+        "spirit": 0.3,
+        "base_hp": 6,
+        "armor": 2.5,
+        "resistance": 1
+      },
+      "resource": "ENERGY"
+    },
+    "mage": {
+      "name": "法师",
+      "primary": "intellect",
+      "secondary": "spirit",
+      "level_one": {
+        "strength": 4,
+        "agility": 6,
+        "stamina": 14,
+        "intellect": 24,
+        "spirit": 12,
+        "base_hp": 80,
+        "armor": 8,
+        "resistance": 20
+      },
+      "growth_before_scaling": {
+        "strength": 0.2,
+        "agility": 0.3,
+        "stamina": 2,
+        "intellect": 3.6,
+        "spirit": 1,
+        "base_hp": 5,
+        "armor": 1,
+        "resistance": 2
+      },
+      "resource": "MANA"
+    },
+    "priest": {
+      "name": "牧师",
+      "primary": "spirit",
+      "secondary": "intellect",
+      "level_one": {
+        "strength": 5,
+        "agility": 6,
+        "stamina": 18,
+        "intellect": 18,
+        "spirit": 24,
+        "base_hp": 100,
+        "armor": 12,
+        "resistance": 20
+      },
+      "growth_before_scaling": {
+        "strength": 0.2,
+        "agility": 0.3,
+        "stamina": 2.4,
+        "intellect": 2.4,
+        "spirit": 3,
+        "base_hp": 6,
+        "armor": 1.5,
+        "resistance": 2
+      },
+      "resource": "MANA"
+    }
+  },
+  "specializations": {
+    "mage.fire": {
+      "name": "火焰",
+      "class_id": "mage",
+      "mastery_factor": 0.45,
+      "auto": {
+        "interval_s": 2,
+        "range_m": 8,
+        "enemy": {
+          "kind": "MAGIC_DAMAGE",
+          "power_coeff": 0.55,
+          "uses_stable_crit": true,
+          "uses_mastery": false
+        }
+      },
+      "regen_factor": 0.25,
+      "damage_threat_factor": 1
+    },
+    "mage.frost": {
+      "name": "寒冰",
+      "class_id": "mage",
+      "mastery_factor": 0.45,
+      "auto": {
+        "interval_s": 2,
+        "range_m": 8,
+        "enemy": {
+          "kind": "MAGIC_DAMAGE",
+          "power_coeff": 0.55,
+          "uses_stable_crit": true,
+          "uses_mastery": false
+        }
+      },
+      "regen_factor": 1,
+      "damage_threat_factor": 1
+    },
+    "warrior.guardian": {
+      "name": "守护",
+      "class_id": "warrior",
+      "mastery_factor": 0.4,
+      "auto": {
+        "interval_s": 2,
+        "range_m": 1.8,
+        "enemy": {
+          "kind": "PHYSICAL_DAMAGE",
+          "power_coeff": 0.65,
+          "uses_stable_crit": true,
+          "uses_mastery": false
+        }
+      },
+      "regen_factor": 1,
+      "damage_threat_factor": 3
+    },
+    "warrior.berserker": {
+      "name": "狂战",
+      "class_id": "warrior",
+      "mastery_factor": 0.5,
+      "auto": {
+        "interval_s": 2,
+        "range_m": 1.8,
+        "enemy": {
+          "kind": "PHYSICAL_DAMAGE",
+          "power_coeff": 0.75,
+          "uses_stable_crit": true,
+          "uses_mastery": false
+        }
+      },
+      "regen_factor": 1,
+      "damage_threat_factor": 1
+    },
+    "rogue.assassination": {
+      "name": "刺杀",
+      "class_id": "rogue",
+      "mastery_factor": 0.6,
+      "auto": {
+        "interval_s": 1.4,
+        "range_m": 1.8,
+        "enemy": {
+          "kind": "PHYSICAL_DAMAGE",
+          "power_coeff": 0.45,
+          "uses_stable_crit": true,
+          "uses_mastery": false
+        }
+      },
+      "regen_factor": 1,
+      "damage_threat_factor": 1
+    },
+    "rogue.trickery": {
+      "name": "诡术",
+      "class_id": "rogue",
+      "mastery_factor": 0.5,
+      "auto": {
+        "interval_s": 1.4,
+        "range_m": 1.8,
+        "enemy": {
+          "kind": "PHYSICAL_DAMAGE",
+          "power_coeff": 0.45,
+          "uses_stable_crit": true,
+          "uses_mastery": false
+        }
+      },
+      "regen_factor": 1,
+      "damage_threat_factor": 1
+    },
+    "priest.holy": {
+      "name": "神圣",
+      "class_id": "priest",
+      "mastery_factor": 0.45,
+      "auto": {
+        "interval_s": 2,
+        "range_m": 8,
+        "enemy": {
+          "kind": "MAGIC_DAMAGE",
+          "power_coeff": 0.4,
+          "uses_stable_crit": true,
+          "uses_mastery": false
+        },
+        "ally": {
+          "kind": "HEAL",
+          "power_coeff": 0.2,
+          "uses_stable_crit": true,
+          "uses_mastery": false
+        },
+        "shared_timer": true
+      },
+      "regen_factor": 1,
+      "damage_threat_factor": 1
+    },
+    "priest.discipline": {
+      "name": "戒律",
+      "class_id": "priest",
+      "mastery_factor": 0.45,
+      "auto": {
+        "interval_s": 2,
+        "range_m": 8,
+        "enemy": {
+          "kind": "MAGIC_DAMAGE",
+          "power_coeff": 0.4,
+          "uses_stable_crit": true,
+          "uses_mastery": false
+        },
+        "ally": {
+          "kind": "HEAL",
+          "power_coeff": 0.2,
+          "uses_stable_crit": true,
+          "uses_mastery": false
+        },
+        "shared_timer": true
+      },
+      "regen_factor": 1,
+      "damage_threat_factor": 1
+    }
+  },
+  "resource_rules": {
+    "warrior": {
+      "cap": 100,
+      "start": 40,
+      "on_auto_hit": 10,
+      "base_per_s": 0,
+      "spirit_break": 150,
+      "spirit_first": 0,
+      "spirit_excess": 0
+    },
+    "rogue": {
+      "cap": 100,
+      "start": 100,
+      "on_auto_hit": 0,
+      "base_per_s": 8,
+      "spirit_break": 150,
+      "spirit_first": 0,
+      "spirit_excess": 0
+    },
+    "mage": {
+      "cap": 100,
+      "start": 100,
+      "on_auto_hit": 0,
+      "base_per_s": 3,
+      "spirit_break": 150,
+      "spirit_first": 0.035,
+      "spirit_excess": 0.035
+    },
+    "priest": {
+      "cap": 100,
+      "start": 100,
+      "on_auto_hit": 0,
+      "base_per_s": 2,
+      "spirit_break": 150,
+      "spirit_first": 0.018,
+      "spirit_excess": 0.003
+    }
+  },
+  "spec_loadouts": [
+    {
+      "spec_id": "mage.fire",
+      "slots": [
+        "mage.fire.fireball",
+        "mage.fire.flame_burst",
+        "mage.fire.blink",
+        "mage.fire.evocation"
+      ]
+    },
+    {
+      "spec_id": "mage.frost",
+      "slots": [
+        "mage.frost.frostbolt",
+        "mage.frost.frost_ring",
+        "mage.frost.ice_armor",
+        "mage.frost.blizzard"
+      ]
+    },
+    {
+      "spec_id": "warrior.guardian",
+      "slots": [
+        "warrior.guardian.shield_bash",
+        "warrior.guardian.taunting_guard",
+        "warrior.guardian.whirlwind_guard",
+        "warrior.guardian.build_rage"
+      ]
+    },
+    {
+      "spec_id": "warrior.berserker",
+      "slots": [
+        "warrior.berserker.rage_slash",
+        "warrior.berserker.frenzy",
+        "warrior.berserker.sweep",
+        "warrior.berserker.war_cry"
+      ]
+    },
+    {
+      "spec_id": "rogue.assassination",
+      "slots": [
+        "rogue.assassination.poison_blade",
+        "rogue.assassination.killing_blow",
+        "rogue.assassination.smoke_screen",
+        "rogue.assassination.rapid_assault"
+      ]
+    },
+    {
+      "spec_id": "rogue.trickery",
+      "slots": [
+        "rogue.trickery.spellbreak_thrust",
+        "rogue.trickery.quick_stab",
+        "rogue.trickery.hampering_knife",
+        "rogue.trickery.recover_energy"
+      ]
+    },
+    {
+      "spec_id": "priest.holy",
+      "slots": [
+        "priest.holy.greater_heal",
+        "priest.holy.prayer_of_healing",
+        "priest.holy.protection",
+        "priest.holy.meditation"
+      ]
+    },
+    {
+      "spec_id": "priest.discipline",
+      "slots": [
+        "priest.discipline.smite",
+        "priest.discipline.power_word_shield",
+        "priest.discipline.penance",
+        "priest.discipline.focused_meditation"
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "skill_id": "mage.fire.fireball",
+      "spec_id": "mage.fire",
+      "name": "火球",
+      "icon": null,
+      "target_kind": "ENEMY",
+      "cast_range_m": 8,
+      "cooldown_s": 3,
+      "effects": [
+        {
+          "kind": "MAGIC_DAMAGE",
+          "selector": "PRIMARY",
+          "power_coeff": 1.1,
+          "flat_amount": 0,
+          "radius_m": 0,
+          "duration_s": 0,
+          "uses_stable_crit": true,
+          "uses_mastery": false
+        },
+        {
+          "kind": "PERIODIC_MAGIC_DAMAGE",
+          "selector": "PRIMARY",
+          "power_coeff": 0.24,
+          "flat_amount": 0,
+          "radius_m": 0,
+          "duration_s": 6,
+          "uses_stable_crit": false,
+          "uses_mastery": true,
+          "tick_interval_s": 2
+        }
+      ],
+      "resource_kind": "MANA",
+      "resource_cost": 19
+    },
+    {
+      "skill_id": "mage.fire.flame_burst",
+      "spec_id": "mage.fire",
+      "name": "烈焰爆破",
+      "icon": null,
+      "target_kind": "ENEMY",
+      "cast_range_m": 8,
+      "extra_mana_per_secondary_target": 25,
+      "extra_mana_secondary_target_cap": 2,
+      "cooldown_s": 8,
+      "effects": [
+        {
+          "kind": "MAGIC_DAMAGE",
+          "selector": "ENEMIES_AROUND_PRIMARY",
+          "power_coeff": 1.2,
+          "primary_amount_multiplier": 0.15,
+          "secondary_amount_multiplier": 1.3,
+          "flat_amount": 0,
+          "radius_m": 2,
+          "duration_s": 0,
+          "uses_stable_crit": true,
+          "uses_mastery": false
+        },
+        {
+          "kind": "PERIODIC_MAGIC_DAMAGE",
+          "selector": "ENEMIES_AROUND_PRIMARY",
+          "power_coeff": 0.2,
+          "primary_amount_multiplier": 0.15,
+          "secondary_amount_multiplier": 1.3,
+          "flat_amount": 0,
+          "radius_m": 2,
+          "duration_s": 6,
+          "uses_stable_crit": false,
+          "uses_mastery": true,
+          "tick_interval_s": 2
+        }
+      ],
+      "resource_kind": "MANA",
+      "resource_cost": 25
+    },
+    {
+      "skill_id": "mage.fire.blink",
+      "spec_id": "mage.fire",
+      "name": "闪现",
+      "icon": null,
+      "target_kind": "GROUND",
+      "cast_range_m": 5,
+      "cooldown_s": 16,
+      "effects": [
+        {
+          "kind": "BLINK",
+          "selector": "CASTER_TO_GROUND",
+          "power_coeff": 0,
+          "flat_amount": 0,
+          "radius_m": 0,
+          "duration_s": 0,
+          "uses_stable_crit": false,
+          "uses_mastery": false
+        }
+      ],
+      "resource_kind": "MANA",
+      "resource_cost": 15
+    },
+    {
+      "skill_id": "mage.fire.evocation",
+      "spec_id": "mage.fire",
+      "name": "唤醒",
+      "icon": null,
+      "target_kind": "SELF",
+      "cast_range_m": 0,
+      "cooldown_s": 20,
+      "effects": [
+        {
+          "kind": "RESTORE_MANA",
+          "selector": "SELF",
+          "power_coeff": 0,
+          "flat_amount": 35,
+          "radius_m": 0,
+          "duration_s": 0,
+          "uses_stable_crit": false,
+          "uses_mastery": false
+        }
+      ],
+      "resource_kind": "MANA",
+      "resource_cost": 0
+    },
+    {
+      "skill_id": "mage.frost.frostbolt",
+      "spec_id": "mage.frost",
+      "name": "寒冰箭",
+      "icon": null,
+      "target_kind": "ENEMY",
+      "cast_range_m": 8,
+      "cooldown_s": 3,
+      "effects": [
+        {
+          "kind": "MAGIC_DAMAGE",
+          "selector": "PRIMARY",
+          "power_coeff": 1.35,
+          "flat_amount": 0,
+          "radius_m": 0,
+          "duration_s": 0,
+          "uses_stable_crit": true,
+          "uses_mastery": true
+        },
+        {
+          "kind": "MOVE_SLOW",
+          "selector": "PRIMARY",
+          "power_coeff": 0,
+          "flat_amount": 0,
+          "radius_m": 0,
+          "duration_s": 3,
+          "uses_stable_crit": false,
+          "uses_mastery": false,
+          "ratio": 0.25
+        }
+      ],
+      "resource_kind": "MANA",
+      "resource_cost": 15
+    },
+    {
+      "skill_id": "mage.frost.frost_ring",
+      "spec_id": "mage.frost",
+      "name": "霜环",
+      "icon": null,
+      "target_kind": "SELF",
+      "cast_range_m": 0,
+      "cooldown_s": 10,
+      "effects": [
+        {
+          "kind": "MAGIC_DAMAGE",
+          "selector": "ENEMIES_AROUND_SELF",
+          "power_coeff": 0.9,
+          "flat_amount": 0,
+          "radius_m": 2.5,
+          "duration_s": 0,
+          "uses_stable_crit": true,
+          "uses_mastery": true
+        },
+        {
+          "kind": "MOVE_SLOW",
+          "selector": "ENEMIES_AROUND_SELF",
+          "power_coeff": 0,
+          "flat_amount": 0,
+          "radius_m": 2.5,
+          "duration_s": 4,
+          "uses_stable_crit": false,
+          "uses_mastery": false,
+          "ratio": 0.4
+        }
+      ],
+      "resource_kind": "MANA",
+      "resource_cost": 20
+    },
+    {
+      "skill_id": "mage.frost.ice_armor",
+      "spec_id": "mage.frost",
+      "name": "冰甲",
+      "icon": null,
+      "target_kind": "SELF",
+      "cast_range_m": 0,
+      "cooldown_s": 16,
+      "effects": [
+        {
+          "kind": "SHIELD",
+          "selector": "SELF",
+          "power_coeff": 1.7,
+          "flat_amount": 0,
+          "radius_m": 0,
+          "duration_s": 6,
+          "uses_stable_crit": false,
+          "uses_mastery": false
+        }
+      ],
+      "resource_kind": "MANA",
+      "resource_cost": 20
+    },
+    {
+      "skill_id": "mage.frost.blizzard",
+      "spec_id": "mage.frost",
+      "name": "暴风雪",
+      "icon": null,
+      "target_kind": "GROUND",
+      "cast_range_m": 8,
+      "cooldown_s": 12,
+      "effects": [
+        {
+          "kind": "PERIODIC_MAGIC_DAMAGE",
+          "selector": "ENEMIES_IN_LOCKED_AREA",
+          "power_coeff": 0.3,
+          "flat_amount": 0,
+          "radius_m": 3,
+          "duration_s": 6,
+          "uses_stable_crit": false,
+          "uses_mastery": true,
+          "tick_interval_s": 2,
+          "tick_slow_ratio": 0.35,
+          "tick_slow_duration_s": 2.5
+        }
+      ],
+      "resource_kind": "MANA",
+      "resource_cost": 30
+    },
+    {
+      "skill_id": "warrior.guardian.shield_bash",
+      "spec_id": "warrior.guardian",
+      "name": "盾击",
+      "icon": null,
+      "target_kind": "ENEMY",
+      "cast_range_m": 1.8,
+      "cooldown_s": 6,
+      "resource_kind": "RAGE",
+      "resource_cost": 25,
+      "effects": [
+        {
+          "kind": "PHYSICAL_DAMAGE",
+          "selector": "PRIMARY",
+          "power_coeff": 1.2,
+          "flat_amount": 0,
+          "radius_m": 0,
+          "duration_s": 0,
+          "uses_stable_crit": true,
+          "uses_mastery": true,
+          "threat_multiplier": 2
+        }
+      ]
+    },
+    {
+      "skill_id": "warrior.guardian.taunting_guard",
+      "spec_id": "warrior.guardian",
+      "name": "挑衅守势",
+      "icon": null,
+      "target_kind": "ENEMY",
+      "cast_range_m": 6,
+      "cooldown_s": 12,
+      "resource_kind": "RAGE",
+      "resource_cost": 15,
+      "effects": [
+        {
+          "kind": "TAUNT",
+          "selector": "PRIMARY",
+          "power_coeff": 0,
+          "flat_amount": 0,
+          "radius_m": 0,
+          "duration_s": 4,
+          "uses_stable_crit": false,
+          "uses_mastery": false
+        },
+        {
+          "kind": "DAMAGE_REDUCTION",
+          "selector": "SELF",
+          "power_coeff": 0,
+          "flat_amount": 0,
+          "radius_m": 0,
+          "duration_s": 5,
+          "uses_stable_crit": false,
+          "uses_mastery": false,
+          "ratio": 0.35
+        }
+      ]
+    },
+    {
+      "skill_id": "warrior.guardian.whirlwind_guard",
+      "spec_id": "warrior.guardian",
+      "name": "旋风守卫",
+      "icon": null,
+      "target_kind": "SELF",
+      "cast_range_m": 0,
+      "cooldown_s": 8,
+      "resource_kind": "RAGE",
+      "resource_cost": 20,
+      "effects": [
+        {
+          "kind": "PHYSICAL_DAMAGE",
+          "selector": "ENEMIES_AROUND_SELF",
+          "power_coeff": 1,
+          "flat_amount": 0,
+          "radius_m": 2.5,
+          "duration_s": 0,
+          "uses_stable_crit": true,
+          "uses_mastery": true
+        }
+      ]
+    },
+    {
+      "skill_id": "warrior.guardian.build_rage",
+      "spec_id": "warrior.guardian",
+      "name": "蓄怒",
+      "icon": null,
+      "target_kind": "SELF",
+      "cast_range_m": 0,
+      "cooldown_s": 18,
+      "resource_kind": "RAGE",
+      "resource_cost": 0,
+      "effects": [
+        {
+          "kind": "RESTORE_RAGE",
+          "selector": "SELF",
+          "power_coeff": 0,
+          "flat_amount": 35,
+          "radius_m": 0,
+          "duration_s": 0,
+          "uses_stable_crit": false,
+          "uses_mastery": false
+        }
+      ]
+    },
+    {
+      "skill_id": "warrior.berserker.rage_slash",
+      "spec_id": "warrior.berserker",
+      "name": "怒斩",
+      "icon": null,
+      "target_kind": "ENEMY",
+      "cast_range_m": 1.8,
+      "cooldown_s": 5,
+      "resource_kind": "RAGE",
+      "resource_cost": 25,
+      "effects": [
+        {
+          "kind": "PHYSICAL_DAMAGE",
+          "selector": "PRIMARY",
+          "power_coeff": 1.8,
+          "flat_amount": 0,
+          "radius_m": 0,
+          "duration_s": 0,
+          "uses_stable_crit": true,
+          "uses_mastery": true
+        }
+      ]
+    },
+    {
+      "skill_id": "warrior.berserker.frenzy",
+      "spec_id": "warrior.berserker",
+      "name": "狂怒",
+      "icon": null,
+      "target_kind": "SELF",
+      "cast_range_m": 0,
+      "cooldown_s": 16,
+      "resource_kind": "RAGE",
+      "resource_cost": 20,
+      "effects": [
+        {
+          "kind": "AUTO_ATTACK_FREQUENCY",
+          "selector": "SELF",
+          "power_coeff": 0,
+          "flat_amount": 0,
+          "radius_m": 0,
+          "duration_s": 6,
+          "uses_stable_crit": false,
+          "uses_mastery": false,
+          "ratio": 0.3
+        }
+      ]
+    },
+    {
+      "skill_id": "warrior.berserker.sweep",
+      "spec_id": "warrior.berserker",
+      "name": "横扫",
+      "icon": null,
+      "target_kind": "SELF",
+      "cast_range_m": 0,
+      "cooldown_s": 8,
+      "resource_kind": "RAGE",
+      "resource_cost": 30,
+      "effects": [
+        {
+          "kind": "PHYSICAL_DAMAGE",
+          "selector": "ENEMIES_AROUND_SELF",
+          "power_coeff": 1.2,
+          "flat_amount": 0,
+          "radius_m": 2.5,
+          "duration_s": 0,
+          "uses_stable_crit": true,
+          "uses_mastery": true
+        }
+      ]
+    },
+    {
+      "skill_id": "warrior.berserker.war_cry",
+      "spec_id": "warrior.berserker",
+      "name": "战吼",
+      "icon": null,
+      "target_kind": "SELF",
+      "cast_range_m": 0,
+      "cooldown_s": 18,
+      "resource_kind": "RAGE",
+      "resource_cost": 0,
+      "effects": [
+        {
+          "kind": "RESTORE_RAGE",
+          "selector": "SELF",
+          "power_coeff": 0,
+          "flat_amount": 40,
+          "radius_m": 0,
+          "duration_s": 0,
+          "uses_stable_crit": false,
+          "uses_mastery": false
+        }
+      ]
+    },
+    {
+      "skill_id": "rogue.assassination.poison_blade",
+      "spec_id": "rogue.assassination",
+      "name": "毒刃",
+      "icon": null,
+      "target_kind": "ENEMY",
+      "cast_range_m": 1.8,
+      "cooldown_s": 4,
+      "resource_kind": "ENERGY",
+      "resource_cost": 30,
+      "effects": [
+        {
+          "kind": "PHYSICAL_DAMAGE",
+          "selector": "PRIMARY",
+          "power_coeff": 1.2,
+          "flat_amount": 0,
+          "radius_m": 0,
+          "duration_s": 0,
+          "uses_stable_crit": true,
+          "uses_mastery": false
+        },
+        {
+          "kind": "PERIODIC_MAGIC_DAMAGE",
+          "selector": "PRIMARY",
+          "power_coeff": 0.3,
+          "flat_amount": 0,
+          "radius_m": 0,
+          "duration_s": 6,
+          "uses_stable_crit": false,
+          "uses_mastery": true,
+          "tick_interval_s": 2
+        }
+      ]
+    },
+    {
+      "skill_id": "rogue.assassination.killing_blow",
+      "spec_id": "rogue.assassination",
+      "name": "致命一击",
+      "icon": null,
+      "target_kind": "ENEMY",
+      "cast_range_m": 1.8,
+      "cooldown_s": 8,
+      "resource_kind": "ENERGY",
+      "resource_cost": 40,
+      "effects": [
+        {
+          "kind": "PHYSICAL_DAMAGE",
+          "selector": "PRIMARY",
+          "power_coeff": 2.1,
+          "flat_amount": 0,
+          "radius_m": 0,
+          "duration_s": 0,
+          "uses_stable_crit": true,
+          "uses_mastery": true
+        }
+      ]
+    },
+    {
+      "skill_id": "rogue.assassination.smoke_screen",
+      "spec_id": "rogue.assassination",
+      "name": "烟幕",
+      "icon": null,
+      "target_kind": "SELF",
+      "cast_range_m": 0,
+      "cooldown_s": 16,
+      "resource_kind": "ENERGY",
+      "resource_cost": 20,
+      "effects": [
+        {
+          "kind": "DAMAGE_REDUCTION",
+          "selector": "SELF",
+          "power_coeff": 0,
+          "flat_amount": 0,
+          "radius_m": 0,
+          "duration_s": 5,
+          "uses_stable_crit": false,
+          "uses_mastery": false,
+          "ratio": 0.3
+        }
+      ]
+    },
+    {
+      "skill_id": "rogue.assassination.rapid_assault",
+      "spec_id": "rogue.assassination",
+      "name": "疾攻",
+      "icon": null,
+      "target_kind": "SELF",
+      "cast_range_m": 0,
+      "cooldown_s": 18,
+      "resource_kind": "ENERGY",
+      "resource_cost": 0,
+      "effects": [
+        {
+          "kind": "AUTO_ATTACK_FREQUENCY",
+          "selector": "SELF",
+          "power_coeff": 0,
+          "flat_amount": 0,
+          "radius_m": 0,
+          "duration_s": 6,
+          "uses_stable_crit": false,
+          "uses_mastery": false,
+          "ratio": 0.3
+        }
+      ]
+    },
+    {
+      "skill_id": "rogue.trickery.spellbreak_thrust",
+      "spec_id": "rogue.trickery",
+      "name": "破法突刺",
+      "icon": null,
+      "target_kind": "ENEMY",
+      "cast_range_m": 1.8,
+      "cooldown_s": 8,
+      "resource_kind": "ENERGY",
+      "resource_cost": 25,
+      "effects": [
+        {
+          "kind": "PHYSICAL_DAMAGE",
+          "selector": "PRIMARY",
+          "power_coeff": 1.1,
+          "flat_amount": 0,
+          "radius_m": 0,
+          "duration_s": 0,
+          "uses_stable_crit": true,
+          "uses_mastery": false
+        },
+        {
+          "kind": "INTERRUPT",
+          "selector": "PRIMARY",
+          "power_coeff": 0,
+          "flat_amount": 0,
+          "radius_m": 0,
+          "duration_s": 0,
+          "uses_stable_crit": false,
+          "uses_mastery": false
+        }
+      ]
+    },
+    {
+      "skill_id": "rogue.trickery.quick_stab",
+      "spec_id": "rogue.trickery",
+      "name": "快速刺击",
+      "icon": null,
+      "target_kind": "ENEMY",
+      "cast_range_m": 1.8,
+      "cooldown_s": 6,
+      "resource_kind": "ENERGY",
+      "resource_cost": 35,
+      "effects": [
+        {
+          "kind": "PHYSICAL_DAMAGE",
+          "selector": "PRIMARY",
+          "power_coeff": 1.7,
+          "flat_amount": 0,
+          "radius_m": 0,
+          "duration_s": 0,
+          "uses_stable_crit": true,
+          "uses_mastery": true
+        }
+      ]
+    },
+    {
+      "skill_id": "rogue.trickery.hampering_knife",
+      "spec_id": "rogue.trickery",
+      "name": "牵制飞刃",
+      "icon": null,
+      "target_kind": "ENEMY",
+      "cast_range_m": 8,
+      "cooldown_s": 10,
+      "resource_kind": "ENERGY",
+      "resource_cost": 20,
+      "effects": [
+        {
+          "kind": "PHYSICAL_DAMAGE",
+          "selector": "PRIMARY",
+          "power_coeff": 1,
+          "flat_amount": 0,
+          "radius_m": 0,
+          "duration_s": 0,
+          "uses_stable_crit": true,
+          "uses_mastery": true
+        },
+        {
+          "kind": "MOVE_SLOW",
+          "selector": "PRIMARY",
+          "power_coeff": 0,
+          "flat_amount": 0,
+          "radius_m": 0,
+          "duration_s": 4,
+          "uses_stable_crit": false,
+          "uses_mastery": false,
+          "ratio": 0.3
+        }
+      ]
+    },
+    {
+      "skill_id": "rogue.trickery.recover_energy",
+      "spec_id": "rogue.trickery",
+      "name": "调息",
+      "icon": null,
+      "target_kind": "SELF",
+      "cast_range_m": 0,
+      "cooldown_s": 18,
+      "resource_kind": "ENERGY",
+      "resource_cost": 0,
+      "effects": [
+        {
+          "kind": "RESTORE_ENERGY",
+          "selector": "SELF",
+          "power_coeff": 0,
+          "flat_amount": 40,
+          "radius_m": 0,
+          "duration_s": 0,
+          "uses_stable_crit": false,
+          "uses_mastery": false
+        }
+      ]
+    },
+    {
+      "skill_id": "priest.holy.greater_heal",
+      "spec_id": "priest.holy",
+      "name": "强效治疗",
+      "icon": null,
+      "target_kind": "ALLY",
+      "cast_range_m": 8,
+      "cooldown_s": 5,
+      "effects": [
+        {
+          "kind": "HEAL",
+          "selector": "PRIMARY",
+          "power_coeff": 2.4,
+          "flat_amount": 0,
+          "radius_m": 0,
+          "duration_s": 0,
+          "uses_stable_crit": true,
+          "uses_mastery": true
+        }
+      ],
+      "resource_kind": "MANA",
+      "resource_cost": 25
+    },
+    {
+      "skill_id": "priest.holy.prayer_of_healing",
+      "spec_id": "priest.holy",
+      "name": "治疗祷言",
+      "icon": null,
+      "target_kind": "SELF",
+      "cast_range_m": 0,
+      "cooldown_s": 10,
+      "effects": [
+        {
+          "kind": "HEAL",
+          "selector": "ALLIES_AROUND_SELF",
+          "power_coeff": 1.4,
+          "flat_amount": 0,
+          "radius_m": 3,
+          "duration_s": 0,
+          "uses_stable_crit": true,
+          "uses_mastery": true
+        }
+      ],
+      "resource_kind": "MANA",
+      "resource_cost": 30
+    },
+    {
+      "skill_id": "priest.holy.protection",
+      "spec_id": "priest.holy",
+      "name": "护佑",
+      "icon": null,
+      "target_kind": "ALLY",
+      "cast_range_m": 8,
+      "cooldown_s": 14,
+      "effects": [
+        {
+          "kind": "DAMAGE_REDUCTION",
+          "selector": "PRIMARY",
+          "power_coeff": 0,
+          "flat_amount": 0,
+          "radius_m": 0,
+          "duration_s": 5,
+          "uses_stable_crit": false,
+          "uses_mastery": false,
+          "ratio": 0.3
+        }
+      ],
+      "resource_kind": "MANA",
+      "resource_cost": 20
+    },
+    {
+      "skill_id": "priest.holy.meditation",
+      "spec_id": "priest.holy",
+      "name": "冥想",
+      "icon": null,
+      "target_kind": "SELF",
+      "cast_range_m": 0,
+      "cooldown_s": 20,
+      "effects": [
+        {
+          "kind": "RESTORE_MANA",
+          "selector": "SELF",
+          "power_coeff": 0,
+          "flat_amount": 35,
+          "radius_m": 0,
+          "duration_s": 0,
+          "uses_stable_crit": false,
+          "uses_mastery": false
+        }
+      ],
+      "resource_kind": "MANA",
+      "resource_cost": 0
+    },
+    {
+      "skill_id": "priest.discipline.smite",
+      "spec_id": "priest.discipline",
+      "name": "惩击",
+      "icon": null,
+      "target_kind": "ENEMY",
+      "cast_range_m": 8,
+      "cooldown_s": 4,
+      "effects": [
+        {
+          "kind": "MAGIC_DAMAGE",
+          "selector": "PRIMARY",
+          "power_coeff": 1.4,
+          "flat_amount": 0,
+          "radius_m": 0,
+          "duration_s": 0,
+          "uses_stable_crit": true,
+          "uses_mastery": false
+        },
+        {
+          "kind": "HEAL",
+          "selector": "LOWEST_HP_INJURED_ALLY_AROUND_SELF",
+          "power_coeff": 0.6,
+          "flat_amount": 0,
+          "radius_m": 8,
+          "duration_s": 0,
+          "uses_stable_crit": false,
+          "uses_mastery": false
+        }
+      ],
+      "resource_kind": "MANA",
+      "resource_cost": 15
+    },
+    {
+      "skill_id": "priest.discipline.power_word_shield",
+      "spec_id": "priest.discipline",
+      "name": "真言护盾",
+      "icon": null,
+      "target_kind": "ALLY",
+      "cast_range_m": 8,
+      "cooldown_s": 8,
+      "effects": [
+        {
+          "kind": "SHIELD",
+          "selector": "PRIMARY",
+          "power_coeff": 2,
+          "flat_amount": 0,
+          "radius_m": 0,
+          "duration_s": 6,
+          "uses_stable_crit": false,
+          "uses_mastery": true
+        }
+      ],
+      "resource_kind": "MANA",
+      "resource_cost": 20
+    },
+    {
+      "skill_id": "priest.discipline.penance",
+      "spec_id": "priest.discipline",
+      "name": "苦修",
+      "icon": null,
+      "target_kind": "ALLY_OR_ENEMY",
+      "cast_range_m": 8,
+      "cooldown_s": 8,
+      "effects": [
+        {
+          "kind": "HEAL",
+          "selector": "PRIMARY",
+          "power_coeff": 1.8,
+          "flat_amount": 0,
+          "radius_m": 0,
+          "duration_s": 0,
+          "uses_stable_crit": true,
+          "uses_mastery": true,
+          "primary_team_condition": "ALLY"
+        },
+        {
+          "kind": "MAGIC_DAMAGE",
+          "selector": "PRIMARY",
+          "power_coeff": 1.8,
+          "flat_amount": 0,
+          "radius_m": 0,
+          "duration_s": 0,
+          "uses_stable_crit": true,
+          "uses_mastery": false,
+          "primary_team_condition": "ENEMY"
+        }
+      ],
+      "resource_kind": "MANA",
+      "resource_cost": 25
+    },
+    {
+      "skill_id": "priest.discipline.focused_meditation",
+      "spec_id": "priest.discipline",
+      "name": "专注冥想",
+      "icon": null,
+      "target_kind": "SELF",
+      "cast_range_m": 0,
+      "cooldown_s": 20,
+      "effects": [
+        {
+          "kind": "RESTORE_MANA",
+          "selector": "SELF",
+          "power_coeff": 0,
+          "flat_amount": 35,
+          "radius_m": 0,
+          "duration_s": 0,
+          "uses_stable_crit": false,
+          "uses_mastery": false
+        }
+      ],
+      "resource_kind": "MANA",
+      "resource_cost": 0
+    }
+  ],
+  "talent_pages": [
+    {
+      "spec_id": "mage.fire",
+      "tiers": [
+        {
+          "tier": 1,
+          "unlock_level": 2,
+          "skill_slot": "Q",
+          "choices": [
+            {
+              "talent_id": "mage.fire.tier1.a",
+              "name": "炽燃",
+              "description": "灼烧每跳伤害 +5%。",
+              "modifiers": [
+                {
+                  "stat": "burn",
+                  "target": {
+                    "skill_id": "mage.fire.fireball",
+                    "field": "power_coeff",
+                    "effect_indices": [
+                      1
+                    ]
+                  },
+                  "operation": "group_bonus",
+                  "application": "PER_RANK",
+                  "value": 0.05,
+                  "event": "dot_apply",
+                  "condition": {},
+                  "condition_id": "always"
+                }
+              ],
+              "choice": "A"
+            },
+            {
+              "talent_id": "mage.fire.tier1.b",
+              "name": "余烬",
+              "description": "刷新自身火球灼烧时保留旧灼烧剩余基础量的6%，并入新灼烧均摊，本次总基础量上限3P。",
+              "modifiers": [
+                {
+                  "stat": "carry",
+                  "target": {
+                    "skill_id": "mage.fire.fireball",
+                    "field": "remaining_base",
+                    "effect_indices": [
+                      1
+                    ]
+                  },
+                  "operation": "carry_base",
+                  "application": "PER_RANK",
+                  "value": 0.06,
+                  "event": "before_refresh",
+                  "condition": {
+                    "target_own_dot": "Q"
+                  },
+                  "condition_id": "refresh_fireball",
+                  "cap_power": 3,
+                  "redistribute": "new_ticks_only"
+                }
+              ],
+              "choice": "B"
+            }
+          ]
+        },
+        {
+          "tier": 2,
+          "unlock_level": 5,
+          "skill_slot": "W",
+          "choices": [
+            {
+              "talent_id": "mage.fire.tier2.a",
+              "name": "聚焰",
+              "description": "灼烧每跳伤害 +5%。",
+              "modifiers": [
+                {
+                  "stat": "burn",
+                  "target": {
+                    "skill_id": "mage.fire.flame_burst",
+                    "field": "power_coeff",
+                    "effect_indices": [
+                      1
+                    ]
+                  },
+                  "operation": "group_bonus",
+                  "application": "PER_RANK",
+                  "value": 0.05,
+                  "event": "dot_apply",
+                  "condition": {},
+                  "condition_id": "always"
+                }
+              ],
+              "choice": "A"
+            },
+            {
+              "talent_id": "mage.fire.tier2.b",
+              "name": "广燃",
+              "description": "爆破半径 +0.15米。",
+              "modifiers": [
+                {
+                  "stat": "radius",
+                  "target": {
+                    "skill_id": "mage.fire.flame_burst",
+                    "field": "radius_m",
+                    "effect_indices": [
+                      0,
+                      1
+                    ]
+                  },
+                  "operation": "add",
+                  "application": "PER_RANK",
+                  "value": 0.15,
+                  "event": "target_check",
+                  "condition": {},
+                  "condition_id": "always"
+                }
+              ],
+              "choice": "B"
+            }
+          ]
+        },
+        {
+          "tier": 3,
+          "unlock_level": 8,
+          "skill_slot": "E",
+          "choices": [
+            {
+              "talent_id": "mage.fire.tier3.a",
+              "name": "迅步",
+              "description": "最大距离 +0.3米，仍校验合法落点。",
+              "modifiers": [
+                {
+                  "stat": "range",
+                  "target": {
+                    "skill_id": "mage.fire.blink",
+                    "field": "cast_range_m"
+                  },
+                  "operation": "add",
+                  "application": "PER_RANK",
+                  "value": 0.3,
+                  "event": "target_check",
+                  "condition": {},
+                  "condition_id": "always"
+                }
+              ],
+              "choice": "A"
+            },
+            {
+              "talent_id": "mage.fire.tier3.b",
+              "name": "节能闪现",
+              "description": "法力消耗 −1点。",
+              "modifiers": [
+                {
+                  "stat": "cost",
+                  "target": {
+                    "skill_id": "mage.fire.blink",
+                    "field": "resource_cost"
+                  },
+                  "operation": "add",
+                  "application": "PER_RANK",
+                  "value": -1.0,
+                  "event": "before_payment",
+                  "condition": {},
+                  "condition_id": "always"
+                }
+              ],
+              "choice": "B"
+            }
+          ]
+        },
+        {
+          "tier": 4,
+          "unlock_level": 11,
+          "skill_slot": "R",
+          "choices": [
+            {
+              "talent_id": "mage.fire.tier4.a",
+              "name": "深度唤醒",
+              "description": "每阶回复量 +4 点。满阶 55 点／20 秒。",
+              "modifiers": [
+                {
+                  "stat": "restore",
+                  "target": {
+                    "skill_id": "mage.fire.evocation",
+                    "field": "flat_amount",
+                    "effect_indices": [
+                      0
+                    ]
+                  },
+                  "operation": "add",
+                  "application": "PER_RANK",
+                  "value": 4.0,
+                  "event": "on_restore",
+                  "condition": {},
+                  "condition_id": "always"
+                }
+              ],
+              "choice": "A"
+            },
+            {
+              "talent_id": "mage.fire.tier4.b",
+              "name": "快速唤醒",
+              "description": "每阶回复量 +2 点、冷却 −1 秒。满阶 45 点／15 秒。",
+              "modifiers": [
+                {
+                  "stat": "restore",
+                  "target": {
+                    "skill_id": "mage.fire.evocation",
+                    "field": "flat_amount",
+                    "effect_indices": [
+                      0
+                    ]
+                  },
+                  "operation": "add",
+                  "application": "PER_RANK",
+                  "value": 2.0,
+                  "event": "on_restore",
+                  "condition": {},
+                  "condition_id": "always"
+                },
+                {
+                  "stat": "cd",
+                  "target": {
+                    "skill_id": "mage.fire.evocation",
+                    "field": "cooldown_s"
+                  },
+                  "operation": "add",
+                  "application": "PER_RANK",
+                  "value": -1.0,
+                  "event": "cooldown",
+                  "condition": {},
+                  "condition_id": "always"
+                }
+              ],
+              "choice": "B"
+            }
+          ]
+        },
+        {
+          "tier": 5,
+          "unlock_level": 14,
+          "skill_slot": null,
+          "choices": [
+            {
+              "talent_id": "mage.fire.tier5.a",
+              "name": "焦土节能",
+              "description": "每阶Q耗蓝−1，W基础耗蓝−1.6。满阶Q耗14、W基础耗17，次目标不变。",
+              "modifiers": [
+                {
+                  "stat": "cost",
+                  "target": {
+                    "skill_id": "mage.fire.fireball",
+                    "field": "resource_cost"
+                  },
+                  "operation": "add",
+                  "application": "PER_RANK",
+                  "value": -1,
+                  "event": "before_payment",
+                  "condition": {},
+                  "condition_id": "always"
+                },
+                {
+                  "stat": "cost",
+                  "target": {
+                    "skill_id": "mage.fire.flame_burst",
+                    "field": "resource_cost"
+                  },
+                  "operation": "add",
+                  "application": "PER_RANK",
+                  "value": -1.6,
+                  "event": "before_payment",
+                  "condition": {},
+                  "condition_id": "always"
+                }
+              ],
+              "choice": "A"
+            },
+            {
+              "talent_id": "mage.fire.tier5.b",
+              "name": "双焰",
+              "description": "同一敌人同时有自身Q、W灼烧时，两种灼烧每跳伤害各 +4%，逐跳检查。选择深度唤醒时，双焰每阶另使Q耗蓝−0.6、W基础耗蓝−1、W每名次目标附加耗蓝−1.4，次目标附加消耗最低0。",
+              "modifiers": [
+                {
+                  "stat": "burn",
+                  "target": {
+                    "skill_id": "mage.fire.fireball",
+                    "field": "power_coeff",
+                    "effect_indices": [
+                      1
+                    ]
+                  },
+                  "operation": "group_bonus",
+                  "application": "PER_RANK",
+                  "value": 0.04,
+                  "event": "dot_tick",
+                  "condition": {
+                    "target_own_dot_all": [
+                      "Q",
+                      "W"
+                    ]
+                  },
+                  "condition_id": "both_burns"
+                },
+                {
+                  "stat": "burn",
+                  "target": {
+                    "skill_id": "mage.fire.flame_burst",
+                    "field": "power_coeff",
+                    "effect_indices": [
+                      1
+                    ]
+                  },
+                  "operation": "group_bonus",
+                  "application": "PER_RANK",
+                  "value": 0.04,
+                  "event": "dot_tick",
+                  "condition": {
+                    "target_own_dot_all": [
+                      "Q",
+                      "W"
+                    ]
+                  },
+                  "condition_id": "both_burns"
+                },
+                {
+                  "stat": "cost",
+                  "target": {
+                    "skill_id": "mage.fire.fireball",
+                    "field": "resource_cost"
+                  },
+                  "operation": "add",
+                  "application": "PER_RANK",
+                  "value": -0.6,
+                  "event": "before_payment",
+                  "condition": {
+                    "talent_min_rank": {
+                      "mage.fire.tier4.a": 1
+                    }
+                  },
+                  "condition_id": "deep"
+                },
+                {
+                  "stat": "cost",
+                  "target": {
+                    "skill_id": "mage.fire.flame_burst",
+                    "field": "resource_cost"
+                  },
+                  "operation": "add",
+                  "application": "PER_RANK",
+                  "value": -1.0,
+                  "event": "before_payment",
+                  "condition": {
+                    "talent_min_rank": {
+                      "mage.fire.tier4.a": 1
+                    }
+                  },
+                  "condition_id": "deep"
+                },
+                {
+                  "stat": "extra_cost",
+                  "target": {
+                    "skill_id": "mage.fire.flame_burst",
+                    "field": "extra_mana_per_secondary_target"
+                  },
+                  "operation": "add",
+                  "application": "PER_RANK",
+                  "value": -1.4,
+                  "event": "before_payment",
+                  "condition": {
+                    "talent_min_rank": {
+                      "mage.fire.tier4.a": 1
+                    }
+                  },
+                  "condition_id": "deep",
+                  "floor": 0
+                }
+              ],
+              "choice": "B"
+            }
+          ]
+        },
+        {
+          "tier": 6,
+          "unlock_level": 17,
+          "skill_slot": null,
+          "choices": [
+            {
+              "talent_id": "mage.fire.tier6.a",
+              "name": "燃烧循环",
+              "description": "唤醒后8秒内，下一次Q和下一次W的灼烧每跳各 +4%，分别消耗。满阶两者还各多一跳。",
+              "modifiers": [
+                {
+                  "stat": "burn",
+                  "target": {
+                    "skill_id": "mage.fire.fireball",
+                    "field": "power_coeff",
+                    "effect_indices": [
+                      1
+                    ]
+                  },
+                  "operation": "group_bonus",
+                  "application": "PER_RANK",
+                  "value": 0.04,
+                  "event": "dot_apply",
+                  "condition": {},
+                  "condition_id": "cycle",
+                  "window": {
+                    "open_skill": "mage.fire.evocation",
+                    "on": "cast_success",
+                    "seconds": 8,
+                    "until_buff_end": false,
+                    "charges": 1,
+                    "token": "mage.fire.tier6.a.Q",
+                    "consume_on": "eligible_cast",
+                    "scope": "cast_all_targets"
+                  }
+                },
+                {
+                  "stat": "burn",
+                  "target": {
+                    "skill_id": "mage.fire.flame_burst",
+                    "field": "power_coeff",
+                    "effect_indices": [
+                      1
+                    ]
+                  },
+                  "operation": "group_bonus",
+                  "application": "PER_RANK",
+                  "value": 0.04,
+                  "event": "dot_apply",
+                  "condition": {},
+                  "condition_id": "cycle",
+                  "window": {
+                    "open_skill": "mage.fire.evocation",
+                    "on": "cast_success",
+                    "seconds": 8,
+                    "until_buff_end": false,
+                    "charges": 1,
+                    "token": "mage.fire.tier6.a.W",
+                    "consume_on": "eligible_cast",
+                    "scope": "cast_all_targets"
+                  }
+                },
+                {
+                  "stat": "ticks",
+                  "target": {
+                    "skill_id": "mage.fire.fireball",
+                    "field": "tick_count",
+                    "effect_indices": [
+                      1
+                    ]
+                  },
+                  "operation": "add",
+                  "application": "MAX_RANK",
+                  "value": 1.0,
+                  "event": "dot_apply",
+                  "condition": {},
+                  "condition_id": "cycle",
+                  "window": {
+                    "open_skill": "mage.fire.evocation",
+                    "on": "cast_success",
+                    "seconds": 8,
+                    "until_buff_end": false,
+                    "charges": 1,
+                    "token": "mage.fire.tier6.a.Q",
+                    "consume_on": "eligible_cast",
+                    "scope": "cast_all_targets"
+                  }
+                },
+                {
+                  "stat": "ticks",
+                  "target": {
+                    "skill_id": "mage.fire.flame_burst",
+                    "field": "tick_count",
+                    "effect_indices": [
+                      1
+                    ]
+                  },
+                  "operation": "add",
+                  "application": "MAX_RANK",
+                  "value": 1.0,
+                  "event": "dot_apply",
+                  "condition": {},
+                  "condition_id": "cycle",
+                  "window": {
+                    "open_skill": "mage.fire.evocation",
+                    "on": "cast_success",
+                    "seconds": 8,
+                    "until_buff_end": false,
+                    "charges": 1,
+                    "token": "mage.fire.tier6.a.W",
+                    "consume_on": "eligible_cast",
+                    "scope": "cast_all_targets"
+                  }
+                }
+              ],
+              "choice": "A"
+            },
+            {
+              "talent_id": "mage.fire.tier6.b",
+              "name": "续燃",
+              "description": "唤醒时，使已存在的自身Q、W原版灼烧各延长0.4秒，保持下一跳时刻和单跳量。单次最多延长2秒，过期灼烧不恢复。",
+              "modifiers": [
+                {
+                  "stat": "extend",
+                  "target": {
+                    "skill_id": "mage.fire.fireball",
+                    "field": "remaining_s",
+                    "effect_indices": [
+                      1
+                    ]
+                  },
+                  "operation": "extend_dot",
+                  "application": "PER_RANK",
+                  "value": 0.4,
+                  "event": "on_R_cast",
+                  "condition": {
+                    "active_original_dot": true
+                  },
+                  "condition_id": "refresh_active",
+                  "cap_s": 2,
+                  "keep_tick_clock": true,
+                  "keep_tick_amount": true
+                },
+                {
+                  "stat": "extend",
+                  "target": {
+                    "skill_id": "mage.fire.flame_burst",
+                    "field": "remaining_s",
+                    "effect_indices": [
+                      1
+                    ]
+                  },
+                  "operation": "extend_dot",
+                  "application": "PER_RANK",
+                  "value": 0.4,
+                  "event": "on_R_cast",
+                  "condition": {
+                    "active_original_dot": true
+                  },
+                  "condition_id": "refresh_active",
+                  "cap_s": 2,
+                  "keep_tick_clock": true,
+                  "keep_tick_amount": true
+                }
+              ],
+              "choice": "B"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "spec_id": "mage.frost",
+      "tiers": [
+        {
+          "tier": 1,
+          "unlock_level": 2,
+          "skill_slot": "Q",
+          "choices": [
+            {
+              "talent_id": "mage.frost.tier1.a",
+              "name": "刺骨",
+              "description": "减速 +2 个百分点。",
+              "modifiers": [
+                {
+                  "stat": "slow",
+                  "target": {
+                    "skill_id": "mage.frost.frostbolt",
+                    "field": "ratio",
+                    "effect_indices": [
+                      1
+                    ]
+                  },
+                  "operation": "add",
+                  "application": "PER_RANK",
+                  "value": 0.02,
+                  "event": "slow_apply",
+                  "condition": {},
+                  "condition_id": "always"
+                }
+              ],
+              "choice": "A"
+            },
+            {
+              "talent_id": "mage.frost.tier1.b",
+              "name": "绵寒",
+              "description": "减速持续 +0.4 秒。",
+              "modifiers": [
+                {
+                  "stat": "slow_time",
+                  "target": {
+                    "skill_id": "mage.frost.frostbolt",
+                    "field": "duration_s",
+                    "effect_indices": [
+                      1
+                    ]
+                  },
+                  "operation": "add",
+                  "application": "PER_RANK",
+                  "value": 0.4,
+                  "event": "slow_apply",
+                  "condition": {},
+                  "condition_id": "always"
+                }
+              ],
+              "choice": "B"
+            }
+          ]
+        },
+        {
+          "tier": 2,
+          "unlock_level": 5,
+          "skill_slot": "W",
+          "choices": [
+            {
+              "talent_id": "mage.frost.tier2.a",
+              "name": "强霜",
+              "description": "减速 +2 个百分点。",
+              "modifiers": [
+                {
+                  "stat": "slow",
+                  "target": {
+                    "skill_id": "mage.frost.frost_ring",
+                    "field": "ratio",
+                    "effect_indices": [
+                      1
+                    ]
+                  },
+                  "operation": "add",
+                  "application": "PER_RANK",
+                  "value": 0.02,
+                  "event": "slow_apply",
+                  "condition": {},
+                  "condition_id": "always"
+                }
+              ],
+              "choice": "A"
+            },
+            {
+              "talent_id": "mage.frost.tier2.b",
+              "name": "广霜",
+              "description": "半径 +0.15 米。",
+              "modifiers": [
+                {
+                  "stat": "radius",
+                  "target": {
+                    "skill_id": "mage.frost.frost_ring",
+                    "field": "radius_m",
+                    "effect_indices": [
+                      0,
+                      1
+                    ]
+                  },
+                  "operation": "add",
+                  "application": "PER_RANK",
+                  "value": 0.15,
+                  "event": "target_check",
+                  "condition": {},
+                  "condition_id": "always"
+                }
+              ],
+              "choice": "B"
+            }
+          ]
+        },
+        {
+          "tier": 3,
+          "unlock_level": 8,
+          "skill_slot": "E",
+          "choices": [
+            {
+              "talent_id": "mage.frost.tier3.a",
+              "name": "厚冰",
+              "description": "护盾量 +5%。",
+              "modifiers": [
+                {
+                  "stat": "shield",
+                  "target": {
+                    "skill_id": "mage.frost.ice_armor",
+                    "field": "power_coeff",
+                    "effect_indices": [
+                      0
+                    ]
+                  },
+                  "operation": "group_bonus",
+                  "application": "PER_RANK",
+                  "value": 0.05,
+                  "event": "shield_create",
+                  "condition": {},
+                  "condition_id": "always"
+                }
+              ],
+              "choice": "A"
+            },
+            {
+              "talent_id": "mage.frost.tier3.b",
+              "name": "节能冰甲",
+              "description": "法力消耗 −1 点。",
+              "modifiers": [
+                {
+                  "stat": "cost",
+                  "target": {
+                    "skill_id": "mage.frost.ice_armor",
+                    "field": "resource_cost"
+                  },
+                  "operation": "add",
+                  "application": "PER_RANK",
+                  "value": -1.0,
+                  "event": "before_payment",
+                  "condition": {},
+                  "condition_id": "always"
+                }
+              ],
+              "choice": "B"
+            }
+          ]
+        },
+        {
+          "tier": 4,
+          "unlock_level": 11,
+          "skill_slot": "R",
+          "choices": [
+            {
+              "talent_id": "mage.frost.tier4.a",
+              "name": "持久降雪",
+              "description": "每跳减速持续 +0.2 秒。",
+              "modifiers": [
+                {
+                  "stat": "slow_time",
+                  "target": {
+                    "skill_id": "mage.frost.blizzard",
+                    "field": "tick_slow_duration_s",
+                    "effect_indices": [
+                      0
+                    ]
+                  },
+                  "operation": "add",
+                  "application": "PER_RANK",
+                  "value": 0.2,
+                  "event": "slow_apply",
+                  "condition": {},
+                  "condition_id": "always"
+                }
+              ],
+              "choice": "A"
+            },
+            {
+              "talent_id": "mage.frost.tier4.b",
+              "name": "广域降雪",
+              "description": "冰区半径 +0.15 米。",
+              "modifiers": [
+                {
+                  "stat": "radius",
+                  "target": {
+                    "skill_id": "mage.frost.blizzard",
+                    "field": "radius_m",
+                    "effect_indices": [
+                      0
+                    ]
+                  },
+                  "operation": "add",
+                  "application": "PER_RANK",
+                  "value": 0.15,
+                  "event": "target_check",
+                  "condition": {},
+                  "condition_id": "always"
+                }
+              ],
+              "choice": "B"
+            }
+          ]
+        },
+        {
+          "tier": 5,
+          "unlock_level": 14,
+          "skill_slot": null,
+          "choices": [
+            {
+              "talent_id": "mage.frost.tier5.a",
+              "name": "寒霜回流",
+              "description": "装备寒霜专属回蓝 +8.4%。",
+              "modifiers": [
+                {
+                  "stat": "frost_regen",
+                  "target": {
+                    "skill_id": null,
+                    "field": "gear_frost_regen"
+                  },
+                  "operation": "group_bonus",
+                  "application": "PER_RANK",
+                  "value": 0.084,
+                  "event": "regen",
+                  "condition": {
+                    "gear_frost_regen_gt": 0
+                  },
+                  "condition_id": "equipped"
+                }
+              ],
+              "choice": "A"
+            },
+            {
+              "talent_id": "mage.frost.tier5.b",
+              "name": "控场节能",
+              "description": "Q 耗蓝 −1，W 耗蓝 −2，R 耗蓝 −2。",
+              "modifiers": [
+                {
+                  "stat": "cost",
+                  "target": {
+                    "skill_id": "mage.frost.frostbolt",
+                    "field": "resource_cost"
+                  },
+                  "operation": "add",
+                  "application": "PER_RANK",
+                  "value": -1.0,
+                  "event": "before_payment",
+                  "condition": {},
+                  "condition_id": "always"
+                },
+                {
+                  "stat": "cost",
+                  "target": {
+                    "skill_id": "mage.frost.frost_ring",
+                    "field": "resource_cost"
+                  },
+                  "operation": "add",
+                  "application": "PER_RANK",
+                  "value": -2.0,
+                  "event": "before_payment",
+                  "condition": {},
+                  "condition_id": "always"
+                },
+                {
+                  "stat": "cost",
+                  "target": {
+                    "skill_id": "mage.frost.blizzard",
+                    "field": "resource_cost"
+                  },
+                  "operation": "add",
+                  "application": "PER_RANK",
+                  "value": -2.0,
+                  "event": "before_payment",
+                  "condition": {},
+                  "condition_id": "always"
+                }
+              ],
+              "choice": "B"
+            }
+          ]
+        },
+        {
+          "tier": 6,
+          "unlock_level": 17,
+          "skill_slot": null,
+          "choices": [
+            {
+              "talent_id": "mage.frost.tier6.a",
+              "name": "严寒覆盖",
+              "description": "对已有自身寒霜减速的敌人再次施加寒霜减速，本次幅度 +2 个百分点。",
+              "modifiers": [
+                {
+                  "stat": "slow",
+                  "target": {
+                    "skill_id": "mage.frost.frostbolt",
+                    "field": "ratio",
+                    "effect_indices": [
+                      1
+                    ]
+                  },
+                  "operation": "add",
+                  "application": "PER_RANK",
+                  "value": 0.02,
+                  "event": "slow_apply",
+                  "condition": {
+                    "target_own_slow_any": [
+                      "Q",
+                      "W",
+                      "R"
+                    ]
+                  },
+                  "condition_id": "own_frost"
+                },
+                {
+                  "stat": "slow",
+                  "target": {
+                    "skill_id": "mage.frost.frost_ring",
+                    "field": "ratio",
+                    "effect_indices": [
+                      1
+                    ]
+                  },
+                  "operation": "add",
+                  "application": "PER_RANK",
+                  "value": 0.02,
+                  "event": "slow_apply",
+                  "condition": {
+                    "target_own_slow_any": [
+                      "Q",
+                      "W",
+                      "R"
+                    ]
+                  },
+                  "condition_id": "own_frost"
+                },
+                {
+                  "stat": "slow",
+                  "target": {
+                    "skill_id": "mage.frost.blizzard",
+                    "field": "tick_slow_ratio",
+                    "effect_indices": [
+                      0
+                    ]
+                  },
+                  "operation": "add",
+                  "application": "PER_RANK",
+                  "value": 0.02,
+                  "event": "slow_apply",
+                  "condition": {
+                    "target_own_slow_any": [
+                      "Q",
+                      "W",
+                      "R"
+                    ]
+                  },
+                  "condition_id": "own_frost"
+                }
+              ],
+              "choice": "A"
+            },
+            {
+              "talent_id": "mage.frost.tier6.b",
+              "name": "冰雪接力",
+              "description": "暴风雪每跳命中已有自身寒冰箭或霜环减速的敌人时，该跳施加的减速持续 +0.2 秒。",
+              "modifiers": [
+                {
+                  "stat": "slow_time",
+                  "target": {
+                    "skill_id": "mage.frost.blizzard",
+                    "field": "tick_slow_duration_s",
+                    "effect_indices": [
+                      0
+                    ]
+                  },
+                  "operation": "add",
+                  "application": "PER_RANK",
+                  "value": 0.2,
+                  "event": "slow_apply",
+                  "condition": {
+                    "target_own_slow_any": [
+                      "Q",
+                      "W"
+                    ]
+                  },
+                  "condition_id": "own_qw_slow"
+                }
+              ],
+              "choice": "B"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "spec_id": "warrior.guardian",
+      "tiers": [
+        {
+          "tier": 1,
+          "unlock_level": 2,
+          "skill_slot": "Q",
+          "choices": [
+            {
+              "talent_id": "warrior.guardian.tier1.a",
+              "name": "重盾",
+              "description": "盾击伤害+4%",
+              "modifiers": [
+                {
+                  "stat": "damage",
+                  "target": {
+                    "skill_id": "warrior.guardian.shield_bash",
+                    "field": "power_coeff",
+                    "effect_indices": [
+                      0
+                    ]
+                  },
+                  "operation": "group_bonus",
+                  "application": "PER_RANK",
+                  "value": 0.04,
+                  "event": "direct_hit",
+                  "condition": {},
+                  "condition_id": "always"
+                }
+              ],
+              "choice": "A"
+            },
+            {
+              "talent_id": "warrior.guardian.tier1.b",
+              "name": "固守",
+              "description": "盾击额外仇恨倍率+0.1",
+              "modifiers": [
+                {
+                  "stat": "threat",
+                  "target": {
+                    "skill_id": "warrior.guardian.shield_bash",
+                    "field": "threat_multiplier",
+                    "effect_indices": [
+                      0
+                    ]
+                  },
+                  "operation": "add",
+                  "application": "PER_RANK",
+                  "value": 0.1,
+                  "event": "threat",
+                  "condition": {},
+                  "condition_id": "always"
+                }
+              ],
+              "choice": "B"
+            }
+          ]
+        },
+        {
+          "tier": 2,
+          "unlock_level": 5,
+          "skill_slot": "W",
+          "choices": [
+            {
+              "talent_id": "warrior.guardian.tier2.a",
+              "name": "坚守",
+              "description": "挑衅守势减伤+2百分点",
+              "modifiers": [
+                {
+                  "stat": "reduction",
+                  "target": {
+                    "skill_id": "warrior.guardian.taunting_guard",
+                    "field": "ratio",
+                    "effect_indices": [
+                      1
+                    ]
+                  },
+                  "operation": "add",
+                  "application": "PER_RANK",
+                  "value": 0.02,
+                  "event": "buff_apply",
+                  "condition": {},
+                  "condition_id": "always"
+                }
+              ],
+              "choice": "A"
+            },
+            {
+              "talent_id": "warrior.guardian.tier2.b",
+              "name": "长嘲",
+              "description": "嘲讽持续+0.2秒",
+              "modifiers": [
+                {
+                  "stat": "taunt_time",
+                  "target": {
+                    "skill_id": "warrior.guardian.taunting_guard",
+                    "field": "duration_s",
+                    "effect_indices": [
+                      0
+                    ]
+                  },
+                  "operation": "add",
+                  "application": "PER_RANK",
+                  "value": 0.2,
+                  "event": "buff_apply",
+                  "condition": {},
+                  "condition_id": "always"
+                }
+              ],
+              "choice": "B"
+            }
+          ]
+        },
+        {
+          "tier": 3,
+          "unlock_level": 8,
+          "skill_slot": "E",
+          "choices": [
+            {
+              "talent_id": "warrior.guardian.tier3.a",
+              "name": "旋击",
+              "description": "旋风守卫伤害+4%",
+              "modifiers": [
+                {
+                  "stat": "damage",
+                  "target": {
+                    "skill_id": "warrior.guardian.whirlwind_guard",
+                    "field": "power_coeff",
+                    "effect_indices": [
+                      0
+                    ]
+                  },
+                  "operation": "group_bonus",
+                  "application": "PER_RANK",
+                  "value": 0.04,
+                  "event": "direct_hit",
+                  "condition": {},
+                  "condition_id": "always"
+                }
+              ],
+              "choice": "A"
+            },
+            {
+              "talent_id": "warrior.guardian.tier3.b",
+              "name": "扩阵",
+              "description": "旋风守卫半径+0.15米",
+              "modifiers": [
+                {
+                  "stat": "radius",
+                  "target": {
+                    "skill_id": "warrior.guardian.whirlwind_guard",
+                    "field": "radius_m",
+                    "effect_indices": [
+                      0
+                    ]
+                  },
+                  "operation": "add",
+                  "application": "PER_RANK",
+                  "value": 0.15,
+                  "event": "target_check",
+                  "condition": {},
+                  "condition_id": "always"
+                }
+              ],
+              "choice": "B"
+            }
+          ]
+        },
+        {
+          "tier": 4,
+          "unlock_level": 11,
+          "skill_slot": "R",
+          "choices": [
+            {
+              "talent_id": "warrior.guardian.tier4.a",
+              "name": "蓄势",
+              "description": "蓄怒回复+2怒气",
+              "modifiers": [
+                {
+                  "stat": "restore",
+                  "target": {
+                    "skill_id": "warrior.guardian.build_rage",
+                    "field": "flat_amount",
+                    "effect_indices": [
+                      0
+                    ]
+                  },
+                  "operation": "add",
+                  "application": "PER_RANK",
+                  "value": 2.0,
+                  "event": "on_restore",
+                  "condition": {},
+                  "condition_id": "always"
+                }
+              ],
+              "choice": "A"
+            },
+            {
+              "talent_id": "warrior.guardian.tier4.b",
+              "name": "早备",
+              "description": "蓄怒冷却−0.5秒",
+              "modifiers": [
+                {
+                  "stat": "cd",
+                  "target": {
+                    "skill_id": "warrior.guardian.build_rage",
+                    "field": "cooldown_s"
+                  },
+                  "operation": "add",
+                  "application": "PER_RANK",
+                  "value": -0.5,
+                  "event": "cooldown",
+                  "condition": {},
+                  "condition_id": "always"
+                }
+              ],
+              "choice": "B"
+            }
+          ]
+        },
+        {
+          "tier": 5,
+          "unlock_level": 14,
+          "skill_slot": null,
+          "choices": [
+            {
+              "talent_id": "warrior.guardian.tier5.a",
+              "name": "护阵节能",
+              "description": "挑衅守势消耗−1怒气",
+              "modifiers": [
+                {
+                  "stat": "cost",
+                  "target": {
+                    "skill_id": "warrior.guardian.taunting_guard",
+                    "field": "resource_cost"
+                  },
+                  "operation": "add",
+                  "application": "PER_RANK",
+                  "value": -1.0,
+                  "event": "before_payment",
+                  "condition": {},
+                  "condition_id": "always"
+                }
+              ],
+              "choice": "A"
+            },
+            {
+              "talent_id": "warrior.guardian.tier5.b",
+              "name": "盾击节能",
+              "description": "盾击消耗−1怒气",
+              "modifiers": [
+                {
+                  "stat": "cost",
+                  "target": {
+                    "skill_id": "warrior.guardian.shield_bash",
+                    "field": "resource_cost"
+                  },
+                  "operation": "add",
+                  "application": "PER_RANK",
+                  "value": -1.0,
+                  "event": "before_payment",
+                  "condition": {},
+                  "condition_id": "always"
+                }
+              ],
+              "choice": "B"
+            }
+          ]
+        },
+        {
+          "tier": 6,
+          "unlock_level": 17,
+          "skill_slot": null,
+          "choices": [
+            {
+              "talent_id": "warrior.guardian.tier6.a",
+              "name": "守势反击",
+              "description": "自身挑衅守势减伤期间，盾击伤害+4%",
+              "modifiers": [
+                {
+                  "stat": "damage",
+                  "target": {
+                    "skill_id": "warrior.guardian.shield_bash",
+                    "field": "power_coeff",
+                    "effect_indices": [
+                      0
+                    ]
+                  },
+                  "operation": "group_bonus",
+                  "application": "PER_RANK",
+                  "value": 0.04,
+                  "event": "direct_hit",
+                  "condition": {
+                    "caster_buff": "W"
+                  },
+                  "condition_id": "guard"
+                }
+              ],
+              "choice": "A"
+            },
+            {
+              "talent_id": "warrior.guardian.tier6.b",
+              "name": "群守",
+              "description": "旋风守卫命中至少两敌时回复1怒气，每次施放一次",
+              "modifiers": [
+                {
+                  "stat": "refund",
+                  "target": {
+                    "skill_id": "warrior.guardian.whirlwind_guard",
+                    "field": "resource_gain"
+                  },
+                  "operation": "refund_once",
+                  "application": "PER_RANK",
+                  "value": 1.0,
+                  "event": "after_cast_hits",
+                  "condition": {
+                    "distinct_targets_min": 2
+                  },
+                  "condition_id": "multi",
+                  "limit": "once_per_cast",
+                  "resource": "RAGE"
+                }
+              ],
+              "choice": "B"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "spec_id": "warrior.berserker",
+      "tiers": [
+        {
+          "tier": 1,
+          "unlock_level": 2,
+          "skill_slot": "Q",
+          "choices": [
+            {
+              "talent_id": "warrior.berserker.tier1.a",
+              "name": "重斩",
+              "description": "怒斩伤害+4%",
+              "modifiers": [
+                {
+                  "stat": "damage",
+                  "target": {
+                    "skill_id": "warrior.berserker.rage_slash",
+                    "field": "power_coeff",
+                    "effect_indices": [
+                      0
+                    ]
+                  },
+                  "operation": "group_bonus",
+                  "application": "PER_RANK",
+                  "value": 0.04,
+                  "event": "direct_hit",
+                  "condition": {},
+                  "condition_id": "always"
+                }
+              ],
+              "choice": "A"
+            },
+            {
+              "talent_id": "warrior.berserker.tier1.b",
+              "name": "省怒",
+              "description": "怒斩消耗−1怒气",
+              "modifiers": [
+                {
+                  "stat": "cost",
+                  "target": {
+                    "skill_id": "warrior.berserker.rage_slash",
+                    "field": "resource_cost"
+                  },
+                  "operation": "add",
+                  "application": "PER_RANK",
+                  "value": -1.0,
+                  "event": "before_payment",
+                  "condition": {},
+                  "condition_id": "always"
+                }
+              ],
+              "choice": "B"
+            }
+          ]
+        },
+        {
+          "tier": 2,
+          "unlock_level": 5,
+          "skill_slot": "W",
+          "choices": [
+            {
+              "talent_id": "warrior.berserker.tier2.a",
+              "name": "迅怒",
+              "description": "狂怒的普攻频率增益+2百分点",
+              "modifiers": [
+                {
+                  "stat": "frequency",
+                  "target": {
+                    "skill_id": "warrior.berserker.frenzy",
+                    "field": "ratio",
+                    "effect_indices": [
+                      0
+                    ]
+                  },
+                  "operation": "add",
+                  "application": "PER_RANK",
+                  "value": 0.02,
+                  "event": "buff_apply",
+                  "condition": {},
+                  "condition_id": "always"
+                }
+              ],
+              "choice": "A"
+            },
+            {
+              "talent_id": "warrior.berserker.tier2.b",
+              "name": "长怒",
+              "description": "狂怒持续+0.3秒",
+              "modifiers": [
+                {
+                  "stat": "duration",
+                  "target": {
+                    "skill_id": "warrior.berserker.frenzy",
+                    "field": "duration_s",
+                    "effect_indices": [
+                      0
+                    ]
+                  },
+                  "operation": "add",
+                  "application": "PER_RANK",
+                  "value": 0.3,
+                  "event": "buff_apply",
+                  "condition": {},
+                  "condition_id": "always"
+                }
+              ],
+              "choice": "B"
+            }
+          ]
+        },
+        {
+          "tier": 3,
+          "unlock_level": 8,
+          "skill_slot": "E",
+          "choices": [
+            {
+              "talent_id": "warrior.berserker.tier3.a",
+              "name": "重扫",
+              "description": "横扫伤害+4%",
+              "modifiers": [
+                {
+                  "stat": "damage",
+                  "target": {
+                    "skill_id": "warrior.berserker.sweep",
+                    "field": "power_coeff",
+                    "effect_indices": [
+                      0
+                    ]
+                  },
+                  "operation": "group_bonus",
+                  "application": "PER_RANK",
+                  "value": 0.04,
+                  "event": "direct_hit",
+                  "condition": {},
+                  "condition_id": "always"
+                }
+              ],
+              "choice": "A"
+            },
+            {
+              "talent_id": "warrior.berserker.tier3.b",
+              "name": "广扫",
+              "description": "横扫半径+0.15米",
+              "modifiers": [
+                {
+                  "stat": "radius",
+                  "target": {
+                    "skill_id": "warrior.berserker.sweep",
+                    "field": "radius_m",
+                    "effect_indices": [
+                      0
+                    ]
+                  },
+                  "operation": "add",
+                  "application": "PER_RANK",
+                  "value": 0.15,
+                  "event": "target_check",
+                  "condition": {},
+                  "condition_id": "always"
+                }
+              ],
+              "choice": "B"
+            }
+          ]
+        },
+        {
+          "tier": 4,
+          "unlock_level": 11,
+          "skill_slot": "R",
+          "choices": [
+            {
+              "talent_id": "warrior.berserker.tier4.a",
+              "name": "振奋",
+              "description": "战吼回复+2怒气",
+              "modifiers": [
+                {
+                  "stat": "restore",
+                  "target": {
+                    "skill_id": "warrior.berserker.war_cry",
+                    "field": "flat_amount",
+                    "effect_indices": [
+                      0
+                    ]
+                  },
+                  "operation": "add",
+                  "application": "PER_RANK",
+                  "value": 2.0,
+                  "event": "on_restore",
+                  "condition": {},
+                  "condition_id": "always"
+                }
+              ],
+              "choice": "A"
+            },
+            {
+              "talent_id": "warrior.berserker.tier4.b",
+              "name": "短吼",
+              "description": "战吼冷却−0.5秒",
+              "modifiers": [
+                {
+                  "stat": "cd",
+                  "target": {
+                    "skill_id": "warrior.berserker.war_cry",
+                    "field": "cooldown_s"
+                  },
+                  "operation": "add",
+                  "application": "PER_RANK",
+                  "value": -0.5,
+                  "event": "cooldown",
+                  "condition": {},
+                  "condition_id": "always"
+                }
+              ],
+              "choice": "B"
+            }
+          ]
+        },
+        {
+          "tier": 5,
+          "unlock_level": 14,
+          "skill_slot": null,
+          "choices": [
+            {
+              "talent_id": "warrior.berserker.tier5.a",
+              "name": "战意",
+              "description": "狂怒期间怒斩伤害+4%",
+              "modifiers": [
+                {
+                  "stat": "damage",
+                  "target": {
+                    "skill_id": "warrior.berserker.rage_slash",
+                    "field": "power_coeff",
+                    "effect_indices": [
+                      0
+                    ]
+                  },
+                  "operation": "group_bonus",
+                  "application": "PER_RANK",
+                  "value": 0.04,
+                  "event": "direct_hit",
+                  "condition": {
+                    "caster_buff": "W"
+                  },
+                  "condition_id": "frenzy"
+                }
+              ],
+              "choice": "A"
+            },
+            {
+              "talent_id": "warrior.berserker.tier5.b",
+              "name": "搏杀节能",
+              "description": "横扫消耗−1怒气",
+              "modifiers": [
+                {
+                  "stat": "cost",
+                  "target": {
+                    "skill_id": "warrior.berserker.sweep",
+                    "field": "resource_cost"
+                  },
+                  "operation": "add",
+                  "application": "PER_RANK",
+                  "value": -1.0,
+                  "event": "before_payment",
+                  "condition": {},
+                  "condition_id": "always"
+                }
+              ],
+              "choice": "B"
+            }
+          ]
+        },
+        {
+          "tier": 6,
+          "unlock_level": 17,
+          "skill_slot": null,
+          "choices": [
+            {
+              "talent_id": "warrior.berserker.tier6.a",
+              "name": "战吼连斩",
+              "description": "战吼实际回怒后8秒内下一次怒斩伤害+5%，只保留一次",
+              "modifiers": [
+                {
+                  "stat": "damage",
+                  "target": {
+                    "skill_id": "warrior.berserker.rage_slash",
+                    "field": "power_coeff",
+                    "effect_indices": [
+                      0
+                    ]
+                  },
+                  "operation": "group_bonus",
+                  "application": "PER_RANK",
+                  "value": 0.05,
+                  "event": "direct_hit",
+                  "condition": {},
+                  "condition_id": "recovered",
+                  "window": {
+                    "open_skill": "warrior.berserker.war_cry",
+                    "on": "resource_gained",
+                    "seconds": 8,
+                    "until_buff_end": false,
+                    "charges": 1,
+                    "token": "warrior.berserker.tier6.a.Q",
+                    "consume_on": "eligible_cast",
+                    "scope": "cast_all_targets"
+                  }
+                }
+              ],
+              "choice": "A"
+            },
+            {
+              "talent_id": "warrior.berserker.tier6.b",
+              "name": "战吼横扫",
+              "description": "战吼实际回怒后8秒内下一次横扫伤害+5%，只保留一次",
+              "modifiers": [
+                {
+                  "stat": "damage",
+                  "target": {
+                    "skill_id": "warrior.berserker.sweep",
+                    "field": "power_coeff",
+                    "effect_indices": [
+                      0
+                    ]
+                  },
+                  "operation": "group_bonus",
+                  "application": "PER_RANK",
+                  "value": 0.05,
+                  "event": "direct_hit",
+                  "condition": {},
+                  "condition_id": "recovered",
+                  "window": {
+                    "open_skill": "warrior.berserker.war_cry",
+                    "on": "resource_gained",
+                    "seconds": 8,
+                    "until_buff_end": false,
+                    "charges": 1,
+                    "token": "warrior.berserker.tier6.b.E",
+                    "consume_on": "eligible_cast",
+                    "scope": "cast_all_targets"
+                  }
+                }
+              ],
+              "choice": "B"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "spec_id": "rogue.assassination",
+      "tiers": [
+        {
+          "tier": 1,
+          "unlock_level": 2,
+          "skill_slot": "Q",
+          "choices": [
+            {
+              "talent_id": "rogue.assassination.tier1.a",
+              "name": "浓毒",
+              "description": "毒刃每跳伤害+5%，消耗−1.8能量",
+              "modifiers": [
+                {
+                  "stat": "poison",
+                  "target": {
+                    "skill_id": "rogue.assassination.poison_blade",
+                    "field": "power_coeff",
+                    "effect_indices": [
+                      1
+                    ]
+                  },
+                  "operation": "group_bonus",
+                  "application": "PER_RANK",
+                  "value": 0.05,
+                  "event": "dot_apply",
+                  "condition": {},
+                  "condition_id": "always"
+                },
+                {
+                  "stat": "cost",
+                  "target": {
+                    "skill_id": "rogue.assassination.poison_blade",
+                    "field": "resource_cost"
+                  },
+                  "operation": "add",
+                  "application": "PER_RANK",
+                  "value": -1.8,
+                  "event": "before_payment",
+                  "condition": {},
+                  "condition_id": "always"
+                }
+              ],
+              "choice": "A"
+            },
+            {
+              "talent_id": "rogue.assassination.tier1.b",
+              "name": "省毒",
+              "description": "毒刃每阶消耗−2.4能量，满阶耗18。",
+              "modifiers": [
+                {
+                  "stat": "cost",
+                  "target": {
+                    "skill_id": "rogue.assassination.poison_blade",
+                    "field": "resource_cost"
+                  },
+                  "operation": "add",
+                  "application": "PER_RANK",
+                  "value": -2.4,
+                  "event": "before_payment",
+                  "condition": {},
+                  "condition_id": "always"
+                }
+              ],
+              "choice": "B"
+            }
+          ]
+        },
+        {
+          "tier": 2,
+          "unlock_level": 5,
+          "skill_slot": "W",
+          "choices": [
+            {
+              "talent_id": "rogue.assassination.tier2.a",
+              "name": "重创",
+              "description": "致命一击伤害+4%",
+              "modifiers": [
+                {
+                  "stat": "damage",
+                  "target": {
+                    "skill_id": "rogue.assassination.killing_blow",
+                    "field": "power_coeff",
+                    "effect_indices": [
+                      0
+                    ]
+                  },
+                  "operation": "group_bonus",
+                  "application": "PER_RANK",
+                  "value": 0.04,
+                  "event": "direct_hit",
+                  "condition": {},
+                  "condition_id": "always"
+                }
+              ],
+              "choice": "A"
+            },
+            {
+              "talent_id": "rogue.assassination.tier2.b",
+              "name": "稳手",
+              "description": "致命一击消耗−1能量",
+              "modifiers": [
+                {
+                  "stat": "cost",
+                  "target": {
+                    "skill_id": "rogue.assassination.killing_blow",
+                    "field": "resource_cost"
+                  },
+                  "operation": "add",
+                  "application": "PER_RANK",
+                  "value": -1.0,
+                  "event": "before_payment",
+                  "condition": {},
+                  "condition_id": "always"
+                }
+              ],
+              "choice": "B"
+            }
+          ]
+        },
+        {
+          "tier": 3,
+          "unlock_level": 8,
+          "skill_slot": "E",
+          "choices": [
+            {
+              "talent_id": "rogue.assassination.tier3.a",
+              "name": "厚烟",
+              "description": "烟幕减伤+2百分点",
+              "modifiers": [
+                {
+                  "stat": "reduction",
+                  "target": {
+                    "skill_id": "rogue.assassination.smoke_screen",
+                    "field": "ratio",
+                    "effect_indices": [
+                      0
+                    ]
+                  },
+                  "operation": "add",
+                  "application": "PER_RANK",
+                  "value": 0.02,
+                  "event": "buff_apply",
+                  "condition": {},
+                  "condition_id": "always"
+                }
+              ],
+              "choice": "A"
+            },
+            {
+              "talent_id": "rogue.assassination.tier3.b",
+              "name": "长烟",
+              "description": "烟幕持续+0.3秒",
+              "modifiers": [
+                {
+                  "stat": "duration",
+                  "target": {
+                    "skill_id": "rogue.assassination.smoke_screen",
+                    "field": "duration_s",
+                    "effect_indices": [
+                      0
+                    ]
+                  },
+                  "operation": "add",
+                  "application": "PER_RANK",
+                  "value": 0.3,
+                  "event": "buff_apply",
+                  "condition": {},
+                  "condition_id": "always"
+                }
+              ],
+              "choice": "B"
+            }
+          ]
+        },
+        {
+          "tier": 4,
+          "unlock_level": 11,
+          "skill_slot": "R",
+          "choices": [
+            {
+              "talent_id": "rogue.assassination.tier4.a",
+              "name": "迅刺",
+              "description": "疾攻普攻频率增益+2百分点",
+              "modifiers": [
+                {
+                  "stat": "frequency",
+                  "target": {
+                    "skill_id": "rogue.assassination.rapid_assault",
+                    "field": "ratio",
+                    "effect_indices": [
+                      0
+                    ]
+                  },
+                  "operation": "add",
+                  "application": "PER_RANK",
+                  "value": 0.02,
+                  "event": "buff_apply",
+                  "condition": {},
+                  "condition_id": "always"
+                }
+              ],
+              "choice": "A"
+            },
+            {
+              "talent_id": "rogue.assassination.tier4.b",
+              "name": "持势",
+              "description": "疾攻持续+0.3秒",
+              "modifiers": [
+                {
+                  "stat": "duration",
+                  "target": {
+                    "skill_id": "rogue.assassination.rapid_assault",
+                    "field": "duration_s",
+                    "effect_indices": [
+                      0
+                    ]
+                  },
+                  "operation": "add",
+                  "application": "PER_RANK",
+                  "value": 0.3,
+                  "event": "buff_apply",
+                  "condition": {},
+                  "condition_id": "always"
+                }
+              ],
+              "choice": "B"
+            }
+          ]
+        },
+        {
+          "tier": 5,
+          "unlock_level": 14,
+          "skill_slot": null,
+          "choices": [
+            {
+              "talent_id": "rogue.assassination.tier5.a",
+              "name": "毒后追击",
+              "description": "致命一击打中带自身毒刃的敌人时伤害+4%",
+              "modifiers": [
+                {
+                  "stat": "damage",
+                  "target": {
+                    "skill_id": "rogue.assassination.killing_blow",
+                    "field": "power_coeff",
+                    "effect_indices": [
+                      0
+                    ]
+                  },
+                  "operation": "group_bonus",
+                  "application": "PER_RANK",
+                  "value": 0.04,
+                  "event": "direct_hit",
+                  "condition": {
+                    "target_own_dot": "Q"
+                  },
+                  "condition_id": "poisoned"
+                }
+              ],
+              "choice": "A"
+            },
+            {
+              "talent_id": "rogue.assassination.tier5.b",
+              "name": "余毒",
+              "description": "刷新毒刃时保留旧毒剩余基础量的5%，均摊到新三跳，合计上限2P",
+              "modifiers": [
+                {
+                  "stat": "carry",
+                  "target": {
+                    "skill_id": "rogue.assassination.poison_blade",
+                    "field": "remaining_base",
+                    "effect_indices": [
+                      1
+                    ]
+                  },
+                  "operation": "carry_base",
+                  "application": "PER_RANK",
+                  "value": 0.05,
+                  "event": "before_refresh",
+                  "condition": {
+                    "target_own_dot": "Q"
+                  },
+                  "condition_id": "refresh_poison",
+                  "cap_power": 2,
+                  "redistribute": "new_ticks_only"
+                }
+              ],
+              "choice": "B"
+            }
+          ]
+        },
+        {
+          "tier": 6,
+          "unlock_level": 17,
+          "skill_slot": null,
+          "choices": [
+            {
+              "talent_id": "rogue.assassination.tier6.a",
+              "name": "疾攻引毒",
+              "description": "疾攻期间首次毒刃的每跳伤害+5%，每次疾攻一次",
+              "modifiers": [
+                {
+                  "stat": "poison",
+                  "target": {
+                    "skill_id": "rogue.assassination.poison_blade",
+                    "field": "power_coeff",
+                    "effect_indices": [
+                      1
+                    ]
+                  },
+                  "operation": "group_bonus",
+                  "application": "PER_RANK",
+                  "value": 0.05,
+                  "event": "dot_apply",
+                  "condition": {
+                    "caster_buff": "R"
+                  },
+                  "condition_id": "rapid",
+                  "window": {
+                    "open_skill": "rogue.assassination.rapid_assault",
+                    "on": "buff_applied",
+                    "seconds": null,
+                    "until_buff_end": true,
+                    "charges": 1,
+                    "token": "rogue.assassination.tier6.a.Q",
+                    "consume_on": "eligible_cast",
+                    "scope": "cast_all_targets"
+                  }
+                }
+              ],
+              "choice": "A"
+            },
+            {
+              "talent_id": "rogue.assassination.tier6.b",
+              "name": "毒能回流",
+              "description": "致命一击命中自身中毒目标时恢复1能量，每次施放一次",
+              "modifiers": [
+                {
+                  "stat": "refund",
+                  "target": {
+                    "skill_id": "rogue.assassination.killing_blow",
+                    "field": "resource_gain"
+                  },
+                  "operation": "refund_once",
+                  "application": "PER_RANK",
+                  "value": 1.0,
+                  "event": "after_cast_hits",
+                  "condition": {
+                    "target_own_dot": "Q"
+                  },
+                  "condition_id": "poisoned",
+                  "limit": "once_per_cast",
+                  "resource": "ENERGY"
+                }
+              ],
+              "choice": "B"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "spec_id": "rogue.trickery",
+      "tiers": [
+        {
+          "tier": 1,
+          "unlock_level": 2,
+          "skill_slot": "Q",
+          "choices": [
+            {
+              "talent_id": "rogue.trickery.tier1.a",
+              "name": "截法",
+              "description": "破法突刺冷却−0.3秒",
+              "modifiers": [
+                {
+                  "stat": "cd",
+                  "target": {
+                    "skill_id": "rogue.trickery.spellbreak_thrust",
+                    "field": "cooldown_s"
+                  },
+                  "operation": "add",
+                  "application": "PER_RANK",
+                  "value": -0.3,
+                  "event": "cooldown",
+                  "condition": {},
+                  "condition_id": "always"
+                }
+              ],
+              "choice": "A"
+            },
+            {
+              "talent_id": "rogue.trickery.tier1.b",
+              "name": "断招回能",
+              "description": "成功打断回复1能量，每次施放一次",
+              "modifiers": [
+                {
+                  "stat": "refund",
+                  "target": {
+                    "skill_id": "rogue.trickery.spellbreak_thrust",
+                    "field": "resource_gain"
+                  },
+                  "operation": "refund_once",
+                  "application": "PER_RANK",
+                  "value": 1.0,
+                  "event": "after_cast_hits",
+                  "condition": {
+                    "interrupt_success": true
+                  },
+                  "condition_id": "interrupt",
+                  "limit": "once_per_cast",
+                  "resource": "ENERGY"
+                }
+              ],
+              "choice": "B"
+            }
+          ]
+        },
+        {
+          "tier": 2,
+          "unlock_level": 5,
+          "skill_slot": "W",
+          "choices": [
+            {
+              "talent_id": "rogue.trickery.tier2.a",
+              "name": "利刃",
+              "description": "快速刺击伤害+4%",
+              "modifiers": [
+                {
+                  "stat": "damage",
+                  "target": {
+                    "skill_id": "rogue.trickery.quick_stab",
+                    "field": "power_coeff",
+                    "effect_indices": [
+                      0
+                    ]
+                  },
+                  "operation": "group_bonus",
+                  "application": "PER_RANK",
+                  "value": 0.04,
+                  "event": "direct_hit",
+                  "condition": {},
+                  "condition_id": "always"
+                }
+              ],
+              "choice": "A"
+            },
+            {
+              "talent_id": "rogue.trickery.tier2.b",
+              "name": "省劲",
+              "description": "快速刺击消耗−1能量",
+              "modifiers": [
+                {
+                  "stat": "cost",
+                  "target": {
+                    "skill_id": "rogue.trickery.quick_stab",
+                    "field": "resource_cost"
+                  },
+                  "operation": "add",
+                  "application": "PER_RANK",
+                  "value": -1.0,
+                  "event": "before_payment",
+                  "condition": {},
+                  "condition_id": "always"
+                }
+              ],
+              "choice": "B"
+            }
+          ]
+        },
+        {
+          "tier": 3,
+          "unlock_level": 8,
+          "skill_slot": "E",
+          "choices": [
+            {
+              "talent_id": "rogue.trickery.tier3.a",
+              "name": "黏刃",
+              "description": "牵制飞刃减速+2百分点",
+              "modifiers": [
+                {
+                  "stat": "slow",
+                  "target": {
+                    "skill_id": "rogue.trickery.hampering_knife",
+                    "field": "ratio",
+                    "effect_indices": [
+                      1
+                    ]
+                  },
+                  "operation": "add",
+                  "application": "PER_RANK",
+                  "value": 0.02,
+                  "event": "slow_apply",
+                  "condition": {},
+                  "condition_id": "always"
+                }
+              ],
+              "choice": "A"
+            },
+            {
+              "talent_id": "rogue.trickery.tier3.b",
+              "name": "久缚",
+              "description": "牵制飞刃减速持续+0.3秒",
+              "modifiers": [
+                {
+                  "stat": "slow_time",
+                  "target": {
+                    "skill_id": "rogue.trickery.hampering_knife",
+                    "field": "duration_s",
+                    "effect_indices": [
+                      1
+                    ]
+                  },
+                  "operation": "add",
+                  "application": "PER_RANK",
+                  "value": 0.3,
+                  "event": "slow_apply",
+                  "condition": {},
+                  "condition_id": "always"
+                }
+              ],
+              "choice": "B"
+            }
+          ]
+        },
+        {
+          "tier": 4,
+          "unlock_level": 11,
+          "skill_slot": "R",
+          "choices": [
+            {
+              "talent_id": "rogue.trickery.tier4.a",
+              "name": "深息",
+              "description": "调息回复+2能量",
+              "modifiers": [
+                {
+                  "stat": "restore",
+                  "target": {
+                    "skill_id": "rogue.trickery.recover_energy",
+                    "field": "flat_amount",
+                    "effect_indices": [
+                      0
+                    ]
+                  },
+                  "operation": "add",
+                  "application": "PER_RANK",
+                  "value": 2.0,
+                  "event": "on_restore",
+                  "condition": {},
+                  "condition_id": "always"
+                }
+              ],
+              "choice": "A"
+            },
+            {
+              "talent_id": "rogue.trickery.tier4.b",
+              "name": "短息",
+              "description": "调息冷却−0.5秒",
+              "modifiers": [
+                {
+                  "stat": "cd",
+                  "target": {
+                    "skill_id": "rogue.trickery.recover_energy",
+                    "field": "cooldown_s"
+                  },
+                  "operation": "add",
+                  "application": "PER_RANK",
+                  "value": -0.5,
+                  "event": "cooldown",
+                  "condition": {},
+                  "condition_id": "always"
+                }
+              ],
+              "choice": "B"
+            }
+          ]
+        },
+        {
+          "tier": 5,
+          "unlock_level": 14,
+          "skill_slot": null,
+          "choices": [
+            {
+              "talent_id": "rogue.trickery.tier5.a",
+              "name": "牵制节能",
+              "description": "牵制飞刃消耗−1能量",
+              "modifiers": [
+                {
+                  "stat": "cost",
+                  "target": {
+                    "skill_id": "rogue.trickery.hampering_knife",
+                    "field": "resource_cost"
+                  },
+                  "operation": "add",
+                  "application": "PER_RANK",
+                  "value": -1.0,
+                  "event": "before_payment",
+                  "condition": {},
+                  "condition_id": "always"
+                }
+              ],
+              "choice": "A"
+            },
+            {
+              "talent_id": "rogue.trickery.tier5.b",
+              "name": "追刃",
+              "description": "快速刺击打中自身飞刃减速目标时伤害+4%",
+              "modifiers": [
+                {
+                  "stat": "damage",
+                  "target": {
+                    "skill_id": "rogue.trickery.quick_stab",
+                    "field": "power_coeff",
+                    "effect_indices": [
+                      0
+                    ]
+                  },
+                  "operation": "group_bonus",
+                  "application": "PER_RANK",
+                  "value": 0.04,
+                  "event": "direct_hit",
+                  "condition": {
+                    "target_own_slow_any": [
+                      "E"
+                    ]
+                  },
+                  "condition_id": "knife"
+                }
+              ],
+              "choice": "B"
+            }
+          ]
+        },
+        {
+          "tier": 6,
+          "unlock_level": 17,
+          "skill_slot": null,
+          "choices": [
+            {
+              "talent_id": "rogue.trickery.tier6.a",
+              "name": "打断接力",
+              "description": "成功打断后8秒内下一次牵制飞刃减速+2百分点",
+              "modifiers": [
+                {
+                  "stat": "slow",
+                  "target": {
+                    "skill_id": "rogue.trickery.hampering_knife",
+                    "field": "ratio",
+                    "effect_indices": [
+                      1
+                    ]
+                  },
+                  "operation": "add",
+                  "application": "PER_RANK",
+                  "value": 0.02,
+                  "event": "slow_apply",
+                  "condition": {},
+                  "condition_id": "interrupted",
+                  "window": {
+                    "open_skill": "rogue.trickery.spellbreak_thrust",
+                    "on": "interrupt_success",
+                    "seconds": 8,
+                    "until_buff_end": false,
+                    "charges": 1,
+                    "token": "rogue.trickery.tier6.a.E",
+                    "consume_on": "eligible_cast",
+                    "scope": "cast_all_targets"
+                  }
+                }
+              ],
+              "choice": "A"
+            },
+            {
+              "talent_id": "rogue.trickery.tier6.b",
+              "name": "回身反制",
+              "description": "调息实际回能后8秒内首次成功打断额外恢复1能量；失败打断不消耗",
+              "modifiers": [
+                {
+                  "stat": "refund",
+                  "target": {
+                    "skill_id": "rogue.trickery.spellbreak_thrust",
+                    "field": "resource_gain"
+                  },
+                  "operation": "refund_once",
+                  "application": "PER_RANK",
+                  "value": 1.0,
+                  "event": "after_cast_hits",
+                  "condition": {
+                    "interrupt_success": true
+                  },
+                  "condition_id": "counter",
+                  "limit": "once_per_cast",
+                  "resource": "ENERGY",
+                  "window": {
+                    "open_skill": "rogue.trickery.recover_energy",
+                    "on": "resource_gained",
+                    "seconds": 8,
+                    "until_buff_end": false,
+                    "charges": 1,
+                    "token": "rogue.trickery.tier6.b.Q",
+                    "consume_on": "interrupt_success",
+                    "scope": "cast_all_targets"
+                  }
+                }
+              ],
+              "choice": "B"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "spec_id": "priest.holy",
+      "tiers": [
+        {
+          "tier": 1,
+          "unlock_level": 2,
+          "skill_slot": "Q",
+          "choices": [
+            {
+              "talent_id": "priest.holy.tier1.a",
+              "name": "强愈",
+              "description": "强效治疗量+4%",
+              "modifiers": [
+                {
+                  "stat": "heal",
+                  "target": {
+                    "skill_id": "priest.holy.greater_heal",
+                    "field": "power_coeff",
+                    "effect_indices": [
+                      0
+                    ]
+                  },
+                  "operation": "group_bonus",
+                  "application": "PER_RANK",
+                  "value": 0.04,
+                  "event": "heal",
+                  "condition": {},
+                  "condition_id": "always"
+                }
+              ],
+              "choice": "A"
+            },
+            {
+              "talent_id": "priest.holy.tier1.b",
+              "name": "节制",
+              "description": "强效治疗消耗−1法力",
+              "modifiers": [
+                {
+                  "stat": "cost",
+                  "target": {
+                    "skill_id": "priest.holy.greater_heal",
+                    "field": "resource_cost"
+                  },
+                  "operation": "add",
+                  "application": "PER_RANK",
+                  "value": -1.0,
+                  "event": "before_payment",
+                  "condition": {},
+                  "condition_id": "always"
+                }
+              ],
+              "choice": "B"
+            }
+          ]
+        },
+        {
+          "tier": 2,
+          "unlock_level": 5,
+          "skill_slot": "W",
+          "choices": [
+            {
+              "talent_id": "priest.holy.tier2.a",
+              "name": "广祷",
+              "description": "治疗祷言半径+0.15米",
+              "modifiers": [
+                {
+                  "stat": "radius",
+                  "target": {
+                    "skill_id": "priest.holy.prayer_of_healing",
+                    "field": "radius_m",
+                    "effect_indices": [
+                      0
+                    ]
+                  },
+                  "operation": "add",
+                  "application": "PER_RANK",
+                  "value": 0.15,
+                  "event": "target_check",
+                  "condition": {},
+                  "condition_id": "always"
+                }
+              ],
+              "choice": "A"
+            },
+            {
+              "talent_id": "priest.holy.tier2.b",
+              "name": "深祷",
+              "description": "治疗祷言治疗量+4%",
+              "modifiers": [
+                {
+                  "stat": "heal",
+                  "target": {
+                    "skill_id": "priest.holy.prayer_of_healing",
+                    "field": "power_coeff",
+                    "effect_indices": [
+                      0
+                    ]
+                  },
+                  "operation": "group_bonus",
+                  "application": "PER_RANK",
+                  "value": 0.04,
+                  "event": "heal",
+                  "condition": {},
+                  "condition_id": "always"
+                }
+              ],
+              "choice": "B"
+            }
+          ]
+        },
+        {
+          "tier": 3,
+          "unlock_level": 8,
+          "skill_slot": "E",
+          "choices": [
+            {
+              "talent_id": "priest.holy.tier3.a",
+              "name": "坚佑",
+              "description": "护佑减伤+2百分点",
+              "modifiers": [
+                {
+                  "stat": "reduction",
+                  "target": {
+                    "skill_id": "priest.holy.protection",
+                    "field": "ratio",
+                    "effect_indices": [
+                      0
+                    ]
+                  },
+                  "operation": "add",
+                  "application": "PER_RANK",
+                  "value": 0.02,
+                  "event": "buff_apply",
+                  "condition": {},
+                  "condition_id": "always"
+                }
+              ],
+              "choice": "A"
+            },
+            {
+              "talent_id": "priest.holy.tier3.b",
+              "name": "长佑",
+              "description": "护佑持续+0.3秒",
+              "modifiers": [
+                {
+                  "stat": "duration",
+                  "target": {
+                    "skill_id": "priest.holy.protection",
+                    "field": "duration_s",
+                    "effect_indices": [
+                      0
+                    ]
+                  },
+                  "operation": "add",
+                  "application": "PER_RANK",
+                  "value": 0.3,
+                  "event": "buff_apply",
+                  "condition": {},
+                  "condition_id": "always"
+                }
+              ],
+              "choice": "B"
+            }
+          ]
+        },
+        {
+          "tier": 4,
+          "unlock_level": 11,
+          "skill_slot": "R",
+          "choices": [
+            {
+              "talent_id": "priest.holy.tier4.a",
+              "name": "深冥",
+              "description": "冥想回复+2法力",
+              "modifiers": [
+                {
+                  "stat": "restore",
+                  "target": {
+                    "skill_id": "priest.holy.meditation",
+                    "field": "flat_amount",
+                    "effect_indices": [
+                      0
+                    ]
+                  },
+                  "operation": "add",
+                  "application": "PER_RANK",
+                  "value": 2.0,
+                  "event": "on_restore",
+                  "condition": {},
+                  "condition_id": "always"
+                }
+              ],
+              "choice": "A"
+            },
+            {
+              "talent_id": "priest.holy.tier4.b",
+              "name": "短冥",
+              "description": "冥想冷却−0.5秒",
+              "modifiers": [
+                {
+                  "stat": "cd",
+                  "target": {
+                    "skill_id": "priest.holy.meditation",
+                    "field": "cooldown_s"
+                  },
+                  "operation": "add",
+                  "application": "PER_RANK",
+                  "value": -0.5,
+                  "event": "cooldown",
+                  "condition": {},
+                  "condition_id": "always"
+                }
+              ],
+              "choice": "B"
+            }
+          ]
+        },
+        {
+          "tier": 5,
+          "unlock_level": 14,
+          "skill_slot": null,
+          "choices": [
+            {
+              "talent_id": "priest.holy.tier5.a",
+              "name": "团疗节能",
+              "description": "治疗祷言消耗−1法力",
+              "modifiers": [
+                {
+                  "stat": "cost",
+                  "target": {
+                    "skill_id": "priest.holy.prayer_of_healing",
+                    "field": "resource_cost"
+                  },
+                  "operation": "add",
+                  "application": "PER_RANK",
+                  "value": -1.0,
+                  "event": "before_payment",
+                  "condition": {},
+                  "condition_id": "always"
+                }
+              ],
+              "choice": "A"
+            },
+            {
+              "talent_id": "priest.holy.tier5.b",
+              "name": "预防治疗",
+              "description": "强效治疗对带自身护佑的友方治疗量+4%",
+              "modifiers": [
+                {
+                  "stat": "heal",
+                  "target": {
+                    "skill_id": "priest.holy.greater_heal",
+                    "field": "power_coeff",
+                    "effect_indices": [
+                      0
+                    ]
+                  },
+                  "operation": "group_bonus",
+                  "application": "PER_RANK",
+                  "value": 0.04,
+                  "event": "heal",
+                  "condition": {
+                    "target_own_buff": "E"
+                  },
+                  "condition_id": "protected"
+                }
+              ],
+              "choice": "B"
+            }
+          ]
+        },
+        {
+          "tier": 6,
+          "unlock_level": 17,
+          "skill_slot": null,
+          "choices": [
+            {
+              "talent_id": "priest.holy.tier6.a",
+              "name": "冥想救急",
+              "description": "冥想实际回蓝后8秒内下一次强效治疗量+5%",
+              "modifiers": [
+                {
+                  "stat": "heal",
+                  "target": {
+                    "skill_id": "priest.holy.greater_heal",
+                    "field": "power_coeff",
+                    "effect_indices": [
+                      0
+                    ]
+                  },
+                  "operation": "group_bonus",
+                  "application": "PER_RANK",
+                  "value": 0.05,
+                  "event": "heal",
+                  "condition": {},
+                  "condition_id": "recovered",
+                  "window": {
+                    "open_skill": "priest.holy.meditation",
+                    "on": "resource_gained",
+                    "seconds": 8,
+                    "until_buff_end": false,
+                    "charges": 1,
+                    "token": "priest.holy.tier6.a.Q",
+                    "consume_on": "eligible_cast",
+                    "scope": "cast_all_targets"
+                  }
+                }
+              ],
+              "choice": "A"
+            },
+            {
+              "talent_id": "priest.holy.tier6.b",
+              "name": "冥想祷言",
+              "description": "冥想实际回蓝后8秒内下一次治疗祷言治疗量+5%",
+              "modifiers": [
+                {
+                  "stat": "heal",
+                  "target": {
+                    "skill_id": "priest.holy.prayer_of_healing",
+                    "field": "power_coeff",
+                    "effect_indices": [
+                      0
+                    ]
+                  },
+                  "operation": "group_bonus",
+                  "application": "PER_RANK",
+                  "value": 0.05,
+                  "event": "heal",
+                  "condition": {},
+                  "condition_id": "recovered",
+                  "window": {
+                    "open_skill": "priest.holy.meditation",
+                    "on": "resource_gained",
+                    "seconds": 8,
+                    "until_buff_end": false,
+                    "charges": 1,
+                    "token": "priest.holy.tier6.b.W",
+                    "consume_on": "eligible_cast",
+                    "scope": "cast_all_targets"
+                  }
+                }
+              ],
+              "choice": "B"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "spec_id": "priest.discipline",
+      "tiers": [
+        {
+          "tier": 1,
+          "unlock_level": 2,
+          "skill_slot": "Q",
+          "choices": [
+            {
+              "talent_id": "priest.discipline.tier1.a",
+              "name": "仁恕",
+              "description": "惩击固定附带治疗量+4%",
+              "modifiers": [
+                {
+                  "stat": "heal",
+                  "target": {
+                    "skill_id": "priest.discipline.smite",
+                    "field": "power_coeff",
+                    "effect_indices": [
+                      1
+                    ]
+                  },
+                  "operation": "group_bonus",
+                  "application": "PER_RANK",
+                  "value": 0.04,
+                  "event": "heal",
+                  "condition": {},
+                  "condition_id": "always"
+                }
+              ],
+              "choice": "A"
+            },
+            {
+              "talent_id": "priest.discipline.tier1.b",
+              "name": "审断",
+              "description": "惩击直接伤害+4%",
+              "modifiers": [
+                {
+                  "stat": "damage",
+                  "target": {
+                    "skill_id": "priest.discipline.smite",
+                    "field": "power_coeff",
+                    "effect_indices": [
+                      0
+                    ]
+                  },
+                  "operation": "group_bonus",
+                  "application": "PER_RANK",
+                  "value": 0.04,
+                  "event": "direct_hit",
+                  "condition": {},
+                  "condition_id": "always"
+                }
+              ],
+              "choice": "B"
+            }
+          ]
+        },
+        {
+          "tier": 2,
+          "unlock_level": 5,
+          "skill_slot": "W",
+          "choices": [
+            {
+              "talent_id": "priest.discipline.tier2.a",
+              "name": "坚盾",
+              "description": "真言护盾量+4%",
+              "modifiers": [
+                {
+                  "stat": "shield",
+                  "target": {
+                    "skill_id": "priest.discipline.power_word_shield",
+                    "field": "power_coeff",
+                    "effect_indices": [
+                      0
+                    ]
+                  },
+                  "operation": "group_bonus",
+                  "application": "PER_RANK",
+                  "value": 0.04,
+                  "event": "shield_create",
+                  "condition": {},
+                  "condition_id": "always"
+                }
+              ],
+              "choice": "A"
+            },
+            {
+              "talent_id": "priest.discipline.tier2.b",
+              "name": "节盾",
+              "description": "真言护盾消耗−1法力",
+              "modifiers": [
+                {
+                  "stat": "cost",
+                  "target": {
+                    "skill_id": "priest.discipline.power_word_shield",
+                    "field": "resource_cost"
+                  },
+                  "operation": "add",
+                  "application": "PER_RANK",
+                  "value": -1.0,
+                  "event": "before_payment",
+                  "condition": {},
+                  "condition_id": "always"
+                }
+              ],
+              "choice": "B"
+            }
+          ]
+        },
+        {
+          "tier": 3,
+          "unlock_level": 8,
+          "skill_slot": "E",
+          "choices": [
+            {
+              "talent_id": "priest.discipline.tier3.a",
+              "name": "苦修救治",
+              "description": "苦修友方分支治疗量+4%",
+              "modifiers": [
+                {
+                  "stat": "heal",
+                  "target": {
+                    "skill_id": "priest.discipline.penance",
+                    "field": "power_coeff",
+                    "effect_indices": [
+                      0
+                    ]
+                  },
+                  "operation": "group_bonus",
+                  "application": "PER_RANK",
+                  "value": 0.04,
+                  "event": "heal",
+                  "condition": {
+                    "team": "ALLY"
+                  },
+                  "condition_id": "ally"
+                }
+              ],
+              "choice": "A"
+            },
+            {
+              "talent_id": "priest.discipline.tier3.b",
+              "name": "苦修惩戒",
+              "description": "苦修敌方分支伤害+4%",
+              "modifiers": [
+                {
+                  "stat": "damage",
+                  "target": {
+                    "skill_id": "priest.discipline.penance",
+                    "field": "power_coeff",
+                    "effect_indices": [
+                      1
+                    ]
+                  },
+                  "operation": "group_bonus",
+                  "application": "PER_RANK",
+                  "value": 0.04,
+                  "event": "direct_hit",
+                  "condition": {
+                    "team": "ENEMY"
+                  },
+                  "condition_id": "enemy"
+                }
+              ],
+              "choice": "B"
+            }
+          ]
+        },
+        {
+          "tier": 4,
+          "unlock_level": 11,
+          "skill_slot": "R",
+          "choices": [
+            {
+              "talent_id": "priest.discipline.tier4.a",
+              "name": "专注",
+              "description": "专注冥想回复+2法力",
+              "modifiers": [
+                {
+                  "stat": "restore",
+                  "target": {
+                    "skill_id": "priest.discipline.focused_meditation",
+                    "field": "flat_amount",
+                    "effect_indices": [
+                      0
+                    ]
+                  },
+                  "operation": "add",
+                  "application": "PER_RANK",
+                  "value": 2.0,
+                  "event": "on_restore",
+                  "condition": {},
+                  "condition_id": "always"
+                }
+              ],
+              "choice": "A"
+            },
+            {
+              "talent_id": "priest.discipline.tier4.b",
+              "name": "短冥",
+              "description": "专注冥想冷却−0.5秒",
+              "modifiers": [
+                {
+                  "stat": "cd",
+                  "target": {
+                    "skill_id": "priest.discipline.focused_meditation",
+                    "field": "cooldown_s"
+                  },
+                  "operation": "add",
+                  "application": "PER_RANK",
+                  "value": -0.5,
+                  "event": "cooldown",
+                  "condition": {},
+                  "condition_id": "always"
+                }
+              ],
+              "choice": "B"
+            }
+          ]
+        },
+        {
+          "tier": 5,
+          "unlock_level": 14,
+          "skill_slot": null,
+          "choices": [
+            {
+              "talent_id": "priest.discipline.tier5.a",
+              "name": "随盾施治",
+              "description": "苦修治疗带自身真言护盾的目标时治疗量+4%",
+              "modifiers": [
+                {
+                  "stat": "heal",
+                  "target": {
+                    "skill_id": "priest.discipline.penance",
+                    "field": "power_coeff",
+                    "effect_indices": [
+                      0
+                    ]
+                  },
+                  "operation": "group_bonus",
+                  "application": "PER_RANK",
+                  "value": 0.04,
+                  "event": "heal",
+                  "condition": {
+                    "team": "ALLY",
+                    "target_own_shield_remaining_gt": 0,
+                    "shield_slot": "W"
+                  },
+                  "condition_id": "shielded"
+                }
+              ],
+              "choice": "A"
+            },
+            {
+              "talent_id": "priest.discipline.tier5.b",
+              "name": "攻守节能",
+              "description": "苦修两分支消耗均−1法力",
+              "modifiers": [
+                {
+                  "stat": "cost",
+                  "target": {
+                    "skill_id": "priest.discipline.penance",
+                    "field": "resource_cost"
+                  },
+                  "operation": "add",
+                  "application": "PER_RANK",
+                  "value": -1.0,
+                  "event": "before_payment",
+                  "condition": {},
+                  "condition_id": "always"
+                }
+              ],
+              "choice": "B"
+            }
+          ]
+        },
+        {
+          "tier": 6,
+          "unlock_level": 17,
+          "skill_slot": null,
+          "choices": [
+            {
+              "talent_id": "priest.discipline.tier6.a",
+              "name": "冥想布盾",
+              "description": "专注冥想实际回蓝后8秒内下一次真言护盾量+5%",
+              "modifiers": [
+                {
+                  "stat": "shield",
+                  "target": {
+                    "skill_id": "priest.discipline.power_word_shield",
+                    "field": "power_coeff",
+                    "effect_indices": [
+                      0
+                    ]
+                  },
+                  "operation": "group_bonus",
+                  "application": "PER_RANK",
+                  "value": 0.05,
+                  "event": "shield_create",
+                  "condition": {},
+                  "condition_id": "recovered",
+                  "window": {
+                    "open_skill": "priest.discipline.focused_meditation",
+                    "on": "resource_gained",
+                    "seconds": 8,
+                    "until_buff_end": false,
+                    "charges": 1,
+                    "token": "priest.discipline.tier6.a.W",
+                    "consume_on": "eligible_cast",
+                    "scope": "cast_all_targets"
+                  }
+                }
+              ],
+              "choice": "A"
+            },
+            {
+              "talent_id": "priest.discipline.tier6.b",
+              "name": "赎伤",
+              "description": "惩击命中后，对原附疗选中的目标额外治疗该次有效生命伤害的3%，与固定附疗独立，无目标则跳过",
+              "modifiers": [
+                {
+                  "stat": "convert",
+                  "target": {
+                    "skill_id": "priest.discipline.smite",
+                    "field": "healing",
+                    "effect_indices": [
+                      1
+                    ]
+                  },
+                  "operation": "effective_damage_to_heal",
+                  "application": "PER_RANK",
+                  "value": 0.03,
+                  "event": "after_health_damage",
+                  "condition": {
+                    "primary_hit": true,
+                    "original_heal_target_exists": true
+                  },
+                  "condition_id": "smite",
+                  "recipient": "original_fixed_heal_target",
+                  "allow_crit": false,
+                  "allow_mastery": false,
+                  "allow_chain": false
+                }
+              ],
+              "choice": "B"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "equipment": {
+    "slots": {
+      "武器": {
+        "base": {
+          "power": 120
+        },
+        "affix_pool": [
+          "precision",
+          "crit",
+          "penetration",
+          "mastery"
+        ],
+        "advanced": "orange"
+      },
+      "头盔": {
+        "base": {
+          "primary": 30,
+          "armor": 40
+        },
+        "affix_pool": [
+          "crit",
+          "precision",
+          "mastery",
+          "resistance"
+        ],
+        "advanced": "green"
+      },
+      "肩膀": {
+        "base": {
+          "primary": 30,
+          "armor": 40
+        },
+        "affix_pool": [
+          "mastery",
+          "haste",
+          "resistance",
+          "armor"
+        ],
+        "advanced": "green"
+      },
+      "胸甲": {
+        "base": {
+          "stamina": 35,
+          "armor": 40
+        },
+        "affix_pool": [
+          "armor",
+          "resistance",
+          "mastery",
+          "haste"
+        ],
+        "advanced": "green"
+      },
+      "裤子": {
+        "base": {
+          "stamina": 35
+        },
+        "affix_pool": [
+          "resistance",
+          "armor",
+          "penetration",
+          "mastery"
+        ],
+        "advanced": "green"
+      },
+      "鞋子": {
+        "base": {
+          "stamina": 35
+        },
+        "affix_pool": [
+          "haste",
+          "armor",
+          "resistance",
+          "precision"
+        ],
+        "advanced": "orange"
+      },
+      "护符": {
+        "base": {
+          "primary": 30
+        },
+        "affix_pool": [
+          "mastery",
+          "haste",
+          "crit",
+          "resistance"
+        ],
+        "advanced": "orange"
+      },
+      "戒指": {
+        "base": {
+          "primary": 30
+        },
+        "affix_pool": [
+          "crit",
+          "penetration",
+          "precision",
+          "haste"
+        ],
+        "advanced": "orange"
+      }
+    },
+    "quality_range": [
+      45,
+      75
+    ],
+    "rating_stats": [
+      "precision",
+      "crit",
+      "haste",
+      "mastery",
+      "penetration"
+    ],
+    "rating_k": {
+      "blue": 1,
+      "green": 7,
+      "orange": 6
+    },
+    "rating_break": 70,
+    "blue_defense": "q",
+    "blue_growth": false,
+    "advanced_growth": {
+      "interpolation": "linear_per_item",
+      "knots": [
+        45,
+        60,
+        70,
+        75
+      ],
+      "defense_affix": [
+        67.5,
+        90,
+        110,
+        120
+      ],
+      "reference_hp": {
+        "warrior": 3888,
+        "rogue": 3218,
+        "mage": 2745,
+        "priest": 3100
+      },
+      "hp_fraction": [
+        0.0375,
+        0.05,
+        0.06,
+        0.075
+      ],
+      "weapon_power": [
+        45,
+        60,
+        85,
+        120
+      ],
+      "green_primary": [
+        9,
+        12,
+        14,
+        20
+      ],
+      "orange_nonweapon_primary": [
+        7.5,
+        10,
+        14,
+        20
+      ],
+      "net_defense_order": [
+        "armor",
+        "resistance"
+      ],
+      "net_fixed_defense": {
+        "warrior": {
+          "green": [
+            [
+              42.22059,
+              31.731615
+            ],
+            [
+              56.29412,
+              42.30882
+            ],
+            [
+              67.37158,
+              50.40976
+            ],
+            [
+              89.62104,
+              67.50754
+            ]
+          ],
+          "orange": [
+            [
+              42.52941,
+              33.2058825
+            ],
+            [
+              56.70588,
+              44.27451
+            ],
+            [
+              67.78335,
+              52.37545
+            ],
+            [
+              90.03281,
+              69.47323
+            ]
+          ]
+        },
+        "rogue": {
+          "green": [
+            [
+              38.8952175,
+              31.731615
+            ],
+            [
+              51.86029,
+              42.30882
+            ],
+            [
+              61.9941,
+              50.40976
+            ],
+            [
+              82.61029,
+              67.50754
+            ]
+          ],
+          "orange": [
+            [
+              39.5735325,
+              33.2058825
+            ],
+            [
+              52.76471,
+              44.27451
+            ],
+            [
+              62.89851,
+              52.37545
+            ],
+            [
+              83.51471,
+              69.47323
+            ]
+          ]
+        },
+        "mage": {
+          "green": [
+            [
+              35.6360325,
+              34.014705
+            ],
+            [
+              47.51471,
+              45.35294
+            ],
+            [
+              56.72363,
+              54.10177
+            ],
+            [
+              75.73906,
+              72.32089
+            ]
+          ],
+          "orange": [
+            [
+              36.67647,
+              35.2352925
+            ],
+            [
+              48.90196,
+              46.98039
+            ],
+            [
+              58.11088,
+              55.72922
+            ],
+            [
+              77.12632,
+              73.94834
+            ]
+          ]
+        },
+        "priest": {
+          "green": [
+            [
+              36.7444875,
+              34.014705
+            ],
+            [
+              48.99265,
+              45.35294
+            ],
+            [
+              58.51612,
+              54.10177
+            ],
+            [
+              78.07598,
+              72.32089
+            ]
+          ],
+          "orange": [
+            [
+              37.6617675,
+              35.2352925
+            ],
+            [
+              50.21569,
+              46.98039
+            ],
+            [
+              59.73916,
+              55.72922
+            ],
+            [
+              79.29902,
+              73.94834
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "formulas": {
+    "level_base": "base + delta * (level - 1) * numerator / denominator",
+    "stat": "max(0, (base + flat) * max(0, 1 + percent))",
+    "power": "max(0, 20 + flat + 2 * primary + 0.5 * secondary)",
+    "hp": "max(1, (base_hp + 10 * stamina + flat) * max(0, 1 + percent))",
+    "item_rating": "k * min(q, split) + max(0, q - split)",
+    "curve": "max(0,r) / (1000 + max(0,r))",
+    "accuracy": "1 + 0.25 * (precision - evasion) / (precision + evasion + 1000)",
+    "crit": "1 + (0.05 + 0.45 * curve) * min(1.5,max(0,0.5 + bonus))",
+    "haste": "0.30 * curve",
+    "mastery": "1 + mastery_factor * curve",
+    "penetration": "0.35 * curve",
+    "regen": "max(0, ((base_per_s + min(spirit,spirit_break) * spirit_first + max(0,spirit-spirit_break) * spirit_excess) * regen_factor * (1+0.5*haste) + flat) * (1+percent))",
+    "auto_interval": "interval_s / max(0.25, 1 + haste + bonus)",
+    "gcd": "max(0.75, 1 / (1+haste))",
+    "cooldown": "max(base * 0.60, base * (1 + percent) + flat)",
+    "cost": "max(base * 0.50, base * (1 + percent) + flat)",
+    "multi_cost": "base + extra * min(secondary_count, cap)",
+    "defense": "max(0, defense - shred) * (1 - penetration)",
+    "mitigation": "1000 / (1000 + effective_defense)",
+    "active": "1 - min(0.60,max(0,strongest))",
+    "conditional": "1 - min(0.30,max(0,strongest))",
+    "base_amount": "flat + coefficient * power",
+    "source": "base_amount * (1+max(-0.60,G)) * (1+K) * mastery * (1+T) * crit * accuracy",
+    "pre_equipment": "source * (1+V) * mitigation * active",
+    "first_part": "min(pre_equipment,(shield + max(0,hp - threshold)) / before)",
+    "pre_shield": "first_part * before + (pre_equipment - first_part) * after",
+    "absorbed": "min(shield,pre_shield)",
+    "health_damage": "min(hp,max(0,pre_shield-absorbed))",
+    "healing": "base_amount * max(0,1+bonus) * mastery * crit",
+    "effective_heal": "min(healing,max(0,hp_cap-hp))",
+    "shield_amount": "base_amount * max(0,1+bonus) * mastery",
+    "wound": "min(0.40 * initial_hp, wound + health_damage * 0.02)",
+    "damage_threat": "health_damage * damage_threat_factor * skill_factor",
+    "heal_threat": "effective_heal * 0.20 / enemy_count"
+  },
+  "rules": {
+    "precision": "float64",
+    "slot_order": [
+      "Q",
+      "W",
+      "E",
+      "R"
+    ],
+    "zero_cost_stays_zero": true,
+    "zero_enemy_heal_threat": 0,
+    "dead_target_heal": 0,
+    "first_auto_after_full_interval": true,
+    "haste_affects_independent_cd": false,
+    "disabled_multiplier": 1,
+    "damage_groups": [
+      "G",
+      "K",
+      "T",
+      "V"
+    ],
+    "within_group": "sum_after_dedup",
+    "same_team_buff_or_vulnerability": "strongest",
+    "snapshot": "source_on_apply_target_on_tick",
+    "shield_order": [
+      "special",
+      "regular"
+    ],
+    "regular_shield_replace": "strictly_stronger",
+    "same_conditional_reduction": "strongest",
+    "min_move_speed_factor": 0.25,
+    "boss_slow_factor": 0.5
+  },
+  "talent_contract": {
+    "version": 1,
+    "scope": "owner",
+    "window_interval": "[start,end)",
+    "refresh": "replace_not_stack",
+    "consume": "successful_eligible_event_only",
+    "grouping": "add_per_skill_effect_stat",
+    "snapshot": "source_on_apply_except_tick_conditions",
+    "derived_events_trigger": false,
+    "resource_refund_cap": "missing_resource",
+    "same_tier": "exclusive",
+    "validate_before_apply": true
+  },
+  "recommended_builds": [
+    {
+      "name": "守势反击",
+      "spec_id": "warrior.guardian",
+      "level": 20,
+      "ranks": {
+        "warrior.guardian.tier1.a": 5,
+        "warrior.guardian.tier2.a": 5,
+        "warrior.guardian.tier5.a": 5,
+        "warrior.guardian.tier6.a": 5
+      }
+    },
+    {
+      "name": "群怪护卫",
+      "spec_id": "warrior.guardian",
+      "level": 20,
+      "ranks": {
+        "warrior.guardian.tier1.b": 5,
+        "warrior.guardian.tier2.b": 5,
+        "warrior.guardian.tier3.b": 5,
+        "warrior.guardian.tier6.b": 5
+      }
+    },
+    {
+      "name": "怒斩追击",
+      "spec_id": "warrior.berserker",
+      "level": 20,
+      "ranks": {
+        "warrior.berserker.tier1.a": 5,
+        "warrior.berserker.tier2.a": 5,
+        "warrior.berserker.tier5.a": 5,
+        "warrior.berserker.tier6.a": 5
+      }
+    },
+    {
+      "name": "余震横扫",
+      "spec_id": "warrior.berserker",
+      "level": 20,
+      "ranks": {
+        "warrior.berserker.tier3.a": 5,
+        "warrior.berserker.tier4.b": 5,
+        "warrior.berserker.tier5.b": 5,
+        "warrior.berserker.tier6.b": 5
+      }
+    },
+    {
+      "name": "毒刃扩散",
+      "spec_id": "rogue.assassination",
+      "level": 20,
+      "ranks": {
+        "rogue.assassination.tier1.a": 5,
+        "rogue.assassination.tier3.b": 5,
+        "rogue.assassination.tier5.b": 5,
+        "rogue.assassination.tier6.a": 5
+      }
+    },
+    {
+      "name": "单体追杀",
+      "spec_id": "rogue.assassination",
+      "level": 20,
+      "ranks": {
+        "rogue.assassination.tier1.a": 5,
+        "rogue.assassination.tier2.a": 5,
+        "rogue.assassination.tier5.a": 5,
+        "rogue.assassination.tier6.b": 5
+      }
+    },
+    {
+      "name": "断法接力",
+      "spec_id": "rogue.trickery",
+      "level": 20,
+      "ranks": {
+        "rogue.trickery.tier1.a": 5,
+        "rogue.trickery.tier3.a": 5,
+        "rogue.trickery.tier4.b": 5,
+        "rogue.trickery.tier6.a": 5
+      }
+    },
+    {
+      "name": "牵制追刺",
+      "spec_id": "rogue.trickery",
+      "level": 20,
+      "ranks": {
+        "rogue.trickery.tier2.a": 5,
+        "rogue.trickery.tier3.b": 5,
+        "rogue.trickery.tier4.a": 5,
+        "rogue.trickery.tier5.b": 5
+      }
+    },
+    {
+      "name": "余烬扩散",
+      "spec_id": "mage.fire",
+      "level": 20,
+      "ranks": {
+        "mage.fire.tier1.b": 5,
+        "mage.fire.tier2.a": 5,
+        "mage.fire.tier5.b": 5,
+        "mage.fire.tier6.b": 5
+      }
+    },
+    {
+      "name": "聚焰爆破",
+      "spec_id": "mage.fire",
+      "level": 20,
+      "ranks": {
+        "mage.fire.tier1.a": 5,
+        "mage.fire.tier2.b": 5,
+        "mage.fire.tier4.a": 5,
+        "mage.fire.tier6.a": 5
+      }
+    },
+    {
+      "name": "雪域封路",
+      "spec_id": "mage.frost",
+      "level": 20,
+      "ranks": {
+        "mage.frost.tier2.b": 5,
+        "mage.frost.tier4.b": 5,
+        "mage.frost.tier5.b": 5,
+        "mage.frost.tier6.b": 5
+      }
+    },
+    {
+      "name": "冰甲诱敌",
+      "spec_id": "mage.frost",
+      "level": 20,
+      "ranks": {
+        "mage.frost.tier1.a": 5,
+        "mage.frost.tier2.a": 5,
+        "mage.frost.tier3.a": 5,
+        "mage.frost.tier6.a": 5
+      }
+    },
+    {
+      "name": "点名救急",
+      "spec_id": "priest.holy",
+      "level": 20,
+      "ranks": {
+        "priest.holy.tier1.a": 5,
+        "priest.holy.tier3.a": 5,
+        "priest.holy.tier5.b": 5,
+        "priest.holy.tier6.a": 5
+      }
+    },
+    {
+      "name": "群体续航",
+      "spec_id": "priest.holy",
+      "level": 20,
+      "ranks": {
+        "priest.holy.tier2.b": 5,
+        "priest.holy.tier4.b": 5,
+        "priest.holy.tier5.a": 5,
+        "priest.holy.tier6.b": 5
+      }
+    },
+    {
+      "name": "预盾救治",
+      "spec_id": "priest.discipline",
+      "level": 20,
+      "ranks": {
+        "priest.discipline.tier2.a": 5,
+        "priest.discipline.tier3.a": 5,
+        "priest.discipline.tier5.a": 5,
+        "priest.discipline.tier6.a": 5
+      }
+    },
+    {
+      "name": "惩击支援",
+      "spec_id": "priest.discipline",
+      "level": 20,
+      "ranks": {
+        "priest.discipline.tier1.b": 5,
+        "priest.discipline.tier3.b": 5,
+        "priest.discipline.tier5.b": 5,
+        "priest.discipline.tier6.b": 5
+      }
+    }
+  ]
+}
