@@ -1,0 +1,49 @@
+﻿编号,触发事实,内冷秒,单轮触发,单轮增量,叠加,断言,复触发,窗口秒,裁定
+set_guard_oath.2,Q.hit,0,1,damage=39,sum_K_unique,通过,新来源可重触发,8,重盾改Q，固守只改仇恨。命中后生成一份普攻强化，与R01同组加算。
+set_guard_oath.4,W.first_direct_taken,0,1,damage=144,sum_K_unique,通过,新来源可重触发,8,每次W守势有效期内首次直接受击，扣血与吸收合并为一次。天赋看Q出手时守势是否仍在，套装看受击后8秒。删除复仇状态引用。
+set_fury_redblade.2,R.cast,0,1,damage=108,sum_K_unique,通过,新来源可重触发,8,战吼成功即开，满怒也可开。战吼连斩与横扫另查实际回怒。
+set_fury_redblade.4,W.first_Q_hit,0,1,damage=300,once_per_origin,通过,新来源可重触发,8,每次狂怒仅开一次。只取横扫原命中，战吼横扫不放大附伤，余震不能再计数。
+set_assassin_venom.2,Q.direct_hit,0,1,damage=84,sum_K_unique,通过,新来源可重触发,8,直接命中即可，是否带自身原毒另判。切目标不取消强化，毒后追击只看实际命中目标。
+set_assassin_venom.4,W.hit_own_poison,0,1,damage=120,once_per_origin,通过,新来源可重触发,8,W前检查自身原毒，复制毒无效。附伤不入余毒基数、即时跳和毒能回流。
+set_trickster_binding.2,E.cast,0,1,damage=66,sum_K_unique,通过,新来源可重触发,8,限定诡术飞刃，删除刺杀烟幕。Q伤害无需成功打断，打断返能另判。
+set_trickster_binding.4,Q.interrupt_success,0,1,slow_s=1.5,add_seconds,通过,新来源可重触发,8,只增强下一次原生E。与久缚加时，打断接力加幅度，W07不继承。短息减冷却不算打断。
+set_flame_ember.2,R.mana_gained,0,1,damage=86.4,sum_K_unique,通过,新来源可重触发,8,实回蓝才开。与燃烧循环各耗一份Q机会。直接伤害和死亡传播均不吃该K。
+set_flame_ember.4,W.burn_applied,0,1,damage=600,add_ticks,通过,新来源可重触发,,按成功上原生灼烧的不同敌人数。与燃烧循环独立各加一跳，续燃只延时间不重排。
+set_frost_sanctum.2,equip,0,1,mana_s=2,capped,通过,常驻,,建议视为装备专属基数，与头盔相加后仅放大一次。固定0.8最后加，不能再乘自然回蓝。
+set_frost_sanctum.4,equip,0,1,slow_pp=5 / slow_s=0.75,add_by_field,通过,常驻,,R只加时间，W只加幅度。冰雪接力对符合条件的跳另加1秒和15%伤害。先查旧减速。
+set_holy_dawn.2,auto.effective_heal,0,1,healing=96,sum_heal_unique,通过,新来源可重触发,8,仅神圣友方普攻实疗后触发。删除戒律附疗与赎罪旧例，自动攻击不计。
+set_holy_dawn.4,Q.effective_heal,0,1,healing=100,once_per_origin,通过,新来源可重触发,,每次Q一次，锁原目标，延迟时死亡或满血不转移。删除圣言与恢复旧计数，不触发R05。
+set_discipline_soul.2,friendly.active_cast,0,1,healing=12,sum_heal_unique,通过,新来源可重触发,8,白名单为W与友方E。Q对敌附疗、赎伤、敌方E、冥想均不建窗。攻击普攻不消费。
+set_discipline_soul.4,W.shield_created,0,1,healing=144,sum_heal_unique,通过,新来源可重触发,6,新盾生成或成功替换才开。破盾后窗口仍在，随盾施治及W15另查剩余原盾。敌方或异目标E不消耗。
+W01,W.first_direct_taken,10,1,damage=900,once_per_origin,通过,到点可重触发,6.0,与四件共用一次敌方直接受击事实，扣血和吸收不双发。各自计时6/8秒，目标身后排除主敌，冲击波不吃重盾。
+W02,E.hit,12,1,pull_m=3,once_per_origin,通过,到点可重触发,,群守只查两敌，战锤另查可牵引者。仅选命中者，零位移不进冷却，不取消读条。
+W03,W.auto_streak,8,1,range_m=2.2,once_per_origin,通过,到点可重触发,5.0,仅狂怒中连续同敌普攻，换敌清计数及待用。受阻且不在原射程时拒绝施法，不扣资源，不计S01。
+W04,E.hit,8,1,damage=1650,once_per_origin,通过,到点可重触发,,取施放时实际半径，落地重查位置。重扫、战吼横扫及四件附伤不再应用。
+W05,R.first_Q_hit,14,1,damage=720,once_per_origin,通过,到点可重触发,,与疾攻引毒都认首次Q。无邻敌时首次资格已过，不进装备冷却。固定短毒不算原毒，不续毒不扩散。
+W06,W.hit_own_poison,8,1,range_m=4.2,once_per_origin,通过,到点可重触发,6.0,与四件分别建窗。下一次Q可换敌，合法支付后才消耗。仅延射程，不凭空刷新旧目标。
+W07,Q.interrupt_success,10,1,slow_pp=30 / slow_s=4,max_slow,通过,到点可重触发,8.0,与回身反制、套装及R03独立。弹射无伤，不吃延时或强化幅度，不认作追刃原生标记。
+W08,W.hit_own_E_slow,6,1,damage=1050,once_per_origin,通过,到点可重触发,,与追刃共用命中前状态。主目标计入三敌，同一敌人一次。免控或仅W07减速不生成。
+W09,enemy.death_own_burn,3,1,damage=900,once_per_origin,通过,到点可重触发,,死亡清理前选剩余基础量最高的一条，平手选Q。传播击杀不再传播，传播不算双焰或续燃目标。
+W10,W.hit,8,1,damage=1800,once_per_origin,通过,到点可重触发,,命中两敌即可，区别于成功上两份灼烧。火印半径固定，不吃广燃、中心或次目标倍率。
+W11,W.hit_in_own_R,10,1,slow_pp=35 / slow_s=2,max_slow,通过,到点可重触发,,R雪区须已生效，W先放不能追溯。每圈每敌一次，不作自身原生Q/W减速。
+W12,E.enemy_break,12,1,slow_pp=35 / slow_s=3,max_slow,通过,到点可重触发,,寒霜回流看首次吸收，短杖看耗尽。一次打破可各触发一次。只破附加盾、到期或替换均不算。
+W13,Q.heal_own_E,6,1,healing=540,once_per_origin,通过,到点可重触发,,使用含天赋及A04的最终有效治疗，排除原目标。与R05能同收但顺序扣缺口，溢出不再转。
+W14,W.effective_heal,12,1,healing=390,once_per_origin,通过,到点可重触发,6.0,记录W原中心而非Q目标，首跳在1秒。只算实疗两人，区域不触发套装或余晖。
+W15,E.ally_overheal_own_W,8,1,special=400,special_first,通过,到点可重触发,,先查自身原盾，再取过量一次。附加盾不续原盾，不再开四件。破盾后仅四件窗口可留。
+W16,E.enemy_health_damage,8,1,healing=250,once_per_origin,通过,到点可重触发,6.0,与赎伤分别按同一实扣生命计算。赎伤锁原附疗对象，法典重选，命中耗标记，无伤员不转移。
+S01,manual.walk,8,1,speed_pp=25,max,通过,到点可重触发,,只计手动连续步行，闪现、W03追击及强制位移不计。冷却结束重计。
+S02,manual.approach,6,1,speed_pp=30,max,通过,到点可重触发,,按锁敌和距离连续减小判定，换敌、反向或入近战终止，位移不补时。
+S03,stationary,10,1,shield=600,strictly_stronger,通过,内冷后再站定2秒,,建议常规盾取强，拒绝替换不算生成。离圈只删本盾实例。不能冒充冰甲或真言盾。
+S04,E.blink_arrive,12,1,saved=8,once_per_origin,通过,到点可重触发,5.0,仅火法。按总费用最后减8一次，先过基础半费下限。无耗蓝R不消费，不能逐次目标抵扣。
+A01,enemy.hp_loss,24,1,shield=1200,strictly_stronger,通过,到点可重触发,,减伤吸收后实扣达到阈值且存活才建盾。以命中前上限为分母，不追溯、不自救致死。
+A02,auto.enemy_streak,6,1,resource=6,capped,通过,到点可重触发,,先算普攻原回怒再查缺口。仅怒气或能量，不能代替R实际回复。允许换敌，落空清零。
+A03,active.mana_cross,20,1,mana=10,capped,通过,到点可重触发,,按实扣前后判跨线。重回至少30%才重置，冷却另查。不是唤醒或冥想，寒霜回流不放大。
+A04,active.direct_heal_before,8,1,healing=480,sum_heal_unique,通过,到点可重触发,,群疗先锁定最低生命比例一人。建议只含直接友方分支，排除惩击附疗、赎伤和派生治疗。实疗才计冷却。
+A05,elite.main_death,30,1,resource=20,capped,通过,同场限次,,仅精英主敌，结算前回资源。满值无收益不占次数，不开启任何R窗口，爬塔同名敌人不算。
+A06,hazard.manual_avoid,10,1,damage=180,sum_K_unique,通过,到点可重触发,5.0,按预警实例记录进入、主动离开和未命中。只强化直接伤害，免疫、吸收和原地未命中无效。
+R01,active.single_enemy_hit,5,1,damage=195,sum_K_unique,通过,到点可重触发,5.0,按技能目标类型，群技只中一人仍不算。与守护两件合计36%，牧师治疗普攻不消耗。
+R02,direct.same_target_hit,1,1,shred=15,per_owner_target_refresh_3_then_max,通过,到点可重触发,,本击后叠层，单施放一次，换敌各留原计时。按佩戴者分别计层，目标取最高，穿透前扣，不降魔抗。
+R03,team.interrupt_success,10,1,damage=132,sum_K_unique,通过,到点可重触发,5.0,一次真实打断每名存活佩戴者各建一窗。当前打断攻击不得自吃。与A06合计27%，不是团队乘区。
+R04,auto.hit_team_native_burn,4,1,damage=250,once_per_origin,通过,到点可重触发,,任意队友原生灼烧即可，传播火不能供触发。额外伤害不叠火，不延时，不重复吃双焰。
+R05,active.single_ally_heal,6,1,healing=250,once_per_origin,通过,到点可重触发,,只接受友方单体原生实疗，排除附疗和普攻。延迟锁人，满血、离场、死亡均不改选。
+R06,Q.preexisting_slow,5,1,damage=440,once_per_origin,通过,到点可重触发,,命中前快照，任意有效减速可触发，和严寒覆盖的自身来源条件不同。冰屑不附减速。

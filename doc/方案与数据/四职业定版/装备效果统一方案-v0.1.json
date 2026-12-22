@@ -1,0 +1,2723 @@
+{
+  "version": "0.1",
+  "status": "proposal",
+  "baseline": "1.4",
+  "skill_aliases": {
+    "mage.fire": {
+      "Q": "mage.fire.fireball",
+      "W": "mage.fire.flame_burst",
+      "E": "mage.fire.blink",
+      "R": "mage.fire.evocation"
+    },
+    "mage.frost": {
+      "Q": "mage.frost.frostbolt",
+      "W": "mage.frost.frost_ring",
+      "E": "mage.frost.ice_armor",
+      "R": "mage.frost.blizzard"
+    },
+    "warrior.guardian": {
+      "Q": "warrior.guardian.shield_bash",
+      "W": "warrior.guardian.taunting_guard",
+      "E": "warrior.guardian.whirlwind_guard",
+      "R": "warrior.guardian.build_rage"
+    },
+    "warrior.berserker": {
+      "Q": "warrior.berserker.rage_slash",
+      "W": "warrior.berserker.frenzy",
+      "E": "warrior.berserker.sweep",
+      "R": "warrior.berserker.war_cry"
+    },
+    "rogue.assassination": {
+      "Q": "rogue.assassination.poison_blade",
+      "W": "rogue.assassination.killing_blow",
+      "E": "rogue.assassination.smoke_screen",
+      "R": "rogue.assassination.rapid_assault"
+    },
+    "rogue.trickery": {
+      "Q": "rogue.trickery.spellbreak_thrust",
+      "W": "rogue.trickery.quick_stab",
+      "E": "rogue.trickery.hampering_knife",
+      "R": "rogue.trickery.recover_energy"
+    },
+    "priest.holy": {
+      "Q": "priest.holy.greater_heal",
+      "W": "priest.holy.prayer_of_healing",
+      "E": "priest.holy.protection",
+      "R": "priest.holy.meditation"
+    },
+    "priest.discipline": {
+      "Q": "priest.discipline.smite",
+      "W": "priest.discipline.power_word_shield",
+      "E": "priest.discipline.penance",
+      "R": "priest.discipline.focused_meditation"
+    }
+  },
+  "defaults": {
+    "derived_retrigger": false,
+    "icd_key": [
+      "owner",
+      "effect_id"
+    ],
+    "icd_start": "successful_grant_or_commit",
+    "pending": "replace_one",
+    "time_interval": "[start,end)",
+    "native_only": true
+  },
+  "items": {
+    "G01": {
+      "name": "誓盾卫士·头盔",
+      "slot": "头盔",
+      "scope": [
+        "warrior.guardian"
+      ],
+      "effects": [
+        "set_guard_oath.2",
+        "set_guard_oath.4"
+      ],
+      "options": [
+        "warrior.guardian.盾击与旋风守卫直接伤害",
+        "warrior.guardian.盾击额外仇恨",
+        "warrior.guardian.旋风守卫半径"
+      ],
+      "picks": {
+        "守势反击": "盾击与旋风守卫直接伤害",
+        "群怪护卫": "旋风守卫半径"
+      },
+      "base": "主属性 30、护甲 40",
+      "pool": "暴击、精准、专精、魔抗"
+    },
+    "G02": {
+      "name": "誓盾卫士·肩膀",
+      "slot": "肩膀",
+      "scope": [
+        "warrior.guardian"
+      ],
+      "effects": [
+        "set_guard_oath.2",
+        "set_guard_oath.4"
+      ],
+      "options": [
+        "warrior.guardian.挑衅守势减伤持续",
+        "warrior.guardian.盾击额外仇恨",
+        "warrior.guardian.蓄怒回复"
+      ],
+      "picks": {
+        "守势反击": "挑衅守势减伤持续",
+        "群怪护卫": "挑衅守势减伤持续"
+      },
+      "base": "主属性 30、护甲 40",
+      "pool": "专精、急速、魔抗、护甲"
+    },
+    "G03": {
+      "name": "誓盾卫士·胸甲",
+      "slot": "胸甲",
+      "scope": [
+        "warrior.guardian"
+      ],
+      "effects": [
+        "set_guard_oath.2",
+        "set_guard_oath.4"
+      ],
+      "options": [
+        "warrior.guardian.旋风守卫半径",
+        "warrior.guardian.蓄怒回复",
+        "warrior.guardian.挑衅守势省怒"
+      ],
+      "picks": {
+        "守势反击": "挑衅守势省怒",
+        "群怪护卫": "旋风守卫半径"
+      },
+      "base": "耐力 35、护甲 40",
+      "pool": "护甲、魔抗、专精、急速"
+    },
+    "G04": {
+      "name": "誓盾卫士·裤子",
+      "slot": "裤子",
+      "scope": [
+        "warrior.guardian"
+      ],
+      "effects": [
+        "set_guard_oath.2",
+        "set_guard_oath.4"
+      ],
+      "options": [
+        "warrior.guardian.盾击额外仇恨",
+        "warrior.guardian.旋风守卫半径",
+        "warrior.guardian.挑衅守势省怒"
+      ],
+      "picks": {
+        "守势反击": "盾击额外仇恨",
+        "群怪护卫": "挑衅守势省怒"
+      },
+      "base": "耐力 35",
+      "pool": "魔抗、护甲、穿透、专精"
+    },
+    "G05": {
+      "name": "赤锋战意·头盔",
+      "slot": "头盔",
+      "scope": [
+        "warrior.berserker"
+      ],
+      "effects": [
+        "set_fury_redblade.2",
+        "set_fury_redblade.4"
+      ],
+      "options": [
+        "warrior.berserker.怒斩与横扫直接伤害",
+        "warrior.berserker.怒斩省怒",
+        "warrior.berserker.横扫半径"
+      ],
+      "picks": {
+        "怒斩追击": "怒斩与横扫直接伤害",
+        "余震横扫": "怒斩与横扫直接伤害"
+      },
+      "base": "主属性 30、护甲 40",
+      "pool": "暴击、精准、专精、魔抗"
+    },
+    "G06": {
+      "name": "赤锋战意·肩膀",
+      "slot": "肩膀",
+      "scope": [
+        "warrior.berserker"
+      ],
+      "effects": [
+        "set_fury_redblade.2",
+        "set_fury_redblade.4"
+      ],
+      "options": [
+        "warrior.berserker.狂怒持续",
+        "warrior.berserker.怒斩省怒",
+        "warrior.berserker.战吼回复"
+      ],
+      "picks": {
+        "怒斩追击": "狂怒持续",
+        "余震横扫": "战吼回复"
+      },
+      "base": "主属性 30、护甲 40",
+      "pool": "专精、急速、魔抗、护甲"
+    },
+    "G07": {
+      "name": "赤锋战意·胸甲",
+      "slot": "胸甲",
+      "scope": [
+        "warrior.berserker"
+      ],
+      "effects": [
+        "set_fury_redblade.2",
+        "set_fury_redblade.4"
+      ],
+      "options": [
+        "warrior.berserker.横扫半径",
+        "warrior.berserker.战吼回复",
+        "warrior.berserker.横扫省怒"
+      ],
+      "picks": {
+        "怒斩追击": "战吼回复",
+        "余震横扫": "横扫半径"
+      },
+      "base": "耐力 35、护甲 40",
+      "pool": "护甲、魔抗、专精、急速"
+    },
+    "G08": {
+      "name": "赤锋战意·裤子",
+      "slot": "裤子",
+      "scope": [
+        "warrior.berserker"
+      ],
+      "effects": [
+        "set_fury_redblade.2",
+        "set_fury_redblade.4"
+      ],
+      "options": [
+        "warrior.berserker.怒斩省怒",
+        "warrior.berserker.横扫半径",
+        "warrior.berserker.横扫省怒"
+      ],
+      "picks": {
+        "怒斩追击": "怒斩省怒",
+        "余震横扫": "横扫省怒"
+      },
+      "base": "耐力 35",
+      "pool": "魔抗、护甲、穿透、专精"
+    },
+    "G09": {
+      "name": "滴毒行者·头盔",
+      "slot": "头盔",
+      "scope": [
+        "rogue.assassination"
+      ],
+      "effects": [
+        "set_assassin_venom.2",
+        "set_assassin_venom.4"
+      ],
+      "options": [
+        "rogue.assassination.毒刃周期伤害",
+        "rogue.assassination.致命一击直接伤害",
+        "rogue.assassination.疾攻持续"
+      ],
+      "picks": {
+        "毒刃扩散": "毒刃周期伤害",
+        "单体追杀": "致命一击直接伤害"
+      },
+      "base": "主属性 30、护甲 40",
+      "pool": "暴击、精准、专精、魔抗"
+    },
+    "G10": {
+      "name": "滴毒行者·肩膀",
+      "slot": "肩膀",
+      "scope": [
+        "rogue.assassination"
+      ],
+      "effects": [
+        "set_assassin_venom.2",
+        "set_assassin_venom.4"
+      ],
+      "options": [
+        "rogue.assassination.烟幕持续",
+        "rogue.assassination.致命一击直接伤害",
+        "rogue.assassination.毒刃省能"
+      ],
+      "picks": {
+        "毒刃扩散": "烟幕持续",
+        "单体追杀": "致命一击直接伤害"
+      },
+      "base": "主属性 30、护甲 40",
+      "pool": "专精、急速、魔抗、护甲"
+    },
+    "G11": {
+      "name": "滴毒行者·胸甲",
+      "slot": "胸甲",
+      "scope": [
+        "rogue.assassination"
+      ],
+      "effects": [
+        "set_assassin_venom.2",
+        "set_assassin_venom.4"
+      ],
+      "options": [
+        "rogue.assassination.疾攻持续",
+        "rogue.assassination.毒刃省能",
+        "rogue.assassination.致命一击省能"
+      ],
+      "picks": {
+        "毒刃扩散": "毒刃省能",
+        "单体追杀": "致命一击省能"
+      },
+      "base": "耐力 35、护甲 40",
+      "pool": "护甲、魔抗、专精、急速"
+    },
+    "G12": {
+      "name": "滴毒行者·裤子",
+      "slot": "裤子",
+      "scope": [
+        "rogue.assassination"
+      ],
+      "effects": [
+        "set_assassin_venom.2",
+        "set_assassin_venom.4"
+      ],
+      "options": [
+        "rogue.assassination.致命一击直接伤害",
+        "rogue.assassination.疾攻持续",
+        "rogue.assassination.致命一击省能"
+      ],
+      "picks": {
+        "毒刃扩散": "疾攻持续",
+        "单体追杀": "致命一击省能"
+      },
+      "base": "耐力 35",
+      "pool": "魔抗、护甲、穿透、专精"
+    },
+    "G13": {
+      "name": "影缚密探·头盔",
+      "slot": "头盔",
+      "scope": [
+        "rogue.trickery"
+      ],
+      "effects": [
+        "set_trickster_binding.2",
+        "set_trickster_binding.4"
+      ],
+      "options": [
+        "rogue.trickery.快速刺击直接伤害",
+        "rogue.trickery.成功打断回能",
+        "rogue.trickery.牵制飞刃直接伤害"
+      ],
+      "picks": {
+        "断法接力": "快速刺击直接伤害",
+        "牵制追刺": "快速刺击直接伤害"
+      },
+      "base": "主属性 30、护甲 40",
+      "pool": "暴击、精准、专精、魔抗"
+    },
+    "G14": {
+      "name": "影缚密探·肩膀",
+      "slot": "肩膀",
+      "scope": [
+        "rogue.trickery"
+      ],
+      "effects": [
+        "set_trickster_binding.2",
+        "set_trickster_binding.4"
+      ],
+      "options": [
+        "rogue.trickery.牵制飞刃减速持续",
+        "rogue.trickery.成功打断回能",
+        "rogue.trickery.调息回复"
+      ],
+      "picks": {
+        "断法接力": "牵制飞刃减速持续",
+        "牵制追刺": "牵制飞刃减速持续"
+      },
+      "base": "主属性 30、护甲 40",
+      "pool": "专精、急速、魔抗、护甲"
+    },
+    "G15": {
+      "name": "影缚密探·胸甲",
+      "slot": "胸甲",
+      "scope": [
+        "rogue.trickery"
+      ],
+      "effects": [
+        "set_trickster_binding.2",
+        "set_trickster_binding.4"
+      ],
+      "options": [
+        "rogue.trickery.牵制飞刃直接伤害",
+        "rogue.trickery.调息回复",
+        "rogue.trickery.快速刺击省能"
+      ],
+      "picks": {
+        "断法接力": "调息回复",
+        "牵制追刺": "牵制飞刃直接伤害"
+      },
+      "base": "耐力 35、护甲 40",
+      "pool": "护甲、魔抗、专精、急速"
+    },
+    "G16": {
+      "name": "影缚密探·裤子",
+      "slot": "裤子",
+      "scope": [
+        "rogue.trickery"
+      ],
+      "effects": [
+        "set_trickster_binding.2",
+        "set_trickster_binding.4"
+      ],
+      "options": [
+        "rogue.trickery.成功打断回能",
+        "rogue.trickery.牵制飞刃直接伤害",
+        "rogue.trickery.快速刺击省能"
+      ],
+      "picks": {
+        "断法接力": "成功打断回能",
+        "牵制追刺": "快速刺击省能"
+      },
+      "base": "耐力 35",
+      "pool": "魔抗、护甲、穿透、专精"
+    },
+    "G17": {
+      "name": "炉星织焰·头盔",
+      "slot": "头盔",
+      "scope": [
+        "mage.fire"
+      ],
+      "effects": [
+        "set_flame_ember.2",
+        "set_flame_ember.4"
+      ],
+      "options": [
+        "mage.fire.火球与烈焰爆破灼烧",
+        "mage.fire.火球直接伤害",
+        "mage.fire.烈焰爆破半径"
+      ],
+      "picks": {
+        "余烬扩散": "火球与烈焰爆破灼烧",
+        "聚焰爆破": "火球与烈焰爆破灼烧"
+      },
+      "base": "主属性 30、护甲 40",
+      "pool": "暴击、精准、专精、魔抗"
+    },
+    "G18": {
+      "name": "炉星织焰·肩膀",
+      "slot": "肩膀",
+      "scope": [
+        "mage.fire"
+      ],
+      "effects": [
+        "set_flame_ember.2",
+        "set_flame_ember.4"
+      ],
+      "options": [
+        "mage.fire.火球与烈焰爆破灼烧",
+        "mage.fire.闪现距离",
+        "mage.fire.唤醒回复"
+      ],
+      "picks": {
+        "余烬扩散": "火球与烈焰爆破灼烧",
+        "聚焰爆破": "火球与烈焰爆破灼烧"
+      },
+      "base": "主属性 30、护甲 40",
+      "pool": "专精、急速、魔抗、护甲"
+    },
+    "G19": {
+      "name": "炉星织焰·胸甲",
+      "slot": "胸甲",
+      "scope": [
+        "mage.fire"
+      ],
+      "effects": [
+        "set_flame_ember.2",
+        "set_flame_ember.4"
+      ],
+      "options": [
+        "mage.fire.烈焰爆破半径",
+        "mage.fire.唤醒回复",
+        "mage.fire.火球省蓝"
+      ],
+      "picks": {
+        "余烬扩散": "唤醒回复",
+        "聚焰爆破": "烈焰爆破半径"
+      },
+      "base": "耐力 35、护甲 40",
+      "pool": "护甲、魔抗、专精、急速"
+    },
+    "G20": {
+      "name": "炉星织焰·裤子",
+      "slot": "裤子",
+      "scope": [
+        "mage.fire"
+      ],
+      "effects": [
+        "set_flame_ember.2",
+        "set_flame_ember.4"
+      ],
+      "options": [
+        "mage.fire.火球直接伤害",
+        "mage.fire.烈焰爆破半径",
+        "mage.fire.火球省蓝"
+      ],
+      "picks": {
+        "余烬扩散": "火球省蓝",
+        "聚焰爆破": "烈焰爆破半径"
+      },
+      "base": "耐力 35",
+      "pool": "魔抗、护甲、穿透、专精"
+    },
+    "G21": {
+      "name": "霜境守望·头盔",
+      "slot": "头盔",
+      "scope": [
+        "mage.frost"
+      ],
+      "effects": [
+        "set_frost_sanctum.2",
+        "set_frost_sanctum.4"
+      ],
+      "options": [
+        "mage.frost.寒霜专属回蓝",
+        "mage.frost.寒冰箭直接伤害",
+        "mage.frost.霜环半径"
+      ],
+      "picks": {
+        "雪域封路": "寒霜专属回蓝",
+        "冰甲诱敌": "寒冰箭直接伤害"
+      },
+      "base": "主属性 30、护甲 40",
+      "pool": "暴击、精准、专精、魔抗"
+    },
+    "G22": {
+      "name": "霜境守望·肩膀",
+      "slot": "肩膀",
+      "scope": [
+        "mage.frost"
+      ],
+      "effects": [
+        "set_frost_sanctum.2",
+        "set_frost_sanctum.4"
+      ],
+      "options": [
+        "mage.frost.冰甲盾量",
+        "mage.frost.寒冰箭直接伤害",
+        "mage.frost.暴风雪半径"
+      ],
+      "picks": {
+        "雪域封路": "暴风雪半径",
+        "冰甲诱敌": "冰甲盾量"
+      },
+      "base": "主属性 30、护甲 40",
+      "pool": "专精、急速、魔抗、护甲"
+    },
+    "G23": {
+      "name": "霜境守望·胸甲",
+      "slot": "胸甲",
+      "scope": [
+        "mage.frost"
+      ],
+      "effects": [
+        "set_frost_sanctum.2",
+        "set_frost_sanctum.4"
+      ],
+      "options": [
+        "mage.frost.霜环半径",
+        "mage.frost.暴风雪半径",
+        "mage.frost.霜环省蓝"
+      ],
+      "picks": {
+        "雪域封路": "霜环半径",
+        "冰甲诱敌": "霜环半径"
+      },
+      "base": "耐力 35、护甲 40",
+      "pool": "护甲、魔抗、专精、急速"
+    },
+    "G24": {
+      "name": "霜境守望·裤子",
+      "slot": "裤子",
+      "scope": [
+        "mage.frost"
+      ],
+      "effects": [
+        "set_frost_sanctum.2",
+        "set_frost_sanctum.4"
+      ],
+      "options": [
+        "mage.frost.寒冰箭直接伤害",
+        "mage.frost.霜环半径",
+        "mage.frost.霜环省蓝"
+      ],
+      "picks": {
+        "雪域封路": "霜环省蓝",
+        "冰甲诱敌": "寒冰箭直接伤害"
+      },
+      "base": "耐力 35",
+      "pool": "魔抗、护甲、穿透、专精"
+    },
+    "G25": {
+      "name": "晨祷圣歌·头盔",
+      "slot": "头盔",
+      "scope": [
+        "priest.holy"
+      ],
+      "effects": [
+        "set_holy_dawn.2",
+        "set_holy_dawn.4"
+      ],
+      "options": [
+        "priest.holy.强效治疗与治疗祷言治疗量",
+        "priest.holy.强效治疗省蓝",
+        "priest.holy.治疗祷言半径"
+      ],
+      "picks": {
+        "点名救急": "强效治疗与治疗祷言治疗量",
+        "群体续航": "强效治疗与治疗祷言治疗量"
+      },
+      "base": "主属性 30、护甲 40",
+      "pool": "暴击、精准、专精、魔抗"
+    },
+    "G26": {
+      "name": "晨祷圣歌·肩膀",
+      "slot": "肩膀",
+      "scope": [
+        "priest.holy"
+      ],
+      "effects": [
+        "set_holy_dawn.2",
+        "set_holy_dawn.4"
+      ],
+      "options": [
+        "priest.holy.护佑持续",
+        "priest.holy.强效治疗省蓝",
+        "priest.holy.冥想回复"
+      ],
+      "picks": {
+        "点名救急": "护佑持续",
+        "群体续航": "护佑持续"
+      },
+      "base": "主属性 30、护甲 40",
+      "pool": "专精、急速、魔抗、护甲"
+    },
+    "G27": {
+      "name": "晨祷圣歌·胸甲",
+      "slot": "胸甲",
+      "scope": [
+        "priest.holy"
+      ],
+      "effects": [
+        "set_holy_dawn.2",
+        "set_holy_dawn.4"
+      ],
+      "options": [
+        "priest.holy.治疗祷言半径",
+        "priest.holy.冥想回复",
+        "priest.holy.治疗祷言省蓝"
+      ],
+      "picks": {
+        "点名救急": "冥想回复",
+        "群体续航": "治疗祷言半径"
+      },
+      "base": "耐力 35、护甲 40",
+      "pool": "护甲、魔抗、专精、急速"
+    },
+    "G28": {
+      "name": "晨祷圣歌·裤子",
+      "slot": "裤子",
+      "scope": [
+        "priest.holy"
+      ],
+      "effects": [
+        "set_holy_dawn.2",
+        "set_holy_dawn.4"
+      ],
+      "options": [
+        "priest.holy.强效治疗省蓝",
+        "priest.holy.治疗祷言半径",
+        "priest.holy.治疗祷言省蓝"
+      ],
+      "picks": {
+        "点名救急": "强效治疗省蓝",
+        "群体续航": "治疗祷言省蓝"
+      },
+      "base": "耐力 35",
+      "pool": "魔抗、护甲、穿透、专精"
+    },
+    "G29": {
+      "name": "织魂戒律·头盔",
+      "slot": "头盔",
+      "scope": [
+        "priest.discipline"
+      ],
+      "effects": [
+        "set_discipline_soul.2",
+        "set_discipline_soul.4"
+      ],
+      "options": [
+        "priest.discipline.真言护盾盾量",
+        "priest.discipline.惩击直接伤害",
+        "priest.discipline.苦修友方治疗量"
+      ],
+      "picks": {
+        "预盾救治": "真言护盾盾量",
+        "惩击支援": "惩击直接伤害"
+      },
+      "base": "主属性 30、护甲 40",
+      "pool": "暴击、精准、专精、魔抗"
+    },
+    "G30": {
+      "name": "织魂戒律·肩膀",
+      "slot": "肩膀",
+      "scope": [
+        "priest.discipline"
+      ],
+      "effects": [
+        "set_discipline_soul.2",
+        "set_discipline_soul.4"
+      ],
+      "options": [
+        "priest.discipline.真言护盾持续",
+        "priest.discipline.惩击直接伤害",
+        "priest.discipline.专注冥想回复"
+      ],
+      "picks": {
+        "预盾救治": "真言护盾持续",
+        "惩击支援": "惩击直接伤害"
+      },
+      "base": "主属性 30、护甲 40",
+      "pool": "专精、急速、魔抗、护甲"
+    },
+    "G31": {
+      "name": "织魂戒律·胸甲",
+      "slot": "胸甲",
+      "scope": [
+        "priest.discipline"
+      ],
+      "effects": [
+        "set_discipline_soul.2",
+        "set_discipline_soul.4"
+      ],
+      "options": [
+        "priest.discipline.苦修友方治疗量",
+        "priest.discipline.专注冥想回复",
+        "priest.discipline.苦修省蓝"
+      ],
+      "picks": {
+        "预盾救治": "苦修友方治疗量",
+        "惩击支援": "专注冥想回复"
+      },
+      "base": "耐力 35、护甲 40",
+      "pool": "护甲、魔抗、专精、急速"
+    },
+    "G32": {
+      "name": "织魂戒律·裤子",
+      "slot": "裤子",
+      "scope": [
+        "priest.discipline"
+      ],
+      "effects": [
+        "set_discipline_soul.2",
+        "set_discipline_soul.4"
+      ],
+      "options": [
+        "priest.discipline.惩击直接伤害",
+        "priest.discipline.苦修友方治疗量",
+        "priest.discipline.苦修省蓝"
+      ],
+      "picks": {
+        "预盾救治": "苦修友方治疗量",
+        "惩击支援": "苦修省蓝"
+      },
+      "base": "耐力 35",
+      "pool": "魔抗、护甲、穿透、专精"
+    },
+    "W01": {
+      "name": "守望者之剑",
+      "slot": "武器",
+      "scope": [
+        "warrior.guardian"
+      ],
+      "effects": [
+        "W01"
+      ]
+    },
+    "W02": {
+      "name": "归阵战锤",
+      "slot": "武器",
+      "scope": [
+        "warrior.guardian"
+      ],
+      "effects": [
+        "W02"
+      ]
+    },
+    "W03": {
+      "name": "赤牙重剑",
+      "slot": "武器",
+      "scope": [
+        "warrior.berserker"
+      ],
+      "effects": [
+        "W03"
+      ]
+    },
+    "W04": {
+      "name": "裂地战斧",
+      "slot": "武器",
+      "scope": [
+        "warrior.berserker"
+      ],
+      "effects": [
+        "W04"
+      ]
+    },
+    "W05": {
+      "name": "淬毒双刃",
+      "slot": "武器",
+      "scope": [
+        "rogue.assassination"
+      ],
+      "effects": [
+        "W05"
+      ]
+    },
+    "W06": {
+      "name": "追命匕首",
+      "slot": "武器",
+      "scope": [
+        "rogue.assassination"
+      ],
+      "effects": [
+        "W06"
+      ]
+    },
+    "W07": {
+      "name": "断咒匕首",
+      "slot": "武器",
+      "scope": [
+        "rogue.trickery"
+      ],
+      "effects": [
+        "W07"
+      ]
+    },
+    "W08": {
+      "name": "回旋短刃",
+      "slot": "武器",
+      "scope": [
+        "rogue.trickery"
+      ],
+      "effects": [
+        "W08"
+      ]
+    },
+    "W09": {
+      "name": "余烬之杖",
+      "slot": "武器",
+      "scope": [
+        "mage.fire"
+      ],
+      "effects": [
+        "W09"
+      ]
+    },
+    "W10": {
+      "name": "聚焰法杖",
+      "slot": "武器",
+      "scope": [
+        "mage.fire"
+      ],
+      "effects": [
+        "W10"
+      ]
+    },
+    "W11": {
+      "name": "寒冬法杖",
+      "slot": "武器",
+      "scope": [
+        "mage.frost"
+      ],
+      "effects": [
+        "W11"
+      ]
+    },
+    "W12": {
+      "name": "镜冰短杖",
+      "slot": "武器",
+      "scope": [
+        "mage.frost"
+      ],
+      "effects": [
+        "W12"
+      ]
+    },
+    "W13": {
+      "name": "晨曦权杖",
+      "slot": "武器",
+      "scope": [
+        "priest.holy"
+      ],
+      "effects": [
+        "W13"
+      ]
+    },
+    "W14": {
+      "name": "齐声圣铃",
+      "slot": "武器",
+      "scope": [
+        "priest.holy"
+      ],
+      "effects": [
+        "W14"
+      ]
+    },
+    "W15": {
+      "name": "织魂经卷",
+      "slot": "武器",
+      "scope": [
+        "priest.discipline"
+      ],
+      "effects": [
+        "W15"
+      ]
+    },
+    "W16": {
+      "name": "赎光法典",
+      "slot": "武器",
+      "scope": [
+        "priest.discipline"
+      ],
+      "effects": [
+        "W16"
+      ]
+    },
+    "S01": {
+      "name": "疾风之靴",
+      "slot": "鞋子",
+      "scope": [
+        "*"
+      ],
+      "effects": [
+        "S01"
+      ]
+    },
+    "S02": {
+      "name": "追猎者之靴",
+      "slot": "鞋子",
+      "scope": [
+        "*"
+      ],
+      "effects": [
+        "S02"
+      ]
+    },
+    "S03": {
+      "name": "坚守战靴",
+      "slot": "鞋子",
+      "scope": [
+        "*"
+      ],
+      "effects": [
+        "S03"
+      ]
+    },
+    "S04": {
+      "name": "闪烁之履",
+      "slot": "鞋子",
+      "scope": [
+        "mage.fire"
+      ],
+      "effects": [
+        "S04"
+      ]
+    },
+    "A01": {
+      "name": "守护之心",
+      "slot": "护符",
+      "scope": [
+        "*"
+      ],
+      "effects": [
+        "A01"
+      ]
+    },
+    "A02": {
+      "name": "战意护符",
+      "slot": "护符",
+      "scope": [
+        "warrior.guardian",
+        "warrior.berserker",
+        "rogue.assassination",
+        "rogue.trickery"
+      ],
+      "effects": [
+        "A02"
+      ]
+    },
+    "A03": {
+      "name": "魔潮护符",
+      "slot": "护符",
+      "scope": [
+        "mage.fire",
+        "mage.frost",
+        "priest.holy",
+        "priest.discipline"
+      ],
+      "effects": [
+        "A03"
+      ]
+    },
+    "A04": {
+      "name": "复苏护符",
+      "slot": "护符",
+      "scope": [
+        "priest.holy",
+        "priest.discipline"
+      ],
+      "effects": [
+        "A04"
+      ]
+    },
+    "A05": {
+      "name": "狩猎护符",
+      "slot": "护符",
+      "scope": [
+        "*"
+      ],
+      "effects": [
+        "A05"
+      ]
+    },
+    "A06": {
+      "name": "余勇护符",
+      "slot": "护符",
+      "scope": [
+        "*"
+      ],
+      "effects": [
+        "A06"
+      ]
+    },
+    "R01": {
+      "name": "回响指环",
+      "slot": "戒指",
+      "scope": [
+        "*"
+      ],
+      "effects": [
+        "R01"
+      ]
+    },
+    "R02": {
+      "name": "破甲指环",
+      "slot": "戒指",
+      "scope": [
+        "*"
+      ],
+      "effects": [
+        "R02"
+      ]
+    },
+    "R03": {
+      "name": "协同指环",
+      "slot": "戒指",
+      "scope": [
+        "*"
+      ],
+      "effects": [
+        "R03"
+      ]
+    },
+    "R04": {
+      "name": "灼热指环",
+      "slot": "戒指",
+      "scope": [
+        "*"
+      ],
+      "effects": [
+        "R04"
+      ]
+    },
+    "R05": {
+      "name": "余晖指环",
+      "slot": "戒指",
+      "scope": [
+        "priest.holy",
+        "priest.discipline"
+      ],
+      "effects": [
+        "R05"
+      ]
+    },
+    "R06": {
+      "name": "霜痕指环",
+      "slot": "戒指",
+      "scope": [
+        "mage.frost"
+      ],
+      "effects": [
+        "R06"
+      ]
+    }
+  },
+  "effects": {
+    "set_guard_oath.2": {
+      "original": "Q直接命中后强化下一次普攻直接伤害+6%，8秒有效",
+      "event": "Q.hit",
+      "target": "auto.enemy",
+      "group": "K",
+      "params": {
+        "bonus": 0.06,
+        "window_s": 8
+      },
+      "icd_s": 0,
+      "stack": "sum_K_unique",
+      "review": [
+        "warrior.guardian.tier1.a",
+        "warrior.guardian.tier1.b",
+        "warrior.guardian.tier5.b",
+        "warrior.guardian.tier6.a"
+      ],
+      "decision": "重盾改Q，固守只改仇恨。命中后生成一份普攻强化，与R01同组加算。",
+      "pieces": 2,
+      "spec_id": "warrior.guardian",
+      "set_id": "set_guard_oath",
+      "once_key": "owner+effect+origin",
+      "pending": "replace_one"
+    },
+    "set_guard_oath.4": {
+      "original": "W成功施放后，首次承受生命伤害或护盾吸收合计>0的敌方直接攻击，强化下一次Q直接伤害+12%，8秒有效；每次W一次，不授予天赋复仇状态",
+      "event": "W.first_direct_taken",
+      "target": "Q.direct",
+      "group": "K",
+      "params": {
+        "bonus": 0.12,
+        "window_s": 8
+      },
+      "icd_s": 0,
+      "stack": "sum_K_unique",
+      "review": [
+        "warrior.guardian.tier2.a",
+        "warrior.guardian.tier2.b",
+        "warrior.guardian.tier4.a",
+        "warrior.guardian.tier4.b",
+        "warrior.guardian.tier5.a",
+        "warrior.guardian.tier6.a"
+      ],
+      "decision": "每次W守势有效期内首次直接受击，扣血与吸收合并为一次。天赋看Q出手时守势是否仍在，套装看受击后8秒。删除复仇状态引用。",
+      "pieces": 4,
+      "spec_id": "warrior.guardian",
+      "set_id": "set_guard_oath",
+      "once_key": "owner+effect+W_instance",
+      "pending": "replace_one"
+    },
+    "set_fury_redblade.2": {
+      "original": "R成功施放后强化下一次Q直接伤害+6%，8秒有效",
+      "event": "R.cast",
+      "target": "Q.direct",
+      "group": "K",
+      "params": {
+        "bonus": 0.06,
+        "window_s": 8
+      },
+      "icd_s": 0,
+      "stack": "sum_K_unique",
+      "review": [
+        "warrior.berserker.tier1.a",
+        "warrior.berserker.tier1.b",
+        "warrior.berserker.tier4.a",
+        "warrior.berserker.tier4.b",
+        "warrior.berserker.tier5.a",
+        "warrior.berserker.tier6.a"
+      ],
+      "decision": "战吼成功即开，满怒也可开。战吼连斩与横扫另查实际回怒。",
+      "pieces": 2,
+      "spec_id": "warrior.berserker",
+      "set_id": "set_fury_redblade",
+      "once_key": "owner+effect+origin",
+      "pending": "replace_one"
+    },
+    "set_fury_redblade.4": {
+      "original": "W期间首次Q命中后强化下一次E，命中目标各附加0.10P物理伤害，最多3敌；8秒有效，每次W一次",
+      "event": "W.first_Q_hit",
+      "target": "E.hit",
+      "group": "physical_proc",
+      "params": {
+        "power": 0.1,
+        "max_targets": 3.0,
+        "window_s": 8
+      },
+      "icd_s": 0,
+      "stack": "once_per_origin",
+      "review": [
+        "warrior.berserker.tier2.a",
+        "warrior.berserker.tier2.b",
+        "warrior.berserker.tier3.a",
+        "warrior.berserker.tier3.b",
+        "warrior.berserker.tier5.b",
+        "warrior.berserker.tier6.b"
+      ],
+      "decision": "每次狂怒仅开一次。只取横扫原命中，战吼横扫不放大附伤，余震不能再计数。",
+      "pieces": 4,
+      "spec_id": "warrior.berserker",
+      "set_id": "set_fury_redblade",
+      "once_key": "owner+effect+W_instance",
+      "pending": "replace_one"
+    },
+    "set_assassin_venom.2": {
+      "original": "Q直接命中后强化下一次W直接伤害+4%，8秒有效",
+      "event": "Q.direct_hit",
+      "target": "W.direct",
+      "group": "K",
+      "params": {
+        "bonus": 0.04,
+        "window_s": 8
+      },
+      "icd_s": 0,
+      "stack": "sum_K_unique",
+      "review": [
+        "rogue.assassination.tier1.a",
+        "rogue.assassination.tier1.b",
+        "rogue.assassination.tier2.a",
+        "rogue.assassination.tier2.b",
+        "rogue.assassination.tier5.a",
+        "rogue.assassination.tier6.b"
+      ],
+      "decision": "直接命中即可，是否带自身原毒另判。切目标不取消强化，毒后追击只看实际命中目标。",
+      "pieces": 2,
+      "spec_id": "rogue.assassination",
+      "set_id": "set_assassin_venom",
+      "once_key": "owner+effect+origin",
+      "pending": "replace_one"
+    },
+    "set_assassin_venom.4": {
+      "original": "W命中自身中毒目标后强化下一次Q，主目标另受0.12P魔法伤害；8秒有效，每次W一次；附加量不进入旧毒剩余量、余毒沉淀或毒性爆发",
+      "event": "W.hit_own_poison",
+      "target": "Q.primary",
+      "group": "magic_proc",
+      "params": {
+        "power": 0.12,
+        "window_s": 8
+      },
+      "icd_s": 0,
+      "stack": "once_per_origin",
+      "review": [
+        "rogue.assassination.tier1.a",
+        "rogue.assassination.tier1.b",
+        "rogue.assassination.tier5.a",
+        "rogue.assassination.tier5.b",
+        "rogue.assassination.tier6.a",
+        "rogue.assassination.tier6.b"
+      ],
+      "decision": "W前检查自身原毒，复制毒无效。附伤不入余毒基数、即时跳和毒能回流。",
+      "pieces": 4,
+      "spec_id": "rogue.assassination",
+      "set_id": "set_assassin_venom",
+      "once_key": "owner+effect+origin",
+      "pending": "replace_one"
+    },
+    "set_trickster_binding.2": {
+      "original": "E成功施放后强化下一次Q直接伤害+6%，8秒有效；刺杀烟幕无需命中",
+      "event": "E.cast",
+      "target": "Q.direct",
+      "group": "K",
+      "params": {
+        "bonus": 0.06,
+        "window_s": 8
+      },
+      "icd_s": 0,
+      "stack": "sum_K_unique",
+      "review": [
+        "rogue.trickery.tier1.a",
+        "rogue.trickery.tier1.b",
+        "rogue.trickery.tier3.a",
+        "rogue.trickery.tier3.b",
+        "rogue.trickery.tier5.a",
+        "rogue.trickery.tier6.a",
+        "rogue.trickery.tier6.b"
+      ],
+      "decision": "限定诡术飞刃，删除刺杀烟幕。Q伤害无需成功打断，打断返能另判。",
+      "pieces": 2,
+      "spec_id": "rogue.trickery",
+      "set_id": "set_trickster_binding",
+      "once_key": "owner+effect+origin",
+      "pending": "replace_one"
+    },
+    "set_trickster_binding.4": {
+      "original": "Q成功打断后强化下一次E，该来源减速持续+1.5秒；8秒有效；不增加伤害、沉默或冻结，空打断不触发",
+      "event": "Q.interrupt_success",
+      "target": "E.slow",
+      "group": "duration",
+      "params": {
+        "add_s": 1.5,
+        "window_s": 8
+      },
+      "icd_s": 0,
+      "stack": "add_seconds",
+      "review": [
+        "rogue.trickery.tier1.a",
+        "rogue.trickery.tier1.b",
+        "rogue.trickery.tier3.a",
+        "rogue.trickery.tier3.b",
+        "rogue.trickery.tier4.b",
+        "rogue.trickery.tier5.b",
+        "rogue.trickery.tier6.a",
+        "rogue.trickery.tier6.b"
+      ],
+      "decision": "只增强下一次原生E。与久缚加时，打断接力加幅度，W07不继承。短息减冷却不算打断。",
+      "pieces": 4,
+      "spec_id": "rogue.trickery",
+      "set_id": "set_trickster_binding",
+      "once_key": "owner+effect+origin",
+      "pending": "replace_one"
+    },
+    "set_flame_ember.2": {
+      "original": "唤醒实际回蓝后8秒内，下一次火球灼烧每跳+12%。",
+      "event": "R.mana_gained",
+      "target": "Q.native_burn",
+      "group": "K",
+      "params": {
+        "bonus": 0.12,
+        "window_s": 8
+      },
+      "icd_s": 0,
+      "stack": "sum_K_unique",
+      "review": [
+        "mage.fire.tier1.a",
+        "mage.fire.tier1.b",
+        "mage.fire.tier4.a",
+        "mage.fire.tier4.b",
+        "mage.fire.tier5.a",
+        "mage.fire.tier5.b",
+        "mage.fire.tier6.a",
+        "mage.fire.tier6.b"
+      ],
+      "decision": "实回蓝才开。与燃烧循环各耗一份Q机会。直接伤害和死亡传播均不吃该K。",
+      "pieces": 2,
+      "spec_id": "mage.fire",
+      "set_id": "set_flame_ember",
+      "once_key": "owner+effect+origin",
+      "pending": "replace_one"
+    },
+    "set_flame_ember.4": {
+      "original": "烈焰爆破对至少两敌施加灼烧时，本次各多一跳。",
+      "event": "W.burn_applied",
+      "target": "W.native_burn",
+      "group": "ticks",
+      "params": {
+        "min_targets": 2.0,
+        "extra_ticks": 1.0
+      },
+      "icd_s": 0,
+      "stack": "add_ticks",
+      "review": [
+        "mage.fire.tier2.a",
+        "mage.fire.tier2.b",
+        "mage.fire.tier5.a",
+        "mage.fire.tier5.b",
+        "mage.fire.tier6.a",
+        "mage.fire.tier6.b"
+      ],
+      "decision": "按成功上原生灼烧的不同敌人数。与燃烧循环独立各加一跳，续燃只延时间不重排。",
+      "pieces": 4,
+      "spec_id": "mage.fire",
+      "set_id": "set_flame_ember",
+      "once_key": "owner+effect+origin"
+    },
+    "set_frost_sanctum.2": {
+      "original": "寒霜专属回蓝+2点/秒。",
+      "event": "equip",
+      "target": "owner.frost_regen",
+      "group": "resource",
+      "params": {
+        "mana_per_s": 2.0
+      },
+      "icd_s": 0,
+      "stack": "capped",
+      "review": [
+        "mage.frost.tier5.a",
+        "mage.frost.tier5.b"
+      ],
+      "decision": "建议视为装备专属基数，与头盔相加后仅放大一次。固定0.8最后加，不能再乘自然回蓝。",
+      "pieces": 2,
+      "spec_id": "mage.frost",
+      "set_id": "set_frost_sanctum",
+      "once_key": "owner+effect"
+    },
+    "set_frost_sanctum.4": {
+      "original": "暴风雪每跳减速持续+0.75秒，霜环减速+5个百分点。",
+      "event": "equip",
+      "target": "R.slow+W.slow",
+      "group": "control",
+      "params": {
+        "r_duration_s": 0.75,
+        "w_ratio": 0.05
+      },
+      "icd_s": 0,
+      "stack": "add_by_field",
+      "review": [
+        "mage.frost.tier1.a",
+        "mage.frost.tier1.b",
+        "mage.frost.tier2.a",
+        "mage.frost.tier2.b",
+        "mage.frost.tier4.a",
+        "mage.frost.tier4.b",
+        "mage.frost.tier6.a",
+        "mage.frost.tier6.b"
+      ],
+      "decision": "R只加时间，W只加幅度。冰雪接力对符合条件的跳另加1秒和15%伤害。先查旧减速。",
+      "pieces": 4,
+      "spec_id": "mage.frost",
+      "set_id": "set_frost_sanctum",
+      "once_key": "owner+effect"
+    },
+    "set_holy_dawn.2": {
+      "original": "友方普攻产生有效治疗后强化下一次Q治疗+4%，8秒有效；戒律仅增强Q固定附带治疗，不增强Q伤害或赎罪",
+      "event": "auto.effective_heal",
+      "target": "Q.heal",
+      "group": "healing",
+      "params": {
+        "bonus": 0.04,
+        "window_s": 8
+      },
+      "icd_s": 0,
+      "stack": "sum_heal_unique",
+      "review": [
+        "priest.holy.tier1.a",
+        "priest.holy.tier1.b",
+        "priest.holy.tier3.a",
+        "priest.holy.tier3.b",
+        "priest.holy.tier5.b",
+        "priest.holy.tier6.a"
+      ],
+      "decision": "仅神圣友方普攻实疗后触发。删除戒律附疗与赎罪旧例，自动攻击不计。",
+      "pieces": 2,
+      "spec_id": "priest.holy",
+      "set_id": "set_holy_dawn",
+      "once_key": "owner+effect+origin",
+      "pending": "replace_one"
+    },
+    "set_holy_dawn.4": {
+      "original": "Q产生有效治疗后，给同一目标附加2秒后一次0.10P持续治疗；每次Q一次，不触发圣言计数、恢复或新的附加治疗链",
+      "event": "Q.effective_heal",
+      "target": "same_ally",
+      "group": "heal_proc",
+      "params": {
+        "power": 0.1,
+        "delay_s": 2.0
+      },
+      "icd_s": 0,
+      "stack": "once_per_origin",
+      "review": [
+        "priest.holy.tier1.a",
+        "priest.holy.tier1.b",
+        "priest.holy.tier3.a",
+        "priest.holy.tier3.b",
+        "priest.holy.tier5.b",
+        "priest.holy.tier6.a"
+      ],
+      "decision": "每次Q一次，锁原目标，延迟时死亡或满血不转移。删除圣言与恢复旧计数，不触发R05。",
+      "pieces": 4,
+      "spec_id": "priest.holy",
+      "set_id": "set_holy_dawn",
+      "once_key": "owner+effect+origin"
+    },
+    "set_discipline_soul.2": {
+      "original": "对存活友方成功施放主动技能后，强化下一次友方普攻治疗+6%，8秒有效；不含Q对敌施放产生的附疗",
+      "event": "friendly.active_cast",
+      "target": "auto.ally",
+      "group": "healing",
+      "params": {
+        "bonus": 0.06,
+        "window_s": 8
+      },
+      "icd_s": 0,
+      "stack": "sum_heal_unique",
+      "review": [
+        "priest.discipline.tier1.a",
+        "priest.discipline.tier2.a",
+        "priest.discipline.tier2.b",
+        "priest.discipline.tier3.a",
+        "priest.discipline.tier4.a",
+        "priest.discipline.tier4.b",
+        "priest.discipline.tier5.a",
+        "priest.discipline.tier5.b",
+        "priest.discipline.tier6.a",
+        "priest.discipline.tier6.b"
+      ],
+      "decision": "白名单为W与友方E。Q对敌附疗、赎伤、敌方E、冥想均不建窗。攻击普攻不消费。",
+      "pieces": 2,
+      "spec_id": "priest.discipline",
+      "set_id": "set_discipline_soul",
+      "once_key": "owner+effect+origin",
+      "pending": "replace_one"
+    },
+    "set_discipline_soul.4": {
+      "original": "W实际生成或替换新盾后，6秒内对该受盾目标的首次友方E治疗+8%；不要求盾仍存在；对其他目标E不消耗，不增强敌方E",
+      "event": "W.shield_created",
+      "target": "E.ally_same_target",
+      "group": "healing",
+      "params": {
+        "bonus": 0.08,
+        "window_s": 6
+      },
+      "icd_s": 0,
+      "stack": "sum_heal_unique",
+      "review": [
+        "priest.discipline.tier2.a",
+        "priest.discipline.tier2.b",
+        "priest.discipline.tier3.a",
+        "priest.discipline.tier3.b",
+        "priest.discipline.tier5.a",
+        "priest.discipline.tier5.b",
+        "priest.discipline.tier6.a"
+      ],
+      "decision": "新盾生成或成功替换才开。破盾后窗口仍在，随盾施治及W15另查剩余原盾。敌方或异目标E不消耗。",
+      "pieces": 4,
+      "spec_id": "priest.discipline",
+      "set_id": "set_discipline_soul",
+      "once_key": "owner+effect+origin",
+      "pending": "replace_per_target"
+    },
+    "W01": {
+      "original": "挑衅守势期间首次直接受击，含护盾实际吸收 → 6 秒内下一次盾击从目标向后发出长 3 米、宽 1.5 米的冲击波，最多击中 3 名其他敌人，各受 0.45P 物理伤害",
+      "event": "W.first_direct_taken",
+      "target": "Q.hit",
+      "group": "physical_proc",
+      "params": {
+        "window_s": 6.0,
+        "length_m": 3.0,
+        "width_m": 1.5,
+        "max_targets": 3.0,
+        "power": 0.45
+      },
+      "icd_s": 10,
+      "stack": "once_per_origin",
+      "review": [
+        "warrior.guardian.tier2.a",
+        "warrior.guardian.tier2.b",
+        "warrior.guardian.tier4.b",
+        "warrior.guardian.tier6.a"
+      ],
+      "decision": "与四件共用一次敌方直接受击事实，扣血和吸收不双发。各自计时6/8秒，目标身后排除主敌，冲击波不吃重盾。",
+      "once_key": "owner+effect+W_instance",
+      "pending": "replace_one"
+    },
+    "W02": {
+      "original": "旋风守卫命中至少 2 名敌人，且有可移动小怪 → 最近 3 名可牵引小怪各向战士靠近最多 1.5 米，保留碰撞间距。不穿墙、不中断读条，精英与首领免疫",
+      "event": "E.hit",
+      "target": "pull",
+      "group": "displacement",
+      "params": {
+        "min_targets": 2.0,
+        "max_targets": 3.0,
+        "distance_m": 1.5
+      },
+      "icd_s": 12,
+      "stack": "once_per_origin",
+      "review": [
+        "warrior.guardian.tier3.a",
+        "warrior.guardian.tier3.b",
+        "warrior.guardian.tier6.b"
+      ],
+      "decision": "群守只查两敌，战锤另查可牵引者。仅选命中者，零位移不进冷却，不取消读条。",
+      "once_key": "owner+effect+origin"
+    },
+    "W03": {
+      "original": "狂怒期间连续 3 次普攻命中同一敌人 → 5 秒内对该敌人的下一次怒斩可从 4 米内追至原射程再命中。只走可通行直线，路径受阻时不强制位移。换敌清空计数",
+      "event": "W.auto_streak",
+      "target": "Q.same_target",
+      "group": "dash",
+      "params": {
+        "hits": 3.0,
+        "window_s": 5.0,
+        "range_m": 4.0
+      },
+      "icd_s": 8,
+      "stack": "once_per_origin",
+      "review": [
+        "warrior.berserker.tier1.a",
+        "warrior.berserker.tier1.b",
+        "warrior.berserker.tier2.a",
+        "warrior.berserker.tier2.b",
+        "warrior.berserker.tier5.a",
+        "warrior.berserker.tier6.a"
+      ],
+      "decision": "仅狂怒中连续同敌普攻，换敌清计数及待用。受阻且不在原射程时拒绝施法，不扣资源，不计S01。",
+      "once_key": "owner+effect+origin",
+      "pending": "replace_one"
+    },
+    "W04": {
+      "original": "横扫命中至少 2 名敌人 → 0.9 秒后在施放时的原范围造成 0.55P 物理伤害，最多 4 敌，按落地时位置判定",
+      "event": "E.hit",
+      "target": "original_area",
+      "group": "physical_proc",
+      "params": {
+        "min_targets": 2.0,
+        "delay_s": 0.9,
+        "max_targets": 4.0,
+        "power": 0.55
+      },
+      "icd_s": 8,
+      "stack": "once_per_origin",
+      "review": [
+        "warrior.berserker.tier3.a",
+        "warrior.berserker.tier3.b",
+        "warrior.berserker.tier5.b",
+        "warrior.berserker.tier6.b"
+      ],
+      "decision": "取施放时实际半径，落地重查位置。重扫、战吼横扫及四件附伤不再应用。",
+      "once_key": "owner+effect+origin"
+    },
+    "W05": {
+      "original": "疾攻期间第一次毒刃命中 → 将短毒施加给目标 3 米内最多 2 名其他敌人，持续 4 秒，每 2 秒造成 0.18P 魔法伤害。与原毒独立，不算套装所需的自身毒刃",
+      "event": "R.first_Q_hit",
+      "target": "near_other",
+      "group": "magic_dot_proc",
+      "params": {
+        "radius_m": 3.0,
+        "max_targets": 2.0,
+        "duration_s": 4.0,
+        "tick_s": 2.0,
+        "power": 0.18
+      },
+      "icd_s": 14,
+      "stack": "once_per_origin",
+      "review": [
+        "rogue.assassination.tier1.a",
+        "rogue.assassination.tier1.b",
+        "rogue.assassination.tier4.a",
+        "rogue.assassination.tier4.b",
+        "rogue.assassination.tier5.a",
+        "rogue.assassination.tier5.b",
+        "rogue.assassination.tier6.a",
+        "rogue.assassination.tier6.b"
+      ],
+      "decision": "与疾攻引毒都认首次Q。无邻敌时首次资格已过，不进装备冷却。固定短毒不算原毒，不续毒不扩散。",
+      "once_key": "owner+effect+R_instance"
+    },
+    "W06": {
+      "original": "致命一击命中自身原生毒刃中毒目标 → 6 秒内下一次毒刃对任意合法敌人射程变为 6 米。消耗、伤害和原有上毒逻辑不变",
+      "event": "W.hit_own_poison",
+      "target": "Q.cast",
+      "group": "range_override",
+      "params": {
+        "window_s": 6.0,
+        "range_m": 6.0
+      },
+      "icd_s": 8,
+      "stack": "once_per_origin",
+      "review": [
+        "rogue.assassination.tier1.a",
+        "rogue.assassination.tier1.b",
+        "rogue.assassination.tier2.a",
+        "rogue.assassination.tier2.b",
+        "rogue.assassination.tier5.a",
+        "rogue.assassination.tier5.b",
+        "rogue.assassination.tier6.b"
+      ],
+      "decision": "与四件分别建窗。下一次Q可换敌，合法支付后才消耗。仅延射程，不凭空刷新旧目标。",
+      "once_key": "owner+effect+origin",
+      "pending": "replace_one"
+    },
+    "W07": {
+      "original": "破法突刺真正取消敌方读条 → 8 秒内下一次牵制飞刃从主目标弹向 4 米内另一敌人，附加 30% 减速 4 秒，无伤害、不复制四件套延长",
+      "event": "Q.interrupt_success",
+      "target": "E.hit",
+      "group": "slow_proc",
+      "params": {
+        "window_s": 8.0,
+        "radius_m": 4.0,
+        "targets": 1.0,
+        "ratio": 0.3,
+        "duration_s": 4.0
+      },
+      "icd_s": 10,
+      "stack": "max_slow",
+      "review": [
+        "rogue.trickery.tier1.a",
+        "rogue.trickery.tier1.b",
+        "rogue.trickery.tier3.a",
+        "rogue.trickery.tier3.b",
+        "rogue.trickery.tier4.b",
+        "rogue.trickery.tier5.b",
+        "rogue.trickery.tier6.a",
+        "rogue.trickery.tier6.b"
+      ],
+      "decision": "与回身反制、套装及R03独立。弹射无伤，不吃延时或强化幅度，不认作追刃原生标记。",
+      "once_key": "owner+effect+origin",
+      "pending": "replace_one"
+    },
+    "W08": {
+      "original": "快速刺击命中仍受自身牵制飞刃减速的主目标 → 飞刃沿该敌人至施法者的直线返回，路径宽 1.5 米，最多 3 敌各受 0.35P 物理伤害，含主目标且每敌一次",
+      "event": "W.hit_own_E_slow",
+      "target": "return_path",
+      "group": "physical_proc",
+      "params": {
+        "width_m": 1.5,
+        "max_targets": 3.0,
+        "power": 0.35
+      },
+      "icd_s": 6,
+      "stack": "once_per_origin",
+      "review": [
+        "rogue.trickery.tier2.a",
+        "rogue.trickery.tier3.a",
+        "rogue.trickery.tier3.b",
+        "rogue.trickery.tier5.b",
+        "rogue.trickery.tier6.a"
+      ],
+      "decision": "与追刃共用命中前状态。主目标计入三敌，同一敌人一次。免控或仅W07减速不生成。",
+      "once_key": "owner+effect+origin"
+    },
+    "W09": {
+      "original": "带自身原生灼烧的敌人死亡 → 从剩余总量最高的一条火球或爆破灼烧复制剩余基础量的 60%，上限 0.9P，给 4 米内另一敌人，分 2 次每 2 秒结算魔法伤害。不能续燃或再次传播",
+      "event": "enemy.death_own_burn",
+      "target": "near_other",
+      "group": "magic_dot_proc",
+      "params": {
+        "radius_m": 4.0,
+        "ratio": 0.6,
+        "cap_power": 0.9,
+        "ticks": 2.0,
+        "tick_s": 2.0
+      },
+      "icd_s": 3,
+      "stack": "once_per_origin",
+      "review": [
+        "mage.fire.tier1.a",
+        "mage.fire.tier1.b",
+        "mage.fire.tier2.a",
+        "mage.fire.tier5.b",
+        "mage.fire.tier6.a",
+        "mage.fire.tier6.b"
+      ],
+      "decision": "死亡清理前选剩余基础量最高的一条，平手选Q。传播击杀不再传播，传播不算双焰或续燃目标。",
+      "once_key": "owner+effect+origin"
+    },
+    "W10": {
+      "original": "烈焰爆破命中至少 2 名敌人 → 在原爆心留下半径 2 米火印，1.2 秒后范围内最多 4 敌各受 0.60P 魔法伤害，不再附加灼烧",
+      "event": "W.hit",
+      "target": "original_center",
+      "group": "magic_proc",
+      "params": {
+        "min_targets": 2.0,
+        "radius_m": 2.0,
+        "delay_s": 1.2,
+        "max_targets": 4.0,
+        "power": 0.6
+      },
+      "icd_s": 8,
+      "stack": "once_per_origin",
+      "review": [
+        "mage.fire.tier2.a",
+        "mage.fire.tier2.b",
+        "mage.fire.tier5.a",
+        "mage.fire.tier5.b",
+        "mage.fire.tier6.a"
+      ],
+      "decision": "命中两敌即可，区别于成功上两份灼烧。火印半径固定，不吃广燃、中心或次目标倍率。",
+      "once_key": "owner+effect+origin"
+    },
+    "W11": {
+      "original": "霜环命中至少 1 名处于自身暴风雪内的敌人 → 沿当前雪区边缘生成总宽 1 米的冰环，存在 3 秒。敌人首次进入时减速 35% 持续 2 秒，同一敌人每圈仅一次",
+      "event": "W.hit_in_own_R",
+      "target": "snow_edge",
+      "group": "zone_slow",
+      "params": {
+        "width_m": 1.0,
+        "duration_s": 3.0,
+        "ratio": 0.35,
+        "slow_s": 2.0
+      },
+      "icd_s": 10,
+      "stack": "max_slow",
+      "review": [
+        "mage.frost.tier2.a",
+        "mage.frost.tier2.b",
+        "mage.frost.tier4.a",
+        "mage.frost.tier4.b",
+        "mage.frost.tier6.a",
+        "mage.frost.tier6.b"
+      ],
+      "decision": "R雪区须已生效，W先放不能追溯。每圈每敌一次，不作自身原生Q/W减速。",
+      "once_key": "owner+effect+origin",
+      "hit_key": "zone+enemy"
+    },
+    "W12": {
+      "original": "自身冰甲被敌方伤害耗尽 → 以自身为中心 3 米内敌人减速 35%，持续 3 秒，无伤害。自然到期、替换、主动取消不触发",
+      "event": "E.enemy_break",
+      "target": "self_area",
+      "group": "slow_proc",
+      "params": {
+        "radius_m": 3.0,
+        "ratio": 0.35,
+        "duration_s": 3.0
+      },
+      "icd_s": 12,
+      "stack": "max_slow",
+      "review": [
+        "mage.frost.tier3.a",
+        "mage.frost.tier3.b",
+        "mage.frost.tier5.a",
+        "mage.frost.tier6.a",
+        "mage.frost.tier6.b"
+      ],
+      "decision": "寒霜回流看首次吸收，短杖看耗尽。一次打破可各触发一次。只破附加盾、到期或替换均不算。",
+      "once_key": "owner+effect+origin"
+    },
+    "W13": {
+      "original": "强效治疗对带自身护佑的目标产生有效治疗 → 将本次有效治疗的 30% 传给目标 4 米内另一名伤员，上限 0.55P",
+      "event": "Q.heal_own_E",
+      "target": "other_injured",
+      "group": "effective_heal_share",
+      "params": {
+        "ratio": 0.3,
+        "radius_m": 4.0,
+        "cap_power": 0.55
+      },
+      "icd_s": 6,
+      "stack": "once_per_origin",
+      "review": [
+        "priest.holy.tier1.a",
+        "priest.holy.tier1.b",
+        "priest.holy.tier3.a",
+        "priest.holy.tier3.b",
+        "priest.holy.tier5.b",
+        "priest.holy.tier6.a"
+      ],
+      "decision": "使用含天赋及A04的最终有效治疗，排除原目标。与R05能同收但顺序扣缺口，溢出不再转。",
+      "once_key": "owner+effect+origin"
+    },
+    "W14": {
+      "original": "治疗祷言实际治疗至少 2 人 → 6 秒内下一次有效强效治疗在原祷言中心生成半径 2.5 米治疗区，持续 3 秒，每秒为区内每位存活队友恢复 0.13P",
+      "event": "W.effective_heal",
+      "target": "Q.effective_heal",
+      "group": "zone_heal",
+      "params": {
+        "min_targets": 2.0,
+        "window_s": 6.0,
+        "radius_m": 2.5,
+        "duration_s": 3.0,
+        "tick_s": 1.0,
+        "power": 0.13
+      },
+      "icd_s": 12,
+      "stack": "once_per_origin",
+      "review": [
+        "priest.holy.tier1.a",
+        "priest.holy.tier2.a",
+        "priest.holy.tier2.b",
+        "priest.holy.tier5.a",
+        "priest.holy.tier6.a",
+        "priest.holy.tier6.b"
+      ],
+      "decision": "记录W原中心而非Q目标，首跳在1秒。只算实疗两人，区域不触发套装或余晖。",
+      "once_key": "owner+effect+origin",
+      "pending": "replace_one"
+    },
+    "W15": {
+      "original": "友方苦修命中仍有自身真言护盾的目标且出现过量治疗 → 过量的 40% 转为 4 秒附加盾，上限 0.65P。先消耗附加盾，不算新真言护盾，不能重开四件套窗口",
+      "event": "E.ally_overheal_own_W",
+      "target": "same_ally",
+      "group": "extra_shield",
+      "params": {
+        "ratio": 0.4,
+        "cap_power": 0.65,
+        "duration_s": 4.0
+      },
+      "icd_s": 8,
+      "stack": "special_first",
+      "review": [
+        "priest.discipline.tier2.a",
+        "priest.discipline.tier3.a",
+        "priest.discipline.tier3.b",
+        "priest.discipline.tier5.a",
+        "priest.discipline.tier5.b",
+        "priest.discipline.tier6.a"
+      ],
+      "decision": "先查自身原盾，再取过量一次。附加盾不续原盾，不再开四件。破盾后仅四件窗口可留。",
+      "once_key": "owner+effect+origin"
+    },
+    "W16": {
+      "original": "敌方苦修造成有效伤害 → 标记目标 6 秒。下一次惩击命中该目标时消耗标记，为自身 8 米内生命比例最低的伤员恢复本次惩击有效伤害的 25%，上限 0.50P",
+      "event": "E.enemy_health_damage",
+      "target": "Q.same_target",
+      "group": "damage_to_heal",
+      "params": {
+        "window_s": 6.0,
+        "ratio": 0.25,
+        "cap_power": 0.5,
+        "radius_m": 8.0
+      },
+      "icd_s": 8,
+      "stack": "once_per_origin",
+      "review": [
+        "priest.discipline.tier1.a",
+        "priest.discipline.tier1.b",
+        "priest.discipline.tier3.a",
+        "priest.discipline.tier3.b",
+        "priest.discipline.tier5.b",
+        "priest.discipline.tier6.b"
+      ],
+      "decision": "与赎伤分别按同一实扣生命计算。赎伤锁原附疗对象，法典重选，命中耗标记，无伤员不转移。",
+      "once_key": "owner+effect+origin",
+      "pending": "replace_per_target"
+    },
+    "S01": {
+      "original": "玩家下达移动指令后连续步行满 1.5 米 → 移速提高 25%，持续 2 秒。传送、击退、自动追击不计入",
+      "event": "manual.walk",
+      "target": "owner",
+      "group": "speed",
+      "params": {
+        "distance_m": 1.5,
+        "ratio": 0.25,
+        "duration_s": 2.0
+      },
+      "icd_s": 8,
+      "stack": "max",
+      "review": [
+        "mage.fire.tier3.a",
+        "mage.fire.tier3.b"
+      ],
+      "decision": "只计手动连续步行，闪现、W03追击及强制位移不计。冷却结束重计。",
+      "once_key": "owner+effect+origin"
+    },
+    "S02": {
+      "original": "锁定 4 米外敌人并朝其连续接近 0.5 秒 → 追击移速提高 30%，最长 3 秒，进入 1.8 米、换目标或转身远离时结束",
+      "event": "manual.approach",
+      "target": "owner",
+      "group": "speed",
+      "params": {
+        "start_m": 4.0,
+        "approach_s": 0.5,
+        "ratio": 0.3,
+        "duration_s": 3.0,
+        "stop_m": 1.8
+      },
+      "icd_s": 6,
+      "stack": "max",
+      "review": [
+        "warrior.berserker.tier2.a",
+        "warrior.berserker.tier2.b",
+        "mage.fire.tier3.a"
+      ],
+      "decision": "按锁敌和距离连续减小判定，换敌、反向或入近战终止，位移不补时。",
+      "once_key": "owner+effect+origin"
+    },
+    "S03": {
+      "original": "战斗中连续 2 秒停留在半径 0.3 米内 → 获得当前生命上限 6% 的盾，持续 4 秒，离开该范围消失。冷却结束后重新累计站定时间",
+      "event": "stationary",
+      "target": "owner",
+      "group": "regular_shield",
+      "params": {
+        "radius_m": 0.3,
+        "hold_s": 2.0,
+        "hp_ratio": 0.06,
+        "duration_s": 4.0
+      },
+      "icd_s": 10,
+      "stack": "strictly_stronger",
+      "review": [
+        "mage.frost.tier3.a",
+        "mage.frost.tier5.a",
+        "priest.discipline.tier2.a",
+        "priest.discipline.tier5.a",
+        "priest.discipline.tier6.a"
+      ],
+      "decision": "建议常规盾取强，拒绝替换不算生成。离圈只删本盾实例。不能冒充冰甲或真言盾。",
+      "once_key": "owner+effect+origin"
+    },
+    "S04": {
+      "original": "闪现成功抵达合法落点 → 5 秒内下一次消耗法力的非闪现主动技能少耗 8 点，先算原有消耗修正，最低 0。闪现本身不返蓝",
+      "event": "E.blink_arrive",
+      "target": "next_paid_nonblink",
+      "group": "post_cost_discount",
+      "params": {
+        "window_s": 5.0,
+        "flat": 8.0,
+        "floor": 0.0
+      },
+      "icd_s": 12,
+      "stack": "once_per_origin",
+      "review": [
+        "mage.fire.tier3.a",
+        "mage.fire.tier3.b",
+        "mage.fire.tier4.a",
+        "mage.fire.tier4.b",
+        "mage.fire.tier5.a",
+        "mage.fire.tier5.b"
+      ],
+      "decision": "仅火法。按总费用最后减8一次，先过基础半费下限。无耗蓝R不消费，不能逐次目标抵扣。",
+      "once_key": "owner+effect+origin",
+      "pending": "replace_one"
+    },
+    "A01": {
+      "original": "单次敌方伤害扣除命中前生命上限至少 25%，且存活 → 受击后获得命中前生命上限 12% 的盾，持续 4 秒。不能抵消触发这一击或阻止当次死亡",
+      "event": "enemy.hp_loss",
+      "target": "owner",
+      "group": "regular_shield",
+      "params": {
+        "threshold": 0.25,
+        "hp_ratio": 0.12,
+        "duration_s": 4.0
+      },
+      "icd_s": 24,
+      "stack": "strictly_stronger",
+      "review": [
+        "warrior.guardian.tier2.a",
+        "rogue.assassination.tier3.a",
+        "priest.holy.tier3.a",
+        "mage.frost.tier5.a",
+        "priest.discipline.tier2.a"
+      ],
+      "decision": "减伤吸收后实扣达到阈值且存活才建盾。以命中前上限为分母，不追溯、不自救致死。",
+      "once_key": "owner+effect+origin"
+    },
+    "A02": {
+      "original": "5 秒内连续 3 次普攻命中敌人，怒气或能量未满 → 战士回复 6 怒气，盗贼回复 8 能量。冷却期间不累计，普攻落空重计",
+      "event": "auto.enemy_streak",
+      "target": "owner",
+      "group": "resource",
+      "params": {
+        "period_s": 5.0,
+        "hits": 3.0,
+        "rage": 6.0,
+        "energy": 8.0
+      },
+      "icd_s": 6,
+      "stack": "capped",
+      "review": [
+        "warrior.berserker.tier2.a",
+        "warrior.berserker.tier2.b",
+        "rogue.assassination.tier4.a",
+        "rogue.assassination.tier4.b",
+        "warrior.guardian.tier4.b",
+        "rogue.trickery.tier4.b",
+        "rogue.trickery.tier6.b"
+      ],
+      "decision": "先算普攻原回怒再查缺口。仅怒气或能量，不能代替R实际回复。允许换敌，落空清零。",
+      "once_key": "owner+effect+origin"
+    },
+    "A03": {
+      "original": "主动施法实际扣蓝后，法力首次从至少 30% 降至不足 30% → 接下来 5 秒每秒恢复 2 法力，总计 10 点。法力未回到阈值以上不再触发",
+      "event": "active.mana_cross",
+      "target": "owner",
+      "group": "resource_tick",
+      "params": {
+        "threshold": 0.3,
+        "duration_s": 5.0,
+        "tick_s": 1.0,
+        "mana": 2.0
+      },
+      "icd_s": 20,
+      "stack": "capped",
+      "review": [
+        "mage.fire.tier3.b",
+        "mage.fire.tier5.a",
+        "mage.fire.tier5.b",
+        "mage.frost.tier5.a",
+        "mage.frost.tier5.b",
+        "priest.holy.tier1.b",
+        "priest.holy.tier5.a",
+        "priest.discipline.tier2.b",
+        "priest.discipline.tier5.b"
+      ],
+      "decision": "按实扣前后判跨线。重回至少30%才重置，冷却另查。不是唤醒或冥想，寒霜回流不放大。",
+      "once_key": "owner+effect+origin"
+    },
+    "A04": {
+      "original": "主动技能直接治疗生命低于 35% 的友方 → 该次对符合条件者中生命比例最低的一人治疗量提高 20%，先判低血再结算。无有效治疗不进冷却",
+      "event": "active.direct_heal_before",
+      "target": "lowest_eligible",
+      "group": "healing",
+      "params": {
+        "threshold": 0.35,
+        "bonus": 0.2,
+        "max_targets": 1.0
+      },
+      "icd_s": 8,
+      "stack": "sum_heal_unique",
+      "review": [
+        "priest.holy.tier1.a",
+        "priest.holy.tier2.b",
+        "priest.holy.tier5.b",
+        "priest.holy.tier6.a",
+        "priest.holy.tier6.b",
+        "priest.discipline.tier1.a",
+        "priest.discipline.tier3.a",
+        "priest.discipline.tier5.a",
+        "priest.discipline.tier6.b"
+      ],
+      "decision": "群疗先锁定最低生命比例一人。建议只含直接友方分支，排除惩击附疗、赎伤和派生治疗。实疗才计冷却。",
+      "once_key": "owner+effect+origin"
+    },
+    "A05": {
+      "original": "精英节点中带精英标记的主敌死亡，佩戴者存活 → 立即恢复自身资源上限的 20%，不超过上限。随从无效，每场最多一次。若未保留跨战资源且精英最后死亡，收益会消失，建议长首领战换余勇",
+      "event": "elite.main_death",
+      "target": "owner",
+      "group": "resource",
+      "params": {
+        "ratio": 0.2,
+        "per_battle": 1.0
+      },
+      "icd_s": 30,
+      "stack": "capped",
+      "review": [
+        "warrior.guardian.tier4.b",
+        "warrior.berserker.tier6.a",
+        "warrior.berserker.tier6.b",
+        "rogue.trickery.tier6.b",
+        "mage.fire.tier6.a",
+        "priest.holy.tier6.a",
+        "priest.discipline.tier6.a"
+      ],
+      "decision": "仅精英主敌，结算前回资源。满值无收益不占次数，不开启任何R窗口，爬塔同名敌人不算。",
+      "once_key": "owner+effect+origin"
+    },
+    "A06": {
+      "original": "预警生效期间曾在危险区内，靠主动移动或闪现离开，结算时未被该技能命中 → 5 秒内下一次主动攻击直接伤害提高 15%。免疫、护盾吸收、仅被点名未进入危险区均不触发",
+      "event": "hazard.manual_avoid",
+      "target": "next_direct_active",
+      "group": "K",
+      "params": {
+        "window_s": 5.0,
+        "bonus": 0.15
+      },
+      "icd_s": 10,
+      "stack": "sum_K_unique",
+      "review": [
+        "mage.fire.tier3.a",
+        "mage.fire.tier3.b",
+        "warrior.berserker.tier6.a",
+        "warrior.berserker.tier6.b",
+        "rogue.trickery.tier5.b",
+        "priest.discipline.tier3.b"
+      ],
+      "decision": "按预警实例记录进入、主动离开和未命中。只强化直接伤害，免疫、吸收和原地未命中无效。",
+      "once_key": "owner+effect+hazard",
+      "pending": "replace_one"
+    },
+    "R01": {
+      "original": "单体主动攻击命中敌人 → 5 秒内下一次对敌普攻直接伤害提高 30%。治疗普攻不消耗",
+      "event": "active.single_enemy_hit",
+      "target": "auto.enemy",
+      "group": "K",
+      "params": {
+        "window_s": 5.0,
+        "bonus": 0.3
+      },
+      "icd_s": 5,
+      "stack": "sum_K_unique",
+      "review": [
+        "warrior.guardian.tier1.a",
+        "warrior.guardian.tier6.a",
+        "warrior.berserker.tier5.a",
+        "rogue.assassination.tier1.a",
+        "rogue.trickery.tier2.a",
+        "priest.discipline.tier1.b"
+      ],
+      "decision": "按技能目标类型，群技只中一人仍不算。与守护两件合计36%，牧师治疗普攻不消耗。",
+      "once_key": "owner+effect+origin",
+      "pending": "replace_one"
+    },
+    "R02": {
+      "original": "普攻或主动直接攻击连续命中同一敌人，每次施放计一次 → 每次减 15 点护甲，持续 4 秒，最多 3 层，最低 0。换敌后原层自然到期。不同佩戴者各自计层，只用最高层数",
+      "event": "direct.same_target_hit",
+      "target": "enemy",
+      "group": "armor_shred",
+      "params": {
+        "flat": 15.0,
+        "stacks": 3.0,
+        "duration_s": 4.0
+      },
+      "icd_s": 1,
+      "stack": "per_owner_target_refresh_3_then_max",
+      "review": [
+        "warrior.guardian.tier1.a",
+        "warrior.berserker.tier1.a",
+        "rogue.assassination.tier2.a",
+        "rogue.trickery.tier2.a"
+      ],
+      "decision": "本击后叠层，单施放一次，换敌各留原计时。按佩戴者分别计层，目标取最高，穿透前扣，不降魔抗。",
+      "once_key": "owner+effect+origin",
+      "counter_key": "owner+effect+enemy"
+    },
+    "R03": {
+      "original": "自身或存活队友成功打断敌方读条 → 5 秒内下一次主动攻击直接伤害提高 12%。同次打断每位佩戴者各获得一次，打断技能本身不消耗",
+      "event": "team.interrupt_success",
+      "target": "next_direct_active",
+      "group": "K",
+      "params": {
+        "window_s": 5.0,
+        "bonus": 0.12
+      },
+      "icd_s": 10,
+      "stack": "sum_K_unique",
+      "review": [
+        "rogue.trickery.tier1.a",
+        "rogue.trickery.tier1.b",
+        "rogue.trickery.tier4.b",
+        "rogue.trickery.tier6.a",
+        "rogue.trickery.tier6.b"
+      ],
+      "decision": "一次真实打断每名存活佩戴者各建一窗。当前打断攻击不得自吃。与A06合计27%，不是团队乘区。",
+      "once_key": "owner+effect+origin",
+      "pending": "replace_one"
+    },
+    "R04": {
+      "original": "冷却就绪后首次普攻命中有队伍原生灼烧的敌人 → 对该敌人追加 0.25P 魔法伤害，不增加灼烧层数或持续时间",
+      "event": "auto.hit_team_native_burn",
+      "target": "same_enemy",
+      "group": "magic_proc",
+      "params": {
+        "power": 0.25
+      },
+      "icd_s": 4,
+      "stack": "once_per_origin",
+      "review": [
+        "mage.fire.tier1.a",
+        "mage.fire.tier1.b",
+        "mage.fire.tier2.a",
+        "mage.fire.tier5.b",
+        "mage.fire.tier6.a",
+        "mage.fire.tier6.b"
+      ],
+      "decision": "任意队友原生灼烧即可，传播火不能供触发。额外伤害不叠火，不延时，不重复吃双焰。",
+      "once_key": "owner+effect+origin"
+    },
+    "R05": {
+      "original": "主动单体友方治疗产生有效回复 → 锁定施法者 8 米内除原目标外生命比例最低的伤员，1.5 秒后恢复 0.25P。死亡、离开范围或已满血时不转移",
+      "event": "active.single_ally_heal",
+      "target": "other_injured",
+      "group": "heal_proc",
+      "params": {
+        "radius_m": 8.0,
+        "delay_s": 1.5,
+        "power": 0.25
+      },
+      "icd_s": 6,
+      "stack": "once_per_origin",
+      "review": [
+        "priest.holy.tier1.a",
+        "priest.holy.tier5.b",
+        "priest.holy.tier6.a",
+        "priest.discipline.tier1.a",
+        "priest.discipline.tier3.a",
+        "priest.discipline.tier5.a",
+        "priest.discipline.tier6.b"
+      ],
+      "decision": "只接受友方单体原生实疗，排除附疗和普攻。延迟锁人，满血、离场、死亡均不改选。",
+      "once_key": "owner+effect+origin"
+    },
+    "R06": {
+      "original": "寒冰箭命中前目标已有减速 → 向目标 3 米内最近的两名其他敌人各发一枚冰屑，各受 0.22P 魔法伤害。不附带减速，不能用本箭刚施加的减速触发",
+      "event": "Q.preexisting_slow",
+      "target": "near_other",
+      "group": "magic_proc",
+      "params": {
+        "radius_m": 3.0,
+        "max_targets": 2.0,
+        "power": 0.22
+      },
+      "icd_s": 5,
+      "stack": "once_per_origin",
+      "review": [
+        "mage.frost.tier1.a",
+        "mage.frost.tier1.b",
+        "mage.frost.tier2.a",
+        "mage.frost.tier4.a",
+        "mage.frost.tier6.a",
+        "mage.frost.tier6.b"
+      ],
+      "decision": "命中前快照，任意有效减速可触发，和严寒覆盖的自身来源条件不同。冰屑不附减速。",
+      "once_key": "owner+effect+origin"
+    }
+  },
+  "affixes": {
+    "warrior.guardian.盾击与旋风守卫直接伤害": {
+      "field": "QE.damage",
+      "review": [
+        "warrior.guardian.tier1.a",
+        "warrior.guardian.tier3.a",
+        "warrior.guardian.tier6.a"
+      ],
+      "stack": "sum_equipped_once",
+      "group": "G"
+    },
+    "warrior.guardian.挑衅守势减伤持续": {
+      "field": "W.duration",
+      "review": [
+        "warrior.guardian.tier2.a",
+        "warrior.guardian.tier2.b",
+        "warrior.guardian.tier6.a"
+      ],
+      "stack": "sum_equipped_once",
+      "group": "add_seconds"
+    },
+    "warrior.guardian.盾击额外仇恨": {
+      "field": "Q.threat",
+      "review": [
+        "warrior.guardian.tier1.b"
+      ],
+      "stack": "sum_equipped_once",
+      "group": "threat"
+    },
+    "warrior.guardian.旋风守卫半径": {
+      "field": "E.radius",
+      "review": [
+        "warrior.guardian.tier3.b",
+        "warrior.guardian.tier6.b"
+      ],
+      "stack": "sum_equipped_once",
+      "group": "radius"
+    },
+    "warrior.guardian.蓄怒回复": {
+      "field": "R.restore",
+      "review": [
+        "warrior.guardian.tier4.a",
+        "warrior.guardian.tier4.b"
+      ],
+      "stack": "sum_equipped_once",
+      "group": "restore_flat"
+    },
+    "warrior.guardian.挑衅守势省怒": {
+      "field": "W.cost",
+      "review": [
+        "warrior.guardian.tier5.a"
+      ],
+      "stack": "sum_equipped_once",
+      "group": "cost_flat"
+    },
+    "warrior.berserker.怒斩与横扫直接伤害": {
+      "field": "QE.damage",
+      "review": [
+        "warrior.berserker.tier1.a",
+        "warrior.berserker.tier3.a",
+        "warrior.berserker.tier5.a",
+        "warrior.berserker.tier6.a",
+        "warrior.berserker.tier6.b"
+      ],
+      "stack": "sum_equipped_once",
+      "group": "G"
+    },
+    "warrior.berserker.狂怒持续": {
+      "field": "W.duration",
+      "review": [
+        "warrior.berserker.tier2.a",
+        "warrior.berserker.tier2.b",
+        "warrior.berserker.tier5.a"
+      ],
+      "stack": "sum_equipped_once",
+      "group": "add_seconds"
+    },
+    "warrior.berserker.怒斩省怒": {
+      "field": "Q.cost",
+      "review": [
+        "warrior.berserker.tier1.b"
+      ],
+      "stack": "sum_equipped_once",
+      "group": "cost_flat"
+    },
+    "warrior.berserker.横扫半径": {
+      "field": "E.radius",
+      "review": [
+        "warrior.berserker.tier3.b"
+      ],
+      "stack": "sum_equipped_once",
+      "group": "radius"
+    },
+    "warrior.berserker.战吼回复": {
+      "field": "R.restore",
+      "review": [
+        "warrior.berserker.tier4.a",
+        "warrior.berserker.tier4.b",
+        "warrior.berserker.tier6.a",
+        "warrior.berserker.tier6.b"
+      ],
+      "stack": "sum_equipped_once",
+      "group": "restore_flat"
+    },
+    "warrior.berserker.横扫省怒": {
+      "field": "E.cost",
+      "review": [
+        "warrior.berserker.tier5.b"
+      ],
+      "stack": "sum_equipped_once",
+      "group": "cost_flat"
+    },
+    "rogue.assassination.毒刃周期伤害": {
+      "field": "Q.poison",
+      "review": [
+        "rogue.assassination.tier1.a",
+        "rogue.assassination.tier5.b",
+        "rogue.assassination.tier6.a"
+      ],
+      "stack": "sum_equipped_once",
+      "group": "G"
+    },
+    "rogue.assassination.烟幕持续": {
+      "field": "E.duration",
+      "review": [
+        "rogue.assassination.tier3.a",
+        "rogue.assassination.tier3.b"
+      ],
+      "stack": "sum_equipped_once",
+      "group": "add_seconds"
+    },
+    "rogue.assassination.致命一击直接伤害": {
+      "field": "W.damage",
+      "review": [
+        "rogue.assassination.tier2.a",
+        "rogue.assassination.tier5.a"
+      ],
+      "stack": "sum_equipped_once",
+      "group": "G"
+    },
+    "rogue.assassination.疾攻持续": {
+      "field": "R.duration",
+      "review": [
+        "rogue.assassination.tier4.a",
+        "rogue.assassination.tier4.b",
+        "rogue.assassination.tier6.a"
+      ],
+      "stack": "sum_equipped_once",
+      "group": "add_seconds"
+    },
+    "rogue.assassination.毒刃省能": {
+      "field": "Q.cost",
+      "review": [
+        "rogue.assassination.tier1.a",
+        "rogue.assassination.tier1.b"
+      ],
+      "stack": "sum_equipped_once",
+      "group": "cost_flat"
+    },
+    "rogue.assassination.致命一击省能": {
+      "field": "W.cost",
+      "review": [
+        "rogue.assassination.tier2.b",
+        "rogue.assassination.tier6.b"
+      ],
+      "stack": "sum_equipped_once",
+      "group": "cost_flat"
+    },
+    "rogue.trickery.快速刺击直接伤害": {
+      "field": "W.damage",
+      "review": [
+        "rogue.trickery.tier2.a",
+        "rogue.trickery.tier5.b"
+      ],
+      "stack": "sum_equipped_once",
+      "group": "G"
+    },
+    "rogue.trickery.牵制飞刃减速持续": {
+      "field": "E.duration",
+      "review": [
+        "rogue.trickery.tier3.a",
+        "rogue.trickery.tier3.b",
+        "rogue.trickery.tier5.b",
+        "rogue.trickery.tier6.a"
+      ],
+      "stack": "sum_equipped_once",
+      "group": "add_seconds"
+    },
+    "rogue.trickery.成功打断回能": {
+      "field": "Q.refund",
+      "review": [
+        "rogue.trickery.tier1.a",
+        "rogue.trickery.tier1.b",
+        "rogue.trickery.tier4.b",
+        "rogue.trickery.tier6.b"
+      ],
+      "stack": "sum_equipped_once",
+      "group": "restore_flat"
+    },
+    "rogue.trickery.牵制飞刃直接伤害": {
+      "field": "E.damage",
+      "review": [
+        "rogue.trickery.tier5.a",
+        "rogue.trickery.tier6.a"
+      ],
+      "stack": "sum_equipped_once",
+      "group": "G"
+    },
+    "rogue.trickery.调息回复": {
+      "field": "R.restore",
+      "review": [
+        "rogue.trickery.tier4.a",
+        "rogue.trickery.tier4.b",
+        "rogue.trickery.tier6.b"
+      ],
+      "stack": "sum_equipped_once",
+      "group": "restore_flat"
+    },
+    "rogue.trickery.快速刺击省能": {
+      "field": "W.cost",
+      "review": [
+        "rogue.trickery.tier2.b"
+      ],
+      "stack": "sum_equipped_once",
+      "group": "cost_flat"
+    },
+    "mage.fire.火球与烈焰爆破灼烧": {
+      "field": "QW.burn",
+      "review": [
+        "mage.fire.tier1.a",
+        "mage.fire.tier1.b",
+        "mage.fire.tier2.a",
+        "mage.fire.tier5.b",
+        "mage.fire.tier6.a",
+        "mage.fire.tier6.b"
+      ],
+      "stack": "sum_equipped_once",
+      "group": "G"
+    },
+    "mage.fire.闪现距离": {
+      "field": "E.range",
+      "review": [
+        "mage.fire.tier3.a"
+      ],
+      "stack": "sum_equipped_once",
+      "group": "range"
+    },
+    "mage.fire.火球直接伤害": {
+      "field": "Q.damage",
+      "review": [
+        "mage.fire.tier1.a",
+        "mage.fire.tier1.b"
+      ],
+      "stack": "sum_equipped_once",
+      "group": "G"
+    },
+    "mage.fire.烈焰爆破半径": {
+      "field": "W.radius",
+      "review": [
+        "mage.fire.tier2.b"
+      ],
+      "stack": "sum_equipped_once",
+      "group": "radius"
+    },
+    "mage.fire.唤醒回复": {
+      "field": "R.restore",
+      "review": [
+        "mage.fire.tier4.a",
+        "mage.fire.tier4.b",
+        "mage.fire.tier6.a",
+        "mage.fire.tier6.b"
+      ],
+      "stack": "sum_equipped_once",
+      "group": "restore_flat"
+    },
+    "mage.fire.火球省蓝": {
+      "field": "Q.cost",
+      "review": [
+        "mage.fire.tier5.a",
+        "mage.fire.tier5.b"
+      ],
+      "stack": "sum_equipped_once",
+      "group": "cost_flat"
+    },
+    "mage.frost.寒霜专属回蓝": {
+      "field": "owner.frost_regen",
+      "review": [
+        "mage.frost.tier5.a"
+      ],
+      "stack": "sum_equipped_once",
+      "group": "frost_regen"
+    },
+    "mage.frost.冰甲盾量": {
+      "field": "E.shield",
+      "review": [
+        "mage.frost.tier3.a",
+        "mage.frost.tier5.a"
+      ],
+      "stack": "sum_equipped_once",
+      "group": "shield_amount"
+    },
+    "mage.frost.寒冰箭直接伤害": {
+      "field": "Q.damage",
+      "review": [
+        "mage.frost.tier1.a",
+        "mage.frost.tier1.b"
+      ],
+      "stack": "sum_equipped_once",
+      "group": "G"
+    },
+    "mage.frost.霜环半径": {
+      "field": "W.radius",
+      "review": [
+        "mage.frost.tier2.b",
+        "mage.frost.tier6.a"
+      ],
+      "stack": "sum_equipped_once",
+      "group": "radius"
+    },
+    "mage.frost.暴风雪半径": {
+      "field": "R.radius",
+      "review": [
+        "mage.frost.tier4.b",
+        "mage.frost.tier6.b"
+      ],
+      "stack": "sum_equipped_once",
+      "group": "radius"
+    },
+    "mage.frost.霜环省蓝": {
+      "field": "W.cost",
+      "review": [
+        "mage.frost.tier5.b"
+      ],
+      "stack": "sum_equipped_once",
+      "group": "cost_flat"
+    },
+    "priest.holy.强效治疗与治疗祷言治疗量": {
+      "field": "QW.heal",
+      "review": [
+        "priest.holy.tier1.a",
+        "priest.holy.tier2.b",
+        "priest.holy.tier5.b",
+        "priest.holy.tier6.a",
+        "priest.holy.tier6.b"
+      ],
+      "stack": "sum_equipped_once",
+      "group": "healing"
+    },
+    "priest.holy.护佑持续": {
+      "field": "E.duration",
+      "review": [
+        "priest.holy.tier3.a",
+        "priest.holy.tier3.b",
+        "priest.holy.tier5.b"
+      ],
+      "stack": "sum_equipped_once",
+      "group": "add_seconds"
+    },
+    "priest.holy.强效治疗省蓝": {
+      "field": "Q.cost",
+      "review": [
+        "priest.holy.tier1.b"
+      ],
+      "stack": "sum_equipped_once",
+      "group": "cost_flat"
+    },
+    "priest.holy.治疗祷言半径": {
+      "field": "W.radius",
+      "review": [
+        "priest.holy.tier2.a"
+      ],
+      "stack": "sum_equipped_once",
+      "group": "radius"
+    },
+    "priest.holy.冥想回复": {
+      "field": "R.restore",
+      "review": [
+        "priest.holy.tier4.a",
+        "priest.holy.tier4.b",
+        "priest.holy.tier6.a",
+        "priest.holy.tier6.b"
+      ],
+      "stack": "sum_equipped_once",
+      "group": "restore_flat"
+    },
+    "priest.holy.治疗祷言省蓝": {
+      "field": "W.cost",
+      "review": [
+        "priest.holy.tier5.a"
+      ],
+      "stack": "sum_equipped_once",
+      "group": "cost_flat"
+    },
+    "priest.discipline.真言护盾盾量": {
+      "field": "W.shield",
+      "review": [
+        "priest.discipline.tier2.a",
+        "priest.discipline.tier5.a",
+        "priest.discipline.tier6.a"
+      ],
+      "stack": "sum_equipped_once",
+      "group": "shield_amount"
+    },
+    "priest.discipline.真言护盾持续": {
+      "field": "W.duration",
+      "review": [
+        "priest.discipline.tier5.a",
+        "priest.discipline.tier6.a"
+      ],
+      "stack": "sum_equipped_once",
+      "group": "add_seconds"
+    },
+    "priest.discipline.惩击直接伤害": {
+      "field": "Q.damage",
+      "review": [
+        "priest.discipline.tier1.b",
+        "priest.discipline.tier6.b"
+      ],
+      "stack": "sum_equipped_once",
+      "group": "G"
+    },
+    "priest.discipline.苦修友方治疗量": {
+      "field": "E.ally_heal",
+      "review": [
+        "priest.discipline.tier3.a",
+        "priest.discipline.tier5.a"
+      ],
+      "stack": "sum_equipped_once",
+      "group": "healing"
+    },
+    "priest.discipline.专注冥想回复": {
+      "field": "R.restore",
+      "review": [
+        "priest.discipline.tier4.a",
+        "priest.discipline.tier4.b",
+        "priest.discipline.tier6.a"
+      ],
+      "stack": "sum_equipped_once",
+      "group": "restore_flat"
+    },
+    "priest.discipline.苦修省蓝": {
+      "field": "E.cost",
+      "review": [
+        "priest.discipline.tier5.b"
+      ],
+      "stack": "sum_equipped_once",
+      "group": "cost_flat"
+    }
+  }
+}
