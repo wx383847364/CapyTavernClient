@@ -7,6 +7,9 @@ const BattleSim := preload("res://scripts/battle/battle_sim.gd")
 const BattleEvents := preload("res://scripts/battle/battle_events.gd")
 const BattleConfig := preload("res://scripts/battle/battle_config.gd")
 const BattleLaunch := preload("res://scripts/battle/battle_launch.gd")
+const Campaign = preload("res://scripts/story/campaign.gd")
+var story: Campaign
+var story_hint: Label
 const MovementInput := preload("res://scripts/input/movement_input.gd")
 const BattleController := preload("res://scripts/input/battle_controller.gd")
 const DisplayOptionsScript := preload("res://scripts/input/display_options.gd")
@@ -75,6 +78,7 @@ var _pointer: Vector2 = Vector2.ZERO
 
 ## 酒馆正式战斗领取预检实例；其他场次从各自锁定的配置初始化，再把双方角色表交给视图。
 func _ready() -> void:
+	story = Campaign.active
 	_skill_lifecycle_started = true
 	if _skill_validation_mode:
 		if not _skill_validation_view:
@@ -99,8 +103,11 @@ func _ready() -> void:
 		events = sim.events
 	else:
 		# 调试入口不读取上一次酒馆出征的选择。
-		var mage_spec := BattleLaunch.mage_spec if BattleLaunch.from_tavern else "mage.fire"
+		var mage_spec := BattleLaunch.mage_spec if BattleLaunch.from_tavern or story != null else "mage.fire"
 		_config = BattleConfig.load_config({"talents": BattleLaunch.talents, "sets": BattleLaunch.sets, "mage_spec": mage_spec})
+		if story != null:
+			story.configure(_config)
+			_view.set("story_ground",load(story.art(story.stage())))
 		var problems := BattleConfig.validate(_config)
 		if not problems.is_empty():
 			push_error("战斗配置不可用：" + "; ".join(problems))
@@ -164,6 +171,8 @@ func _ready() -> void:
 	events.enemy_cast_started.connect(_on_spine_enemy_cast)
 	events.unit_downed.connect(_on_spine_down)
 	events.battle_ended.connect(_on_ended)
+	if story != null:
+		_setup_story()
 	if BattleLaunch.from_tavern:
 		var table := ItemsTable.new()
 		table.load_tables()
@@ -222,6 +231,8 @@ func _process(delta: float) -> void:
 		if sim.paused or aiming_actor == null or not aiming_actor.alive:
 			_cancel_aim()
 	_sample_positions()
+	if story_hint != null:
+		_story_tick()
 	_refresh_view(false, minf(delta, 0.25))
 
 
@@ -626,6 +637,11 @@ func _on_ended(result: String, reason: String, elapsed: float) -> void:
 	_settings_open = false
 	_result = result
 	events.close_log()
+	if story != null:
+		_view.call("set_back_text","调查现场" if result=="win" else "重新整备")
+		_view.call("set_notice","调查现场后从出口离开，保存本关进度。" if result=="win" else "本关尚未完成。可调整站位后重试，已加入的伙伴不会丢失。")
+		_story_tick()
+		return
 	print("BATTLE_RESULT result=%s reason=%s elapsed=%.2f log=%s" % [result, reason, elapsed, ProjectSettings.globalize_path(LOG_PATH)])
 	if BattleLaunch.from_tavern:
 		_settle()
@@ -1079,6 +1095,22 @@ func _settle() -> bool:
 
 ## 正式胜负沿用原保存重试；运行中配置停场允许返回酒馆，跳过胜负和奖励写入。
 func _back_to_main() -> void:
+	if story != null:
+		if _leaving or not sim.finished:
+			return
+		if _result == "win":
+			var positions := {}
+			for ally in sim.living("ally"):
+				positions[ally.kind] = {"x":clampf(ally.pos.x,205,890),"y":clampf(ally.pos.y,402,846)}
+			for action in sim.story_actions:
+				if action not in story.state.learned:
+					story.state.learned.append(action)
+			if not story.victory(story.state.id,positions):
+				_view.call("set_notice",story.error)
+				return
+		_leaving = true
+		get_tree().change_scene_to_file(Campaign.SCENE)
+		return
 	if _skill_validation_mode:
 		_close_skill_validation()
 		return
@@ -1285,3 +1317,78 @@ func _skill_validation_input_notice(slot: String) -> void:
 		var code := String(controller.last_input.get("reason", ""))
 		var explanation := String(BattleViewScript.REASON_TEXT.get(code, "输入不可用")) if controller._skill_full_input else code
 		_skill_input_notice = "输入拒绝：" + explanation
+
+func _setup_story() -> void:
+	story_hint = Label.new()
+	story_hint.position = Vector2(375,245)
+	story_hint.size = Vector2(1170,55)
+	story_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	story_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	story_hint.add_theme_font_override("font",preload("res://scenes/ui/cjk_font.gd").get_font())
+	story_hint.add_theme_font_size_override("font_size",26)
+	story_hint.add_theme_color_override("font_outline_color",Color("121c29"))
+	story_hint.add_theme_constant_override("outline_size",9)
+	add_child(story_hint)
+	events.command_issued.connect(_story_command)
+	events.skill_cast.connect(_story_cast)
+
+func _story_command(_id: int,kind: String,target: int,_point: Vector2) -> void:
+	if kind not in ["attack","heal"] or not sim.units.has(target):
+		return
+	var actor = sim.units[target]
+	var key := "attack"
+	if actor.side=="ally":
+		key = "heal"
+	elif actor.display_name == story.data.enemies.carrier[1]:
+		key = "focus"
+	if key not in story.state.learned:
+		story.state.learned.append(key)
+
+func _story_cast(_id: int,skill: String,_target: int,_cost: int,_until: float) -> void:
+	if skill=="fire_burst" and "burst" not in story.state.learned:
+		story.state.learned.append("burst")
+
+func _story_tick() -> void:
+	story_hint.visible = not sim.finished
+	if sim.finished:
+		return
+	var s := story.stage()
+	var key := ""
+	if story.state.guides:
+		var enemies := sim.living("enemy")
+		var allies := sim.living("ally")
+		var priest := false
+		var mage := false
+		var hurt := false
+		for ally in allies:
+			priest = priest or ally.kind=="priest"
+			mage = mage or ally.kind=="mage"
+			hurt = hurt or (ally.kind=="warrior" and ally.hp < ally.max_hp)
+		for hint in s.hints:
+			if hint in story.state.learned:
+				continue
+			if hint=="attack" and sim.time < 9:
+				key = hint
+			if hint=="heal" and priest and hurt:
+				key = hint
+			if hint=="burst" and mage and enemies.size()>=2:
+				key = hint
+			for enemy in enemies:
+				if hint in ["fog","spear","mark"] and enemy.cast.get("skill_id","")==hint:
+					key = hint
+					if hint=="fog" and enemy.cast.interruptible:
+						for actor in allies:
+							if actor.kind!="rogue" or not actor.cast.is_empty() or actor.statuses.has("frozen"):
+								continue
+							var skill: Dictionary = actor.skills.q
+							if skill.id=="kick_stab" and actor.res>=skill.cost and actor.cd_until.get("q",0)<=sim.time and actor.gcd_until<=sim.time and actor.pos.distance_to(enemy.pos)<=skill.range+sim.melee_skill_target_extent(actor,enemy):
+								key = "kick"
+				if hint=="focus" and enemy.display_name==story.data.enemies.carrier[1]:
+					key = hint
+				if hint=="avoid" and enemy.kind=="elite" and not enemy.cast.is_empty():
+					key = hint
+				if hint=="charge" and enemy.cast.get("skill_id","")=="story_charge":
+					key = hint
+		if key=="" and story.state.party==["priest"] and sim.time < 8:
+			key = "solo"
+	story_hint.text = str(story.state.id) + "   " + str(story.data.guides.get(key,s.goal))

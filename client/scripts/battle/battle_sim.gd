@@ -116,9 +116,11 @@ class Unit:
 	var activated: bool = false
 	var engaged_allies: Dictionary = {}
 	var spell: Dictionary = {}
+	var charged := false
 	var cast: Dictionary = {}
 	## 真人点单位技能在进入射程前只保存一条命令。
 	var cast_approach: Dictionary = {}
+	var story_cycle: Array = []
 	var cast_cd_until: float = 0.0
 	var dmg_scale: float = 1.0
 	# 防护与普攻伤害类型（physical / magic / none）
@@ -342,7 +344,7 @@ func _spawn_enemy(entry: Dictionary, hp_scale: float, dmg_scale: float, publish:
 	var unit := _new_unit()
 	unit.side = "enemy"
 	unit.kind = enemy_id
-	unit.display_name = String(def["name"])
+	unit.display_name = String(entry.get("story_name",def["name"]))
 	unit.color_hex = String(def["color"])
 	unit.radius = float(def["radius"])
 	_set_unit_geometry(unit, unit.radius * float(config.get("unit_foot_radius", 8.0)) / 22.0)
@@ -359,7 +361,11 @@ func _spawn_enemy(entry: Dictionary, hp_scale: float, dmg_scale: float, publish:
 	unit.attack_school = String(def.get("school", "physical"))
 	if def.has("spell"):
 		unit.spell = (def["spell"] as Dictionary).duplicate(true)
-		unit.cast_cd_until = float(unit.spell["first_at"])
+		unit.cast_cd_until = time + float(unit.spell["first_at"])
+		unit.story_cycle = entry.get("cycle",[]).duplicate()
+		if not unit.story_cycle.is_empty():
+			unit.cast_cd_until += float(entry.delay)
+			unit.spell.school = "magic"
 	if publish:
 		events.fire(&"unit_spawned", [unit.id, "enemy", -1, enemy_id, int(unit.max_hp), unit.pos])
 
@@ -1730,6 +1736,8 @@ func _apply_effect(caster: Unit, target: Unit, skill_id: String, effect: Diction
 				_apply_status(target, "taunt", caster.id, float(effect["duration"]), {})
 		"interrupt":
 			if target != null and target.alive and not target.cast.is_empty() and bool((target.cast as Dictionary).get("interruptible", false)):
+				if target.cast.get("skill_id","") == "fog":
+					story_actions["interrupt_fog"] = true
 				target.cast = {}
 				# 冻结中的读条仍能被打断，新冷却从解冻后开始。
 				var clock := float(target.statuses.get("frozen", {}).get("started_at", time))
@@ -2395,7 +2403,20 @@ func _tick_enemy(unit: Unit, dt: float) -> void:
 	if target == null:
 		return
 	var distance := unit.pos.distance_to(target.pos)
+	if unit.kind == "elite" and config.has("story_charge") and not unit.charged and unit.hp <= unit.max_hp * config.story_charge.threshold:
+		unit.charged = true
+		var charge: Dictionary = config.story_charge
+		var ends := time + float(charge.windup)
+		unit.cast = {"skill_id":"story_charge","name":"冲锋","started":time,"ends_at":ends,
+			"target_id":target.id,"center":target.pos,"radius":charge.radius,"interruptible":false,"school":"physical"}
+		events.fire(&"enemy_cast_started",[unit.id,"story_charge",ends])
+		return
 	if not unit.spell.is_empty() and time + CLOCK_EPS >= unit.cast_cd_until and distance <= float(unit.spell["range"]):
+		if not unit.story_cycle.is_empty() and unit.story_cycle.front()=="fog":
+			for other in living("enemy"):
+				if other.cast.get("skill_id","")=="fog":
+					unit.cast_cd_until = other.cast.ends_at + 0.4
+					return
 		_start_cast(unit, target)
 		return
 	if unit.attack_range > 0.0:
@@ -2412,7 +2433,14 @@ func _tick_enemy(unit: Unit, dt: float) -> void:
 			_move_toward(unit, target.pos, dt, hold)
 
 
+var story_actions := {}
+
 func _start_cast(unit: Unit, target: Unit) -> void:
+	if not unit.story_cycle.is_empty():
+		var id: String = unit.story_cycle.pop_front()
+		unit.story_cycle.append(id)
+		unit.spell.merge(config.story_patterns[id],true)
+		unit.spell.id = id
 	var ends_at := time + float(unit.spell["cast_time"])
 	unit.cast = {
 		"skill_id": String(unit.spell["id"]),
@@ -2425,6 +2453,14 @@ func _start_cast(unit: Unit, target: Unit) -> void:
 		"interruptible": bool(unit.spell["interruptible"]),
 		"school": String(unit.spell.get("school", "physical")),
 	}
+	if unit.spell.id == "spear":
+		unit.cast.origin = unit.pos
+		unit.cast.center = unit.pos + unit.pos.direction_to(target.pos) * 2200.0
+	elif unit.spell.id == "mark":
+		for other in living("ally"):
+			if other.id != target.id:
+				unit.cast.second = other.pos
+				break
 	events.fire(&"enemy_cast_started", [unit.id, String(unit.spell["id"]), ends_at])
 
 
@@ -2434,12 +2470,21 @@ func _resolve_cast(unit: Unit) -> void:
 	unit.cast_cd_until = time + float(unit.spell["cooldown"])
 	var damage := float(unit.spell["damage"]) * unit.dmg_scale
 	var skill_id: String = cast_data["skill_id"]
+	if skill_id == "story_charge":
+		unit.pos = _clamp_feet(unit,cast_data.center)
+		damage = float(config.story_charge.damage) * unit.dmg_scale
 	var radius: float = cast_data["radius"]
 	var school: String = cast_data["school"]
 	if radius > 0.0:
 		var center: Vector2 = cast_data["center"]
 		for ally in living("ally"):
-			if ally.pos.distance_to(center) <= radius + ally.radius:
+			var nearest := center
+			if cast_data.has("origin"):
+				nearest = Geometry2D.get_closest_point_to_segment(ally.pos,cast_data.origin,center)
+			var distance := minf(ally.pos.distance_to(nearest),ally.pos.distance_to(cast_data.get("second",center)))
+			if skill_id == "fog" and ally.id == cast_data.target_id and distance > radius + ally.radius:
+				story_actions["avoid_fog"] = true
+			if distance <= radius + ally.radius:
 				_damage(unit, ally, damage, skill_id, false, school)
 	else:
 		var target: Unit = units.get(int(cast_data["target_id"]))
@@ -2451,6 +2496,15 @@ func _resolve_cast(unit: Unit) -> void:
 func _check_end() -> void:
 	if finished:
 		return
+	if config.get("story_battle",false):
+		if living("ally").is_empty():
+			_finish("lose","all_allies_down")
+			return
+		if living("enemy").is_empty() and not config.story_waves.is_empty():
+			var scale_row: Dictionary = config.party_scaling[str(config.story_size)]
+			for entry in config.story_waves.pop_front():
+				_spawn_enemy(entry,float(scale_row.hp),float(scale_row.dmg))
+			return
 	if living("enemy").is_empty():
 		_finish("win", "all_enemies_down")
 	elif living("ally").is_empty():
@@ -2529,6 +2583,10 @@ func snapshot(skill_validation: bool = false) -> Dictionary:
 				"radius": cast_data["radius"],
 				"interruptible": cast_data["interruptible"],
 			}
+			if config.get("story_battle",false):
+				for extra in ["origin","second","skill_id"]:
+					if cast_data.has(extra):
+						cast_view[extra] = cast_data[extra]
 		# 使用Variant显式分支保留旧int，避免混合数值条件表达式把旧分支提升为float。
 		var hp_view: Variant
 		var max_hp_view: Variant

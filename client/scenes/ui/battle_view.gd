@@ -149,6 +149,7 @@ var _toast: String = ""
 var _font: Font = preload("res://scenes/ui/cjk_font.gd").get_font()
 var _damage_number_font: FontVariation
 var _foreground_mask: Image
+var story_ground: Texture2D
 
 
 ## 建立地面画布并准备飘字的粗体变体，字形继续使用两端已有字体。
@@ -407,7 +408,7 @@ func hit_test(pos: Vector2, movement: bool = false, attack_aim: bool = false) ->
 		return {"kind": "hud"}
 	var arena: Rect2 = _snap["arena"]
 	var front_point := pos - FOREGROUND_ORIGIN
-	if _foreground_mask != null and Rect2(Vector2.ZERO, MINE_FOREGROUND.get_size()).has_point(front_point):
+	if story_ground == null and _foreground_mask != null and Rect2(Vector2.ZERO, MINE_FOREGROUND.get_size()).has_point(front_point):
 		if _foreground_mask.get_pixelv(Vector2i(front_point)).a >= 0.5:
 			return {} if attack_aim or (movement and arena.has_point(pos)) else {"kind": "hud"}
 	for unit in _world_labels:
@@ -578,8 +579,11 @@ func _drop_spine(id: int) -> void:
 func _draw_ground() -> void:
 	if _snap.is_empty():
 		return
-	_ground.draw_texture(MINE_FLOOR, FLOOR_ORIGIN)
-	_ground.draw_texture(MINE_BACKDROP, Vector2.ZERO)
+	if story_ground != null:
+		_ground.draw_texture_rect(story_ground,Rect2(0,0,1920,1080),false)
+	else:
+		_ground.draw_texture(MINE_FLOOR, FLOOR_ORIGIN)
+		_ground.draw_texture(MINE_BACKDROP, Vector2.ZERO)
 	if not _hud.is_empty():
 		_draw_contact_shadows()
 	_draw_telegraphs(_ground, _snap["units"], false)
@@ -643,12 +647,18 @@ func _draw() -> void:
 			_draw_legacy_world_label(unit)
 		else:
 			_draw_world_label(unit, unit["id"] == _controlled.get("id", -1))
+		if story_ground != null and String(unit["name"]).begins_with("☾"):
+			var moon := _world_health_top(unit) - Vector2(0, 46)
+			draw_circle(moon, 21, Color("162335"))
+			draw_circle(moon, 16, Color("ffdf78"))
+			draw_circle(moon + Vector2(6, -4), 13, Color("162335"))
 	if not _hud.is_empty():
 		if not finished:
 			_draw_combat_numbers(now)
 		_draw_friendly_cast_bar(_controlled)
 	# 前景山石高于战场单位和地面反馈，HUD 始终绘制在前景上方。
-	draw_texture(MINE_FOREGROUND, FOREGROUND_ORIGIN)
+	if story_ground == null:
+		draw_texture(MINE_FOREGROUND, FOREGROUND_ORIGIN)
 	_draw_portraits(units)
 	_draw_skill_bar(_controlled)
 	_draw_top()
@@ -887,6 +897,25 @@ func _draw_telegraphs(canvas: Node2D, units: Array, outline_only: bool) -> void:
 		if radius <= 0.0:
 			continue
 		var center: Vector2 = cast["center"]
+		if cast.get("skill_id","") in ["fog","spear","mark"]:
+			var color: Color = {"fog":Color("8aff59"),"spear":Color("ffa545"),"mark":Color("ed87ff")}[cast.skill_id]
+			var points := [center]
+			if cast.has("second"):
+				points.append(cast.second)
+			for point in points:
+				if cast.has("origin"):
+					var offset: Vector2 = cast.origin.direction_to(point).orthogonal()*radius
+					if outline_only:
+						for edge in [offset,-offset]:
+							canvas.draw_line(cast.origin+edge,point+edge,color,4)
+					else:
+						canvas.draw_line(cast.origin,point,Color(color,0.28),radius*2)
+				elif outline_only:
+					canvas.draw_arc(point,radius,0,TAU,48,color,4)
+				else:
+					canvas.draw_circle(point,radius,Color(color,0.23))
+					canvas.draw_circle(point,radius*cast.progress,Color(color,0.28))
+			continue
 		if outline_only:
 			canvas.draw_arc(center, radius, 0.0, TAU, 48, Color(1.0, 0.35, 0.35, 0.9), 3.0)
 		else:

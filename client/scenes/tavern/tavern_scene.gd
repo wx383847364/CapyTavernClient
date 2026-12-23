@@ -57,6 +57,8 @@ var _formal_prepared: Dictionary = {}
 
 
 ## 初始化酒馆、队伍和调试入口。布局或几何不合法时写明退出原因。
+var story_entry: Button
+
 func _ready() -> void:
 	TavernEvents.observe_window(get_tree().root)
 	TavernEvents.diagnostic("scene_entered", {"scene": scene_file_path})
@@ -128,6 +130,14 @@ func _ready() -> void:
 		_apply_debug_override(class_id)
 	_refresh_view()
 	_show_return_notice()
+	story_entry = Button.new()
+	story_entry.text = "主线委托"
+	story_entry.position = Vector2(840,55)
+	story_entry.size = Vector2(240,64)
+	story_entry.add_theme_font_override("font",preload("res://scenes/ui/cjk_font.gd").get_font())
+	story_entry.add_theme_font_size_override("font_size",27)
+	story_entry.pressed.connect(func(): get_tree().change_scene_to_file("res://scenes/story.tscn"))
+	ui.add_child(story_entry)
 
 
 ## 场景退出先flush原因再关闭业务日志；树退出不等同OS终止或崩溃。
@@ -467,6 +477,8 @@ func _geometry_problems(layout: Dictionary) -> PackedStringArray:
 func _process(delta: float) -> void:
 	if sim == null:
 		return
+	if story_entry != null:
+		story_entry.visible = sim.panel == "" and not _loading
 	# 上限保留 250 毫秒游戏时间，独立于每秒固定步数。
 	_accumulator = minf(_accumulator + delta, 0.25)
 	while _accumulator + 0.0000000001 >= TICK:

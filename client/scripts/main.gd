@@ -49,6 +49,9 @@ func _ready() -> void:
 		# 等一帧再切场景，避免在 _ready 里改场景树
 		_enter_battle.call_deferred()
 	elif not args.has("p0"):
+		if args.has("story") or OS.get_cmdline_user_args().is_empty():
+			get_tree().change_scene_to_file.call_deferred("res://scenes/story.tscn")
+			return
 		# 没带参数：进酒馆。--p0 留给 P0 的 12 个动作回显页，--battle / --do 行为不变。
 		TavernEvents.diagnostic("scene_requested", {"from": scene_file_path, "to": TAVERN_SCENE})
 		get_tree().change_scene_to_file.call_deferred(TAVERN_SCENE)
